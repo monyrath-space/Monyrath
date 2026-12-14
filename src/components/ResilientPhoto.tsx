@@ -25,9 +25,31 @@ export function ResilientPhoto({
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    setResolvedSrc(src);
-    setFailed(false);
-  }, [src]);
+    let cancelled = false;
+
+    const resolveDriveImage = async () => {
+      setResolvedSrc(src);
+      setFailed(false);
+
+      // Older photo records may have a Drive file ID but no browser-ready image URL.
+      // When the owner is signed in, fetch that private Drive file directly.
+      if (!src && driveFileId && accessToken) {
+        const objectUrl = await fetchDriveImageObjectUrl(accessToken, driveFileId);
+        if (cancelled) return;
+
+        if (objectUrl) {
+          setResolvedSrc(objectUrl);
+        } else {
+          setFailed(true);
+        }
+      }
+    };
+
+    void resolveDriveImage();
+    return () => {
+      cancelled = true;
+    };
+  }, [src, driveFileId, accessToken]);
 
   const handleImageError = async () => {
     if (driveFileId && accessToken && resolvedSrc === src) {
