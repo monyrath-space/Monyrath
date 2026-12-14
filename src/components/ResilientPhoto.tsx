@@ -12,6 +12,13 @@ interface ResilientPhotoProps {
   eager?: boolean;
 }
 
+function resolveImageSrc(src: string): string {
+  if (src.startsWith('/src/assets/')) {
+    return `${import.meta.env.BASE_URL}${src.slice(1)}`;
+  }
+  return src;
+}
+
 export function ResilientPhoto({
   src,
   alt,
@@ -21,19 +28,20 @@ export function ResilientPhoto({
   fallbackTitle,
   eager = false,
 }: ResilientPhotoProps) {
-  const [resolvedSrc, setResolvedSrc] = useState<string>(src);
+  const initialSrc = resolveImageSrc(src);
+  const [resolvedSrc, setResolvedSrc] = useState<string>(initialSrc);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     const resolveDriveImage = async () => {
-      setResolvedSrc(src);
+      setResolvedSrc(initialSrc);
       setFailed(false);
 
       // Older photo records may have a Drive file ID but no browser-ready image URL.
       // When the owner is signed in, fetch that private Drive file directly.
-      if (!src && driveFileId && accessToken) {
+      if (!initialSrc && driveFileId && accessToken) {
         const objectUrl = await fetchDriveImageObjectUrl(accessToken, driveFileId);
         if (cancelled) return;
 
@@ -49,10 +57,10 @@ export function ResilientPhoto({
     return () => {
       cancelled = true;
     };
-  }, [src, driveFileId, accessToken]);
+  }, [initialSrc, driveFileId, accessToken]);
 
   const handleImageError = async () => {
-    if (driveFileId && accessToken && resolvedSrc === src) {
+    if (driveFileId && accessToken && resolvedSrc === initialSrc) {
       const objectUrl = await fetchDriveImageObjectUrl(accessToken, driveFileId);
       if (objectUrl) {
         setResolvedSrc(objectUrl);
