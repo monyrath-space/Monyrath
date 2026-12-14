@@ -1,0 +1,243 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Calendar, ImagePlus, MapPin, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import type { AlbumPhoto, EventAlbum } from '../types';
+import { formatReadableDate } from '../utils/reportLogic';
+import { ResilientPhoto } from './ResilientPhoto';
+
+interface AllPhotosGridProps {
+  albums: EventAlbum[];
+  photos: AlbumPhoto[];
+  isViewOnly: boolean;
+  accessToken: string | null;
+  onOpenPhoto: (album: EventAlbum, photoIndexInAlbum: number) => void;
+  onOpenUpload: (albumId?: string | null) => void;
+  onReplacePhotoFile: (photo: AlbumPhoto, file: File) => Promise<void>;
+  onRequestDeletePhoto: (photo: AlbumPhoto) => void;
+}
+
+export function AllPhotosGrid({
+  albums,
+  photos,
+  isViewOnly,
+  accessToken,
+  onOpenPhoto,
+  onOpenUpload,
+  onReplacePhotoFile,
+  onRequestDeletePhoto,
+}: AllPhotosGridProps) {
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string>('all');
+  const [replacingPhotoId, setReplacingPhotoId] = useState<string | null>(null);
+  const [visibleLimit, setVisibleLimit] = useState<number>(40);
+
+  useEffect(() => {
+    setVisibleLimit(40);
+  }, [selectedAlbumId, albums.length]);
+
+  const albumMap = useMemo(() => new Map(albums.map((a) => [a.id, a])), [albums]);
+
+  const photosByAlbumId = useMemo(() => {
+    const map = new Map<string, AlbumPhoto[]>();
+    for (const p of photos) {
+      const list = map.get(p.albumId);
+      if (list) list.push(p);
+      else map.set(p.albumId, [p]);
+    }
+    return map;
+  }, [photos]);
+
+  const visiblePhotos = useMemo(
+    () =>
+      photos.filter((p) => {
+        if (!albumMap.has(p.albumId)) return false;
+        if (selectedAlbumId !== 'all' && p.albumId !== selectedAlbumId) return false;
+        return true;
+      }),
+    [photos, albumMap, selectedAlbumId]
+  );
+
+  const displayedPhotos = visiblePhotos.slice(0, visibleLimit);
+
+  const handleReplace = async (photo: AlbumPhoto, files: FileList | null) => {
+    const file = files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    setReplacingPhotoId(photo.id);
+    try {
+      await onReplacePhotoFile(photo, file);
+    } finally {
+      setReplacingPhotoId(null);
+    }
+  };
+
+  return (
+    <section className="space-y-5">
+      <div className="bg-white border border-[#DCE4EC] rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-xl font-semibold text-[#163A59]">
+            Field Photography Archive
+          </h2>
+          <p className="text-xs text-[#4B5E71] mt-0.5 tabular-nums">
+            Showing {visiblePhotos.length} {visiblePhotos.length === 1 ? 'photograph' : 'photographs'} organized by event
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <label htmlFor="photos-album-filter" className="text-xs font-semibold text-[#163A59] shrink-0">
+              Filter by Event:
+            </label>
+            <select
+              id="photos-album-filter"
+              value={selectedAlbumId}
+              onChange={(e) => setSelectedAlbumId(e.target.value)}
+              className="px-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59] max-w-[240px]"
+            >
+              <option value="all">All Event Albums ({albums.length})</option>
+              {albums.map((alb) => (
+                <option key={alb.id} value={alb.id}>
+                  {alb.eventDate} — {alb.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {!isViewOnly && (
+            <button
+              type="button"
+              onClick={() => onOpenUpload(selectedAlbumId === 'all' ? albums[0]?.id ?? null : selectedAlbumId)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap"
+            >
+              <ImagePlus className="w-4 h-4" aria-hidden="true" />
+              <span>Add Photos</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {visiblePhotos.length === 0 ? (
+        <div className="bg-white border border-[#DCE4EC] rounded-xl p-12 text-center">
+          <p className="text-sm text-[#4B5E71]">
+            No photographs match the selected event filter.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5">
+          {displayedPhotos.map((photo) => {
+            const album = albumMap.get(photo.albumId)!;
+            const albumPhotos = photosByAlbumId.get(album.id) ?? [];
+            const idxInAlbum = Math.max(
+              0,
+              albumPhotos.findIndex((p) => p.id === photo.id)
+            );
+            const isBusy = replacingPhotoId === photo.id;
+
+            return (
+              <div
+                key={photo.id}
+                className="bg-white border border-[#DCE4EC] rounded-xl overflow-hidden flex flex-col hover:border-[#9BB4CA] transition-colors"
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpenPhoto(album, idxInAlbum)}
+                  className="group text-left flex-1 focus-visible:outline-2 focus-visible:outline-[#B45309]"
+                >
+                  <div className="relative aspect-[4/3] w-full bg-[#E9F0F6] overflow-hidden">
+                    <ResilientPhoto
+                      src={photo.localPreviewUrl || photo.imageUrl}
+                      alt={photo.caption || album.title}
+                      driveFileId={photo.driveFileId}
+                      accessToken={accessToken}
+                      fallbackTitle={photo.fileName}
+                      className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-200"
+                    />
+                  </div>
+                  <div className="p-3.5">
+                    <p className="text-sm font-medium text-[#122334] line-clamp-2">
+                      {photo.caption || album.title}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#4B5E71]">
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Calendar className="w-3 h-3 text-[#163A59]/70" aria-hidden="true" />
+                        {formatReadableDate(photo.takenDate || album.eventDate)}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 truncate max-w-[160px]">
+                        <MapPin className="w-3 h-3 text-[#163A59]/70 shrink-0" aria-hidden="true" />
+                        {photo.place || album.place}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+
+                {!isViewOnly && (
+                  <div className="px-3.5 py-2.5 bg-[#F2F6FA] border-t border-[#DCE4EC] flex items-center justify-between gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => onOpenPhoto(album, idxInAlbum)}
+                      className="inline-flex items-center gap-1 font-semibold text-[#163A59] hover:underline"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Edit Caption</span>
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      <label
+                        className={`inline-flex items-center gap-1 font-semibold text-[#B45309] hover:underline cursor-pointer ${
+                          isBusy ? 'opacity-50 pointer-events-none' : ''
+                        }`}
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{isBusy ? 'Replacing...' : 'Replace'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            void handleReplace(photo, e.target.files);
+                            e.target.value = '';
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => onRequestDeletePhoto(photo)}
+                        aria-label={`Delete ${photo.fileName}`}
+                        className="p-1 text-[#4B5E71] hover:text-red-700 rounded"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {visiblePhotos.length > visibleLimit && (
+        <div className="bg-white border border-[#DCE4EC] rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-xs text-[#4B5E71] tabular-nums">
+            Showing {displayedPhotos.length} of {visiblePhotos.length} photos
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setVisibleLimit((prev) => prev + 40)}
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors"
+            >
+              Load More Photos ({Math.min(40, visiblePhotos.length - visibleLimit)})
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisibleLimit(visiblePhotos.length)}
+              className="px-3.5 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+            >
+              Show All
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

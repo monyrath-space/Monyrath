@@ -1,0 +1,368 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../firebase';
+import type { AlbumPhoto, EventAlbum, NgoPage, NgoProject, ProjectStatus } from '../types';
+
+export async function loadSharedPageByShareId(shareId: string): Promise<{
+  page: NgoPage;
+  projects: NgoProject[];
+  albums: EventAlbum[];
+  photos: AlbumPhoto[];
+} | null> {
+  const sharePath = `shareLinks/${shareId}`;
+  try {
+    const shareSnap = await getDoc(doc(db, 'shareLinks', shareId));
+    if (!shareSnap.exists()) return null;
+    const shareData = shareSnap.data() as { pageId: string; active: boolean };
+    if (!shareData.active) return null;
+
+    return await loadPageBundle(shareData.pageId);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, sharePath);
+  }
+}
+
+export async function loadPageBundle(pageId: string): Promise<{
+  page: NgoPage;
+  projects: NgoProject[];
+  albums: EventAlbum[];
+  photos: AlbumPhoto[];
+} | null> {
+  const pagePath = `pages/${pageId}`;
+  try {
+    const pageSnap = await getDoc(doc(db, 'pages', pageId));
+    if (!pageSnap.exists()) return null;
+    const d = pageSnap.data();
+    const page: NgoPage = {
+      id: pageSnap.id,
+      ownerId: String(d.ownerId),
+      name: String(d.name),
+      tagline: String(d.tagline ?? ''),
+      mission: String(d.mission ?? ''),
+      headquarters: String(d.headquarters ?? ''),
+      coverImageUrl: String(d.coverImageUrl ?? ''),
+      logoUrl: String(d.logoUrl ?? ''),
+      driveRootFolderId: String(d.driveRootFolderId ?? ''),
+      spreadsheetId: String(d.spreadsheetId ?? ''),
+      spreadsheetTitle: String(d.spreadsheetTitle ?? ''),
+      mapLayoutJson: String(d.mapLayoutJson ?? ''),
+      shareId: String(d.shareId),
+      isPublicShared: Boolean(d.isPublicShared),
+    };
+
+    const [projectsSnap, albumsSnap, photosSnap] = await Promise.all([
+      getDocs(query(collection(db, 'pages', pageId, 'projects'), limit(500))),
+      getDocs(
+        query(collection(db, 'pages', pageId, 'albums'), orderBy('eventDate', 'desc'), limit(1000))
+      ),
+      getDocs(query(collection(db, 'pages', pageId, 'photos'), limit(5000))),
+    ]);
+
+    const projects: NgoProject[] = projectsSnap.docs.map((docSnap) => {
+      const p = docSnap.data();
+      return {
+        id: docSnap.id,
+        ownerId: String(p.ownerId),
+        name: String(p.name),
+        code: String(p.code ?? ''),
+        lead: String(p.lead ?? ''),
+        location: String(p.location ?? ''),
+        status: (p.status as ProjectStatus) || 'Active',
+        targetBeneficiaries: Number(p.targetBeneficiaries ?? 0),
+        description: String(p.description ?? ''),
+      };
+    });
+
+    const albums: EventAlbum[] = albumsSnap.docs.map((docSnap) => {
+      const a = docSnap.data();
+      return {
+        id: docSnap.id,
+        ownerId: String(a.ownerId),
+        title: String(a.title),
+        description: String(a.description),
+        eventDate: String(a.eventDate),
+        place: String(a.place),
+        program: String(a.program),
+        beneficiariesCount: Number(a.beneficiariesCount ?? 0),
+        driveFolderId: String(a.driveFolderId ?? ''),
+        photoCount: Number(a.photoCount ?? 0),
+        coverPhotoUrl: String(a.coverPhotoUrl ?? ''),
+      };
+    });
+
+    const photos: AlbumPhoto[] = photosSnap.docs.map((docSnap) => {
+      const p = docSnap.data();
+      return {
+        id: docSnap.id,
+        ownerId: String(p.ownerId),
+        albumId: String(p.albumId),
+        caption: String(p.caption ?? ''),
+        takenDate: String(p.takenDate),
+        place: String(p.place ?? ''),
+        imageUrl: String(p.imageUrl),
+        driveFileId: String(p.driveFileId ?? ''),
+        driveWebViewLink: String(p.driveWebViewLink ?? ''),
+        fileName: String(p.fileName),
+        mimeType: String(p.mimeType ?? 'image/jpeg'),
+        isSharedPublic: Boolean(p.isSharedPublic),
+      };
+    });
+
+    return { page, projects, albums, photos };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, pagePath);
+  }
+}
+
+export async function saveNgoPageDoc(page: NgoPage, isNew: boolean): Promise<void> {
+  const path = `pages/${page.id}`;
+  try {
+    const payload = {
+      name: page.name.slice(0, 120),
+      tagline: page.tagline.slice(0, 220),
+      mission: page.mission.slice(0, 1200),
+      headquarters: page.headquarters.slice(0, 160),
+      coverImageUrl: page.coverImageUrl.slice(0, 1000),
+      logoUrl: (page.logoUrl ?? '').slice(0, 1000),
+      driveRootFolderId: page.driveRootFolderId.slice(0, 200),
+      spreadsheetId: (page.spreadsheetId ?? '').slice(0, 200),
+      spreadsheetTitle: (page.spreadsheetTitle ?? '').slice(0, 200),
+      mapLayoutJson: (page.mapLayoutJson ?? '').slice(0, 120000),
+      shareId: page.shareId,
+      isPublicShared: page.isPublicShared,
+      updatedAt: serverTimestamp(),
+    };
+    if (isNew) {
+      await setDoc(doc(db, 'pages', page.id), {
+        ownerId: page.ownerId,
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(doc(db, 'pages', page.id), payload);
+    }
+  } catch (error) {
+    handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
+  }
+}
+
+export async function saveProjectDoc(
+  pageId: string,
+  project: NgoProject,
+  isNew: boolean
+): Promise<void> {
+  const path = `pages/${pageId}/projects/${project.id}`;
+  try {
+    const payload = {
+      name: project.name.slice(0, 120),
+      code: project.code.slice(0, 32),
+      lead: project.lead.slice(0, 120),
+      location: project.location.slice(0, 180),
+      status: project.status,
+      targetBeneficiaries: Math.max(0, Math.round(project.targetBeneficiaries || 0)),
+      description: project.description.slice(0, 1000),
+      updatedAt: serverTimestamp(),
+    };
+    if (isNew) {
+      await setDoc(doc(db, 'pages', pageId, 'projects', project.id), {
+        ownerId: project.ownerId,
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(doc(db, 'pages', pageId, 'projects', project.id), payload);
+    }
+  } catch (error) {
+    handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
+  }
+}
+
+export async function upsertProjectDoc(pageId: string, project: NgoProject): Promise<void> {
+  const path = `pages/${pageId}/projects/${project.id}`;
+  try {
+    const snap = await getDoc(doc(db, 'pages', pageId, 'projects', project.id));
+    await saveProjectDoc(pageId, project, !snap.exists());
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteProjectDoc(pageId: string, projectId: string): Promise<void> {
+  const path = `pages/${pageId}/projects/${projectId}`;
+  try {
+    await deleteDoc(doc(db, 'pages', pageId, 'projects', projectId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function syncShareLinkDoc(
+  ownerId: string,
+  pageId: string,
+  shareId: string,
+  active: boolean
+): Promise<void> {
+  const path = `shareLinks/${shareId}`;
+  try {
+    const existing = await getDoc(doc(db, 'shareLinks', shareId));
+    if (existing.exists()) {
+      await updateDoc(doc(db, 'shareLinks', shareId), {
+        active,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(doc(db, 'shareLinks', shareId), {
+        ownerId,
+        pageId,
+        active,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function saveAlbumDoc(
+  pageId: string,
+  album: EventAlbum,
+  isNew: boolean
+): Promise<void> {
+  const path = `pages/${pageId}/albums/${album.id}`;
+  try {
+    if (isNew) {
+      await setDoc(doc(db, 'pages', pageId, 'albums', album.id), {
+        ownerId: album.ownerId,
+        title: album.title.slice(0, 160),
+        description: album.description.slice(0, 2500),
+        eventDate: album.eventDate,
+        place: album.place.slice(0, 180),
+        program: album.program.slice(0, 120),
+        beneficiariesCount: Math.max(0, Math.round(album.beneficiariesCount || 0)),
+        driveFolderId: album.driveFolderId.slice(0, 200),
+        photoCount: Math.max(0, Math.round(album.photoCount || 0)),
+        coverPhotoUrl: album.coverPhotoUrl.slice(0, 1000),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(doc(db, 'pages', pageId, 'albums', album.id), {
+        title: album.title.slice(0, 160),
+        description: album.description.slice(0, 2500),
+        eventDate: album.eventDate,
+        place: album.place.slice(0, 180),
+        program: album.program.slice(0, 120),
+        beneficiariesCount: Math.max(0, Math.round(album.beneficiariesCount || 0)),
+        driveFolderId: album.driveFolderId.slice(0, 200),
+        photoCount: Math.max(0, Math.round(album.photoCount || 0)),
+        coverPhotoUrl: album.coverPhotoUrl.slice(0, 1000),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
+  }
+}
+
+export async function upsertAlbumDoc(pageId: string, album: EventAlbum): Promise<void> {
+  const path = `pages/${pageId}/albums/${album.id}`;
+  try {
+    const snap = await getDoc(doc(db, 'pages', pageId, 'albums', album.id));
+    await saveAlbumDoc(pageId, album, !snap.exists());
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteAlbumAndPhotosDocs(
+  pageId: string,
+  albumId: string,
+  photoIds: string[]
+): Promise<void> {
+  const path = `pages/${pageId}/albums/${albumId}`;
+  try {
+    const batch = writeBatch(db);
+    for (const pid of photoIds) {
+      batch.delete(doc(db, 'pages', pageId, 'photos', pid));
+    }
+    batch.delete(doc(db, 'pages', pageId, 'albums', albumId));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function savePhotoDoc(
+  pageId: string,
+  photo: AlbumPhoto,
+  isNew: boolean
+): Promise<void> {
+  const path = `pages/${pageId}/photos/${photo.id}`;
+  try {
+    if (isNew) {
+      await setDoc(doc(db, 'pages', pageId, 'photos', photo.id), {
+        ownerId: photo.ownerId,
+        albumId: photo.albumId,
+        caption: photo.caption.slice(0, 500),
+        takenDate: photo.takenDate,
+        place: photo.place.slice(0, 180),
+        imageUrl: photo.imageUrl.slice(0, 1500),
+        driveFileId: photo.driveFileId.slice(0, 200),
+        driveWebViewLink: photo.driveWebViewLink.slice(0, 1000),
+        fileName: photo.fileName.slice(0, 240),
+        mimeType: photo.mimeType.slice(0, 100),
+        isSharedPublic: photo.isSharedPublic,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(doc(db, 'pages', pageId, 'photos', photo.id), {
+        albumId: photo.albumId,
+        caption: photo.caption.slice(0, 500),
+        takenDate: photo.takenDate,
+        place: photo.place.slice(0, 180),
+        imageUrl: photo.imageUrl.slice(0, 1500),
+        driveFileId: photo.driveFileId.slice(0, 200),
+        driveWebViewLink: photo.driveWebViewLink.slice(0, 1000),
+        fileName: photo.fileName.slice(0, 240),
+        mimeType: photo.mimeType.slice(0, 100),
+        isSharedPublic: photo.isSharedPublic,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
+  }
+}
+
+export async function upsertPhotoDoc(pageId: string, photo: AlbumPhoto): Promise<void> {
+  const path = `pages/${pageId}/photos/${photo.id}`;
+  try {
+    const snap = await getDoc(doc(db, 'pages', pageId, 'photos', photo.id));
+    await savePhotoDoc(pageId, photo, !snap.exists());
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deletePhotoDoc(pageId: string, photoId: string): Promise<void> {
+  const path = `pages/${pageId}/photos/${photoId}`;
+  try {
+    await deleteDoc(doc(db, 'pages', pageId, 'photos', photoId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}

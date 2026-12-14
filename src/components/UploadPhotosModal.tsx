@@ -1,0 +1,540 @@
+import { useEffect, useState } from 'react';
+import { FolderPlus, ImagePlus, Trash2, Upload, X } from 'lucide-react';
+import type { EventAlbum } from '../types';
+import { PROGRAM_OPTIONS, sanitizeDriveFolderName } from '../utils/reportLogic';
+
+export interface StagedPhotoFile {
+  id: string;
+  file: File;
+  previewUrl: string;
+  caption: string;
+  takenDate: string;
+  place: string;
+}
+
+interface UploadPhotosModalProps {
+  isOpen: boolean;
+  albums: EventAlbum[];
+  projectNames: string[];
+  initialAlbumId: string | null;
+  hasDriveToken: boolean;
+  onClose: () => void;
+  onQuickAddProject?: (name: string) => Promise<void>;
+  onUploadComplete: (params: {
+    targetAlbumId: string;
+    newEventInput?: {
+      title: string;
+      description: string;
+      eventDate: string;
+      place: string;
+      program: string;
+      beneficiariesCount: number;
+    };
+    stagedPhotos: StagedPhotoFile[];
+  }) => Promise<void>;
+}
+
+export function UploadPhotosModal({
+  isOpen,
+  albums,
+  projectNames,
+  initialAlbumId,
+  hasDriveToken,
+  onClose,
+  onQuickAddProject,
+  onUploadComplete,
+}: UploadPhotosModalProps) {
+  const options = projectNames.length > 0 ? projectNames : [...PROGRAM_OPTIONS];
+
+  const [mode, setMode] = useState<'existing' | 'new'>('existing');
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string>('');
+  const [newTitle, setNewTitle] = useState('');
+  const [newDate, setNewDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [newPlace, setNewPlace] = useState('');
+  const [newProgram, setNewProgram] = useState<string>(options[0]);
+  const [isAddingProject, setIsAddingProject] = useState(false);
+  const [customProjectName, setCustomProjectName] = useState('');
+  const [newDescription, setNewDescription] = useState('');
+  const [newBeneficiaries, setNewBeneficiaries] = useState('0');
+  const [staged, setStaged] = useState<StagedPhotoFile[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (albums.length === 0) {
+      setMode('new');
+      setSelectedAlbumId('');
+    } else if (initialAlbumId && albums.some((a) => a.id === initialAlbumId)) {
+      setMode('existing');
+      setSelectedAlbumId(initialAlbumId);
+    } else {
+      setMode('existing');
+      setSelectedAlbumId(albums[0].id);
+    }
+    setStaged([]);
+    setError(null);
+    setNewTitle('');
+    setNewPlace('');
+    setNewProgram(projectNames[0] || PROGRAM_OPTIONS[0]);
+    setIsAddingProject(false);
+    setCustomProjectName('');
+    setNewDescription('');
+    setNewBeneficiaries('0');
+  }, [isOpen, albums, initialAlbumId, projectNames]);
+
+  if (!isOpen) return null;
+
+  const selectedAlbum = albums.find((a) => a.id === selectedAlbumId) ?? null;
+
+  const handleFilesSelected = (fileList: FileList | null) => {
+    if (!fileList) return;
+    const defaultDate =
+      mode === 'existing' && selectedAlbum
+        ? selectedAlbum.eventDate
+        : newDate || new Date().toISOString().slice(0, 10);
+    const defaultPlace =
+      mode === 'existing' && selectedAlbum ? selectedAlbum.place : newPlace;
+
+    const added: StagedPhotoFile[] = [];
+    for (const file of Array.from(fileList)) {
+      if (!file.type.startsWith('image/')) continue;
+      added.push({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        caption: '',
+        takenDate: defaultDate,
+        place: defaultPlace,
+      });
+    }
+
+    if (added.length === 0) {
+      setError('Please select image files (JPG, PNG, or WebP).');
+      return;
+    }
+    setError(null);
+    setStaged((prev) => [...prev, ...added]);
+  };
+
+  const removeStaged = (id: string) => {
+    setStaged((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((item) => item.id !== id);
+    });
+  };
+
+  const updateStaged = (id: string, patch: Partial<StagedPhotoFile>) => {
+    setStaged((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (staged.length === 0) {
+      setError('Please choose at least one picture to upload.');
+      return;
+    }
+
+    if (mode === 'existing' && !selectedAlbum) {
+      setError('Please select an event album.');
+      return;
+    }
+
+    if (mode === 'new') {
+      if (!newTitle.trim() || !newPlace.trim() || !newDescription.trim()) {
+        setError('Please fill in the new event title, place, and description.');
+        return;
+      }
+      if (isAddingProject && !customProjectName.trim()) {
+        setError('Please enter a name for the new project.');
+        return;
+      }
+    }
+
+    setError(null);
+    setIsUploading(true);
+    try {
+      let chosenProject = newProgram;
+      if (mode === 'new' && isAddingProject && customProjectName.trim()) {
+        chosenProject = customProjectName.trim();
+        if (onQuickAddProject) {
+          await onQuickAddProject(chosenProject);
+        }
+      }
+
+      await onUploadComplete({
+        targetAlbumId: mode === 'existing' ? selectedAlbumId : '',
+        newEventInput:
+          mode === 'new'
+            ? {
+                title: newTitle.trim(),
+                description: newDescription.trim(),
+                eventDate: newDate,
+                place: newPlace.trim(),
+                program: chosenProject,
+                beneficiariesCount: Math.max(0, Number(newBeneficiaries || 0)),
+              }
+            : undefined,
+        stagedPhotos: staged,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const folderPreviewName =
+    mode === 'existing' && selectedAlbum
+      ? sanitizeDriveFolderName(selectedAlbum.eventDate, selectedAlbum.title)
+      : sanitizeDriveFolderName(newDate, newTitle || 'New Event');
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upload-modal-title"
+      className="no-print fixed inset-0 z-50 bg-[#0F2B44]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+    >
+      <div className="bg-white border border-[#C9D8E6] rounded-xl max-w-2xl w-full shadow-xl overflow-hidden my-8">
+        <div className="px-6 py-4 bg-[#163A59] text-white border-b border-[#0F2B44] flex items-center justify-between">
+          <div>
+            <h2 id="upload-modal-title" className="font-serif text-xl font-semibold text-white">
+              Upload &amp; Organize Event Photos
+            </h2>
+            <p className="text-xs text-white/80 mt-0.5">
+              {hasDriveToken
+                ? `Files will be uploaded to Google Drive → NGO Field Albums / ${folderPreviewName}`
+                : 'Connect Google Drive from the page header to store originals directly in your Drive folder, or stage locally to preview.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isUploading}
+            aria-label="Close upload dialog"
+            className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+          {error && (
+            <div
+              role="alert"
+              className="p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg"
+            >
+              {error}
+            </div>
+          )}
+
+          {/* Event Assignment Mode */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <button
+                type="button"
+                onClick={() => setMode('existing')}
+                disabled={albums.length === 0}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  mode === 'existing'
+                    ? 'bg-[#163A59] text-white'
+                    : 'bg-[#E9F0F6] text-[#163A59] hover:bg-[#DCE7F2] disabled:opacity-40'
+                }`}
+              >
+                Add to Existing Event
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('new')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  mode === 'new'
+                    ? 'bg-[#163A59] text-white'
+                    : 'bg-[#E9F0F6] text-[#163A59] hover:bg-[#DCE7F2]'
+                }`}
+              >
+                <FolderPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Create New Event Album</span>
+              </button>
+            </div>
+
+            {mode === 'existing' ? (
+              <div>
+                <label
+                  htmlFor="upload-event-select"
+                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                >
+                  Select Event Album
+                </label>
+                <select
+                  id="upload-event-select"
+                  value={selectedAlbumId}
+                  onChange={(e) => setSelectedAlbumId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                >
+                  {albums.map((alb) => (
+                    <option key={alb.id} value={alb.id}>
+                      {alb.eventDate} — {alb.title} ({alb.place})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="quick-event-title"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      New Event Title *
+                    </label>
+                    <input
+                      id="quick-event-title"
+                      type="text"
+                      value={newTitle}
+                      onChange={(e) => setNewTitle(e.target.value)}
+                      placeholder="e.g., Watershed Planting Day"
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="quick-event-date"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      Date *
+                    </label>
+                    <input
+                      id="quick-event-date"
+                      type="date"
+                      value={newDate}
+                      onChange={(e) => setNewDate(e.target.value)}
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label
+                      htmlFor="quick-event-place"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      Place *
+                    </label>
+                    <input
+                      id="quick-event-place"
+                      type="text"
+                      value={newPlace}
+                      onChange={(e) => setNewPlace(e.target.value)}
+                      placeholder="District / Village"
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label
+                        htmlFor="quick-event-program"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Project
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddingProject((v) => !v)}
+                        className="text-[11px] font-semibold text-[#B45309] hover:underline"
+                      >
+                        {isAddingProject ? 'Existing' : '+ New'}
+                      </button>
+                    </div>
+                    {isAddingProject ? (
+                      <input
+                        id="quick-event-program"
+                        type="text"
+                        value={customProjectName}
+                        onChange={(e) => setCustomProjectName(e.target.value)}
+                        placeholder="Project name..."
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                      />
+                    ) : (
+                      <select
+                        id="quick-event-program"
+                        value={newProgram}
+                        onChange={(e) => setNewProgram(e.target.value)}
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                      >
+                        {options.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="quick-event-ben"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      People Reached
+                    </label>
+                    <input
+                      id="quick-event-ben"
+                      type="number"
+                      min={0}
+                      value={newBeneficiaries}
+                      onChange={(e) => setNewBeneficiaries(e.target.value)}
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="quick-event-desc"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Event Description *
+                  </label>
+                  <textarea
+                    id="quick-event-desc"
+                    rows={2}
+                    value={newDescription}
+                    onChange={(e) => setNewDescription(e.target.value)}
+                    placeholder="Brief report description of this field event..."
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Drag-and-drop Photo Picker */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              handleFilesSelected(e.dataTransfer.files);
+            }}
+            className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors ${
+              isDragging
+                ? 'border-[#B45309] bg-[#FEF4E6]'
+                : 'border-[#C9D8E6] bg-[#F2F6FA]'
+            }`}
+          >
+            <ImagePlus className="w-8 h-8 text-slate-400 mx-auto mb-2" aria-hidden="true" />
+            <p className="text-sm font-medium text-slate-700">
+              Drag and drop event pictures here, or choose files from your device
+            </p>
+            <p className="text-xs text-slate-500 mt-1">
+              Supports JPG, PNG, and WebP images. Add captions and locations below.
+            </p>
+            <label className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
+              <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Select Pictures</span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => handleFilesSelected(e.target.files)}
+                className="sr-only"
+              />
+            </label>
+          </div>
+
+          {/* Staged Photos List */}
+          {staged.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                Selected Pictures ({staged.length})
+              </h3>
+              {staged.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col sm:flex-row gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg"
+                >
+                  <img
+                    src={item.previewUrl}
+                    alt={item.file.name}
+                    className="w-full sm:w-28 h-24 object-cover rounded-md bg-slate-200 shrink-0"
+                  />
+                  <div className="flex-1 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-800 truncate">
+                        {idx + 1}. {item.file.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeStaged(item.id)}
+                        aria-label={`Remove ${item.file.name}`}
+                        className="p-1 text-slate-400 hover:text-red-700 rounded transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={item.caption}
+                      onChange={(e) => updateStaged(item.id, { caption: e.target.value })}
+                      placeholder="Photo caption for report..."
+                      aria-label={`Caption for ${item.file.name}`}
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#163A59]"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="date"
+                        value={item.takenDate}
+                        onChange={(e) => updateStaged(item.id, { takenDate: e.target.value })}
+                        aria-label={`Date taken for ${item.file.name}`}
+                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#163A59]"
+                      />
+                      <input
+                        type="text"
+                        value={item.place}
+                        onChange={(e) => updateStaged(item.id, { place: e.target.value })}
+                        placeholder="Location"
+                        aria-label={`Location for ${item.file.name}`}
+                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#163A59]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="pt-3 flex items-center justify-end gap-3 border-t border-[#DCE4EC]">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isUploading}
+              className="px-4 py-2 text-sm font-medium text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isUploading || staged.length === 0}
+              className="px-5 py-2 text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors disabled:opacity-50"
+            >
+              {isUploading
+                ? hasDriveToken
+                  ? 'Uploading to Google Drive...'
+                  : 'Saving Photos...'
+                : hasDriveToken
+                ? `Upload ${staged.length || ''} to Google Drive`.trim()
+                : `Add ${staged.length || ''} Photo${staged.length === 1 ? '' : 's'}`.trim()}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "NgoPage": {
+      "title": "NgoPage",
+      "description": "Personal NGO photo archive page configuration, sharing settings, and linked Google Sheet.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tagline": { "type": "string", "minLength": 0, "maxLength": 220 },
+        "mission": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "headquarters": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "coverImageUrl": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "logoUrl": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "driveRootFolderId": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "spreadsheetId": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "spreadsheetTitle": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "mapLayoutJson": { "type": "string", "minLength": 0, "maxLength": 120000 },
+        "shareId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isPublicShared": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "tagline",
+        "mission",
+        "headquarters",
+        "coverImageUrl",
+        "driveRootFolderId",
+        "shareId",
+        "isPublicShared",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NgoProject": {
+      "title": "NgoProject",
+      "description": "An NGO project or program track that event albums belong to.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "code": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "lead": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "location": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Completed", "Planned"]
+        },
+        "targetBeneficiaries": { "type": "number" },
+        "description": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "code",
+        "lead",
+        "location",
+        "status",
+        "targetBeneficiaries",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EventAlbum": {
+      "title": "EventAlbum",
+      "description": "An NGO field event album grouping photos with date, place, project, and report description.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2500 },
+        "eventDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "place": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "program": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "beneficiariesCount": { "type": "number" },
+        "driveFolderId": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "photoCount": { "type": "number" },
+        "coverPhotoUrl": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "description",
+        "eventDate",
+        "place",
+        "program",
+        "beneficiariesCount",
+        "driveFolderId",
+        "photoCount",
+        "coverPhotoUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AlbumPhoto": {
+      "title": "AlbumPhoto",
+      "description": "A single photo organized under an NGO event album and backed by Google Drive.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "albumId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "caption": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "takenDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "place": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "driveFileId": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "driveWebViewLink": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "mimeType": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "isSharedPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "albumId",
+        "caption",
+        "takenDate",
+        "place",
+        "imageUrl",
+        "driveFileId",
+        "driveWebViewLink",
+        "fileName",
+        "mimeType",
+        "isSharedPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShareLink": {
+      "title": "ShareLink",
+      "description": "Maps a public view-only share slug to an NGO page ID.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "pageId", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/NgoPage" },
+      "description": "NGO page metadata, share configuration, and linked Google Sheet metadata."
+    },
+    "/pages/{pageId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/NgoProject" },
+      "description": "Custom NGO projects/programs defined by the owner."
+    },
+    "/pages/{pageId}/albums/{albumId}": {
+      "schema": { "$ref": "#/entities/EventAlbum" },
+      "description": "Event albums belonging to the NGO page."
+    },
+    "/pages/{pageId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/AlbumPhoto" },
+      "description": "Photos inside an NGO page, linked to an EventAlbum and Google Drive."
+    },
+    "/shareLinks/{shareId}": {
+      "schema": { "$ref": "#/entities/ShareLink" },
+      "description": "Public lookup record mapping a view-only shareId to its NGO pageId."
+    }
+  }
+}

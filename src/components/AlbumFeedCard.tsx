@@ -1,0 +1,510 @@
+import { useEffect, useState } from 'react';
+import { Calendar, Check, FolderOpen, ImagePlus, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import type { AlbumFormInput, AlbumPhoto, EventAlbum } from '../types';
+import { formatReadableDate, validateAlbumInput } from '../utils/reportLogic';
+import { ResilientPhoto } from './ResilientPhoto';
+
+interface AlbumFeedCardProps {
+  album: EventAlbum;
+  photos: AlbumPhoto[];
+  projectNames: string[];
+  isViewOnly: boolean;
+  accessToken: string | null;
+  onOpenPhoto: (album: EventAlbum, photoIndex: number) => void;
+  onOpenAlbumReport: (album: EventAlbum) => void;
+  onAddPhotosToAlbum: (album: EventAlbum) => void;
+  onQuickSaveAlbum: (input: AlbumFormInput, existingAlbum: EventAlbum) => Promise<void>;
+  onQuickAddProject?: (projectName: string) => Promise<void>;
+  onRequestDeleteAlbum: (album: EventAlbum) => void;
+}
+
+export function AlbumFeedCard({
+  album,
+  photos,
+  projectNames,
+  isViewOnly,
+  accessToken,
+  onOpenPhoto,
+  onOpenAlbumReport,
+  onAddPhotosToAlbum,
+  onQuickSaveAlbum,
+  onQuickAddProject,
+  onRequestDeleteAlbum,
+}: AlbumFeedCardProps) {
+  const [isEditingInline, setIsEditingInline] = useState(false);
+  const [title, setTitle] = useState(album.title);
+  const [eventDate, setEventDate] = useState(album.eventDate);
+  const [place, setPlace] = useState(album.place);
+  const [program, setProgram] = useState(album.program);
+  const [beneficiariesCount, setBeneficiariesCount] = useState(String(album.beneficiariesCount ?? 0));
+  const [description, setDescription] = useState(album.description);
+  const [isAddingProject, setIsAddingProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTitle(album.title);
+    setEventDate(album.eventDate);
+    setPlace(album.place);
+    setProgram(album.program);
+    setBeneficiariesCount(String(album.beneficiariesCount ?? 0));
+    setDescription(album.description);
+  }, [album]);
+
+  const displayPhotos = photos.slice(0, 4);
+  const extraCount = Math.max(0, photos.length - 4);
+  const availableProjects = Array.from(new Set([...projectNames, program].filter(Boolean)));
+
+  const handleSaveInline = async (e: React.FormEvent) => {
+    e.preventDefault();
+    let finalProject = program.trim();
+
+    if (isAddingProject && newProjectName.trim()) {
+      finalProject = newProjectName.trim();
+      if (onQuickAddProject) {
+        await onQuickAddProject(finalProject);
+      }
+    }
+
+    const parsedBeneficiaries = Number(beneficiariesCount || 0);
+    const input: AlbumFormInput = {
+      title: title.trim(),
+      description: description.trim(),
+      eventDate: eventDate.trim(),
+      place: place.trim(),
+      program: finalProject,
+      beneficiariesCount: Number.isNaN(parsedBeneficiaries) ? -1 : parsedBeneficiaries,
+    };
+
+    const validationErr = validateAlbumInput(input);
+    if (validationErr) {
+      setEditError(validationErr);
+      return;
+    }
+
+    setEditError(null);
+    setIsSaving(true);
+    try {
+      await onQuickSaveAlbum(input, album);
+      setIsEditingInline(false);
+      setIsAddingProject(false);
+      setNewProjectName('');
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Unable to save changes.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <article
+      className={`bg-white border rounded-xl overflow-hidden flex flex-col h-full transition-colors ${
+        isEditingInline && !isViewOnly
+          ? 'md:col-span-2 border-[#163A59] ring-2 ring-[#163A59]/15'
+          : 'border-[#DCE4EC] hover:border-[#9BB4CA]'
+      }`}
+    >
+      {/* Card Header (Read Mode or Inline Quick Edit Mode) */}
+      <div className="p-4 sm:p-5 pb-3">
+        {isEditingInline && !isViewOnly ? (
+          <form onSubmit={handleSaveInline} className="space-y-3 bg-[#F2F6FA] border border-[#C9D8E6] rounded-xl p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#B45309]">
+                Editing Event Album
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditingInline(false);
+                  setEditError(null);
+                  setIsAddingProject(false);
+                }}
+                aria-label={`Cancel editing ${album.title}`}
+                className="p-1 text-[#4B5E71] hover:text-[#122334] rounded"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {editError && (
+              <div role="alert" className="p-2.5 text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg">
+                {editError}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor={`inline-title-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+                Event Title
+              </label>
+              <input
+                id={`inline-title-${album.id}`}
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={160}
+                className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={`inline-date-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+                  Date
+                </label>
+                <input
+                  id={`inline-date-${album.id}`}
+                  type="date"
+                  value={eventDate}
+                  onChange={(e) => setEventDate(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor={`inline-project-${album.id}`} className="text-xs font-semibold text-[#163A59]">
+                    Project
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingProject((v) => !v)}
+                    className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#B45309] hover:underline"
+                  >
+                    <Plus className="w-3 h-3" aria-hidden="true" />
+                    <span>{isAddingProject ? 'Choose Existing' : 'New Project'}</span>
+                  </button>
+                </div>
+                {isAddingProject ? (
+                  <input
+                    id={`inline-project-${album.id}`}
+                    type="text"
+                    value={newProjectName}
+                    onChange={(e) => setNewProjectName(e.target.value)}
+                    placeholder="Enter new project name..."
+                    maxLength={120}
+                    className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                  />
+                ) : (
+                  <select
+                    id={`inline-project-${album.id}`}
+                    value={program}
+                    onChange={(e) => setProgram(e.target.value)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                  >
+                    {availableProjects.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={`inline-place-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+                  Place / Location
+                </label>
+                <input
+                  id={`inline-place-${album.id}`}
+                  type="text"
+                  value={place}
+                  onChange={(e) => setPlace(e.target.value)}
+                  maxLength={180}
+                  className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                />
+              </div>
+              <div>
+                <label htmlFor={`inline-people-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+                  People Reached
+                </label>
+                <input
+                  id={`inline-people-${album.id}`}
+                  type="number"
+                  min={0}
+                  value={beneficiariesCount}
+                  onChange={(e) => setBeneficiariesCount(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor={`inline-desc-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+                Field Report Description
+              </label>
+              <textarea
+                id={`inline-desc-${album.id}`}
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={2500}
+                className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditingInline(false);
+                  setEditError(null);
+                  setIsAddingProject(false);
+                }}
+                disabled={isSaving}
+                className="px-3.5 py-1.5 text-xs font-medium text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] disabled:opacity-50"
+              >
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#B45309] truncate">
+                {album.program}
+              </span>
+
+              {!isViewOnly && (
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onAddPhotosToAlbum(album)}
+                    aria-label={`Add photos to ${album.title}`}
+                    className="p-1.5 text-[#4B5E71] hover:text-[#B45309] hover:bg-[#FEF4E6] rounded-lg transition-colors"
+                  >
+                    <ImagePlus className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingInline(true)}
+                    aria-label={`Edit ${album.title}`}
+                    className="p-1.5 text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6] rounded-lg transition-colors"
+                  >
+                    <Pencil className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRequestDeleteAlbum(album)}
+                    aria-label={`Delete ${album.title}`}
+                    className="p-1.5 text-[#4B5E71] hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <h2 className="mt-1.5 font-serif text-[17px] sm:text-lg font-semibold text-[#122334] leading-snug">
+              <button
+                type="button"
+                onClick={() => onOpenAlbumReport(album)}
+                className="text-left hover:text-[#163A59] transition-colors focus-visible:outline-2 focus-visible:outline-[#B45309] rounded-xs"
+              >
+                {album.title}
+              </button>
+            </h2>
+
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4B5E71] font-medium">
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Calendar className="w-3.5 h-3.5 text-[#163A59]/70 shrink-0" aria-hidden="true" />
+                {formatReadableDate(album.eventDate)}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-[#163A59]/70 shrink-0" aria-hidden="true" />
+                {album.place}
+              </span>
+              {album.beneficiariesCount > 0 && (
+                <span className="tabular-nums text-[#163A59] font-semibold">
+                  {album.beneficiariesCount.toLocaleString()} reached
+                </span>
+              )}
+            </div>
+
+            <p className="mt-2.5 text-[13px] leading-relaxed text-[#4B5E71] line-clamp-3">
+              {album.description}
+            </p>
+          </>
+        )}
+      </div>
+
+      {/* Facebook-style Multi-Photo Album Grid (uniform 4:3 frame across 1..4+ photos) */}
+      <div className="px-4 sm:px-5 pb-3">
+        {photos.length === 0 ? (
+          <div className="aspect-[4/3] p-6 bg-[#F2F6FA] border border-dashed border-[#C9D8E6] rounded-lg flex flex-col items-center justify-center text-center">
+            <p className="text-xs sm:text-sm text-[#4B5E71]">No photos added to this event album yet.</p>
+            {!isViewOnly && (
+              <button
+                type="button"
+                onClick={() => onAddPhotosToAlbum(album)}
+                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors"
+              >
+                <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Upload Event Photos</span>
+              </button>
+            )}
+          </div>
+        ) : displayPhotos.length === 1 ? (
+          <>
+            <button
+              type="button"
+              onClick={() => onOpenPhoto(album, 0)}
+              aria-label={`Open photo from ${album.title}: ${displayPhotos[0].caption || displayPhotos[0].fileName}`}
+              className="group block w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+            >
+              <div className="relative aspect-[4/3] w-full overflow-hidden">
+                <ResilientPhoto
+                  src={displayPhotos[0].localPreviewUrl || displayPhotos[0].imageUrl}
+                  alt={displayPhotos[0].caption || album.title}
+                  driveFileId={displayPhotos[0].driveFileId}
+                  accessToken={accessToken}
+                  fallbackTitle={displayPhotos[0].fileName}
+                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.015] transition-transform duration-200"
+                />
+              </div>
+            </button>
+            {displayPhotos[0].caption && (
+              <p className="mt-2 text-xs font-serif italic text-[#4B5E71] line-clamp-1">
+                {displayPhotos[0].caption}
+              </p>
+            )}
+          </>
+        ) : displayPhotos.length === 2 ? (
+          <div className="aspect-[4/3] grid grid-cols-2 gap-1.5">
+            {displayPhotos.map((photo, idx) => (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() => onOpenPhoto(album, idx)}
+                aria-label={`Open photo ${idx + 1} of ${photos.length} in ${album.title}`}
+                className="group relative h-full w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+              >
+                <ResilientPhoto
+                  src={photo.localPreviewUrl || photo.imageUrl}
+                  alt={photo.caption || `${album.title} photo ${idx + 1}`}
+                  driveFileId={photo.driveFileId}
+                  accessToken={accessToken}
+                  fallbackTitle={photo.fileName}
+                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-200"
+                />
+              </button>
+            ))}
+          </div>
+        ) : displayPhotos.length === 3 ? (
+          <div className="aspect-[4/3] grid grid-cols-2 grid-rows-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => onOpenPhoto(album, 0)}
+              aria-label={`Open photo 1 of ${photos.length} in ${album.title}`}
+              className="group relative col-span-2 h-full w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+            >
+              <ResilientPhoto
+                src={displayPhotos[0].localPreviewUrl || displayPhotos[0].imageUrl}
+                alt={displayPhotos[0].caption || `${album.title} lead photo`}
+                driveFileId={displayPhotos[0].driveFileId}
+                accessToken={accessToken}
+                fallbackTitle={displayPhotos[0].fileName}
+                className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.015] transition-transform duration-200"
+              />
+            </button>
+            {displayPhotos.slice(1).map((photo, idx) => (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() => onOpenPhoto(album, idx + 1)}
+                aria-label={`Open photo ${idx + 2} of ${photos.length} in ${album.title}`}
+                className="group relative h-full w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+              >
+                <ResilientPhoto
+                  src={photo.localPreviewUrl || photo.imageUrl}
+                  alt={photo.caption || `${album.title} photo ${idx + 2}`}
+                  driveFileId={photo.driveFileId}
+                  accessToken={accessToken}
+                  fallbackTitle={photo.fileName}
+                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-200"
+                />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="aspect-[4/3] grid grid-cols-2 grid-rows-2 gap-1.5">
+            {displayPhotos.map((photo, idx) => (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() =>
+                  idx === 3 && extraCount > 0
+                    ? onOpenAlbumReport(album)
+                    : onOpenPhoto(album, idx)
+                }
+                aria-label={
+                  idx === 3 && extraCount > 0
+                    ? `Open full report for ${album.title} (${photos.length} photos)`
+                    : `Open photo ${idx + 1} of ${photos.length} in ${album.title}`
+                }
+                className="group relative h-full w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+              >
+                <ResilientPhoto
+                  src={photo.localPreviewUrl || photo.imageUrl}
+                  alt={photo.caption || `${album.title} photo ${idx + 1}`}
+                  driveFileId={photo.driveFileId}
+                  accessToken={accessToken}
+                  fallbackTitle={photo.fileName}
+                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-200"
+                />
+                {idx === 3 && extraCount > 0 && (
+                  <div className="absolute inset-0 bg-[#163A59]/70 flex items-center justify-center">
+                    <span className="text-xl font-semibold text-white tabular-nums">
+                      +{extraCount} more
+                    </span>
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Card Footer */}
+      <div className="mt-auto px-4 sm:px-5 py-2.5 bg-[#F2F6FA] border-t border-[#DCE4EC] flex items-center justify-between gap-3 text-xs text-[#4B5E71]">
+        <div className="flex items-center gap-2.5 tabular-nums min-w-0">
+          <span className="font-medium text-[#163A59]">
+            {photos.length} {photos.length === 1 ? 'photo' : 'photos'} in album
+          </span>
+          {album.driveFolderId && (
+            <>
+              <span aria-hidden="true">·</span>
+              <a
+                href={`https://drive.google.com/drive/folders/${album.driveFolderId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[#163A59] hover:underline font-semibold"
+              >
+                <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Drive Folder</span>
+              </a>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onOpenAlbumReport(album)}
+          className="font-bold text-[#B45309] hover:text-[#964206] hover:underline transition-colors shrink-0"
+        >
+          View Album →
+        </button>
+      </div>
+    </article>
+  );
+}

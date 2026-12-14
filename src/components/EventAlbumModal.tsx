@@ -1,0 +1,277 @@
+import { useEffect, useState } from 'react';
+import { Plus, X } from 'lucide-react';
+import type { AlbumFormInput, EventAlbum } from '../types';
+import { PROGRAM_OPTIONS, validateAlbumInput } from '../utils/reportLogic';
+
+interface EventAlbumModalProps {
+  isOpen: boolean;
+  editingAlbum: EventAlbum | null;
+  projectNames: string[];
+  isSaving: boolean;
+  onClose: () => void;
+  onQuickAddProject?: (name: string) => Promise<void>;
+  onSave: (input: AlbumFormInput, existingAlbum: EventAlbum | null) => Promise<void>;
+}
+
+export function EventAlbumModal({
+  isOpen,
+  editingAlbum,
+  projectNames,
+  isSaving,
+  onClose,
+  onQuickAddProject,
+  onSave,
+}: EventAlbumModalProps) {
+  const options = projectNames.length > 0 ? projectNames : [...PROGRAM_OPTIONS];
+
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [eventDate, setEventDate] = useState('2026-10-01');
+  const [place, setPlace] = useState('');
+  const [program, setProgram] = useState<string>(options[0]);
+  const [isAddingProject, setIsAddingProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const [beneficiariesCount, setBeneficiariesCount] = useState('0');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const defaultProj = projectNames[0] || PROGRAM_OPTIONS[0];
+    if (editingAlbum) {
+      setTitle(editingAlbum.title);
+      setDescription(editingAlbum.description);
+      setEventDate(editingAlbum.eventDate);
+      setPlace(editingAlbum.place);
+      setProgram(editingAlbum.program);
+      setBeneficiariesCount(String(editingAlbum.beneficiariesCount ?? 0));
+    } else {
+      setTitle('');
+      setDescription('');
+      setEventDate(new Date().toISOString().slice(0, 10));
+      setPlace('');
+      setProgram(defaultProj);
+      setBeneficiariesCount('0');
+    }
+    setIsAddingProject(false);
+    setNewProjectName('');
+    setError(null);
+  }, [isOpen, editingAlbum, projectNames]);
+
+  if (!isOpen) return null;
+
+  const availableOptions = Array.from(new Set([...options, program].filter(Boolean)));
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    let finalProject = program.trim();
+    if (isAddingProject) {
+      if (!newProjectName.trim()) {
+        setError('Please enter a name for the new project.');
+        return;
+      }
+      finalProject = newProjectName.trim();
+      if (onQuickAddProject) {
+        await onQuickAddProject(finalProject);
+      }
+    }
+
+    const parsedBeneficiaries = Number(beneficiariesCount || 0);
+    const input: AlbumFormInput = {
+      title: title.trim(),
+      description: description.trim(),
+      eventDate: eventDate.trim(),
+      place: place.trim(),
+      program: finalProject,
+      beneficiariesCount: Number.isNaN(parsedBeneficiaries) ? -1 : parsedBeneficiaries,
+    };
+
+    const validationError = validateAlbumInput(input);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setError(null);
+    try {
+      await onSave(input, editingAlbum);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save event album.');
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="event-modal-title"
+      className="no-print fixed inset-0 z-50 bg-[#0F2B44]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+    >
+      <div className="bg-white border border-[#C9D8E6] rounded-xl max-w-xl w-full shadow-xl overflow-hidden my-8">
+        <div className="px-6 py-4 bg-[#163A59] text-white border-b border-[#0F2B44] flex items-center justify-between">
+          <h2 id="event-modal-title" className="font-serif text-xl font-semibold text-white">
+            {editingAlbum ? 'Edit Event Album' : 'Create New Event Album'}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close event dialog"
+            className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg"
+            >
+              {error}
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="event-title" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Event Title *
+            </label>
+            <input
+              id="event-title"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., Community Solar Water Tapstand Handover"
+              maxLength={160}
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="event-date" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Event Date *
+              </label>
+              <input
+                id="event-date"
+                type="date"
+                value={eventDate}
+                onChange={(e) => setEventDate(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="event-program" className="text-xs font-semibold text-slate-700">
+                  Project *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIsAddingProject((v) => !v)}
+                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#B45309] hover:underline"
+                >
+                  <Plus className="w-3 h-3" aria-hidden="true" />
+                  <span>{isAddingProject ? 'Choose Existing' : 'New Project'}</span>
+                </button>
+              </div>
+              {isAddingProject ? (
+                <input
+                  id="event-program"
+                  type="text"
+                  value={newProjectName}
+                  onChange={(e) => setNewProjectName(e.target.value)}
+                  placeholder="Enter new project name..."
+                  maxLength={120}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                />
+              ) : (
+                <select
+                  id="event-program"
+                  value={program}
+                  onChange={(e) => setProgram(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                >
+                  {availableOptions.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="event-place" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Place / Location *
+              </label>
+              <input
+                id="event-place"
+                type="text"
+                value={place}
+                onChange={(e) => setPlace(e.target.value)}
+                placeholder="e.g., Kumi District, Sector 4"
+                maxLength={180}
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="event-beneficiaries"
+                className="block text-xs font-semibold text-slate-700 mb-1.5"
+              >
+                People Reached
+              </label>
+              <input
+                id="event-beneficiaries"
+                type="number"
+                min={0}
+                value={beneficiariesCount}
+                onChange={(e) => setBeneficiariesCount(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="event-description"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
+              Field Report Description *
+            </label>
+            <textarea
+              id="event-description"
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Summarize activities, partners, community outcomes, and field notes for the annual report..."
+              maxLength={2500}
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+            />
+          </div>
+
+          <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#DCE4EC]">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSaving}
+              className="px-4 py-2 text-sm font-medium text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="px-5 py-2 text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors disabled:opacity-50"
+            >
+              {isSaving ? 'Saving...' : editingAlbum ? 'Save Changes' : 'Create Event Album'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

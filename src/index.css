@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* 60-30-10 Three-Color Theory Palette */
+  --color-canvas: #F3F6F8;
+  --color-paper: #FFFFFF;
+  --color-ink: #122334;
+  --color-ink-muted: #4B5E71;
+
+  /* 30% Structural Secondary: Deep Harbor Navy + Ice-Slate Washes */
+  --color-navy: #163A59;
+  --color-navy-hover: #0F2B44;
+  --color-navy-soft: #E9F0F6;
+  --color-navy-wash: #F2F6FA;
+  --color-navy-border: #C9D8E6;
+
+  /* 10% Complementary Accent: Warm Saffron-Amber + Apricot Tint */
+  --color-amber-accent: #B45309;
+  --color-amber-hover: #964206;
+  --color-amber-ink: #8E3D05;
+  --color-amber-soft: #FEF4E6;
+  --color-amber-border: #F4CFA3;
+  --color-amber-bright: #FBBF24;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-serif);
+  }
+}
+
+/* Official Google Sign-In button styles */
+.gsi-material-button {
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  -webkit-appearance: none;
+  background-color: #ffffff;
+  background-image: none;
+  border: 1px solid #C9D8E6;
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: #163A59;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  height: 38px;
+  letter-spacing: 0.01em;
+  outline: none;
+  overflow: hidden;
+  padding: 0 14px;
+  position: relative;
+  text-align: center;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  vertical-align: middle;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gsi-material-button:hover:not(:disabled) {
+  background-color: #E9F0F6;
+  border-color: #9BB4CA;
+}
+
+.gsi-material-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.gsi-material-button-content-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gsi-material-button-icon {
+  height: 18px;
+  width: 18px;
+  min-width: 18px;
+}
+
+/* Print Layout for Annual Summary & Album Field Reports */
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 0.6in 0.65in;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #122334 !important;
+    font-size: 10.5pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-keep-with-next {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .print-photo-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    align-items: start !important;
+  }
+
+  .print-photo-frame {
+    position: relative !important;
+    width: 100% !important;
+    aspect-ratio: 4 / 3 !important;
+    height: auto !important;
+    overflow: hidden !important;
+  }
+
+  .print-photo-frame img {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    display: block !important;
+  }
+
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .print-shadow-none {
+    box-shadow: none !important;
+  }
+}

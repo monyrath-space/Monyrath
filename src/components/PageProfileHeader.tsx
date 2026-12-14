@@ -1,0 +1,302 @@
+import { Eye, FolderOpen, LogOut, Pencil, Printer, Share2, Upload } from 'lucide-react';
+import type { User } from 'firebase/auth';
+import type { AppTab, NgoPage } from '../types';
+import { GoogleSignInButton } from './GoogleSignInButton';
+import { ResilientPhoto } from './ResilientPhoto';
+
+interface PageProfileHeaderProps {
+  page: NgoPage;
+  albumCount: number;
+  photoCount: number;
+  activeTab: AppTab;
+  isViewOnly: boolean;
+  isPreviewingShare: boolean;
+  user: User | null;
+  hasDriveToken: boolean;
+  isSigningIn: boolean;
+  onSelectTab: (tab: AppTab) => void;
+  onOpenUpload: () => void;
+  onOpenShare: () => void;
+  onOpenEditPage: () => void;
+  onSignIn: () => void;
+  onSignOut: () => void;
+  onExitPreview: () => void;
+  onOpenSummaryPrint: () => void;
+}
+
+export function PageProfileHeader({
+  page,
+  albumCount,
+  photoCount,
+  activeTab,
+  isViewOnly,
+  isPreviewingShare,
+  user,
+  hasDriveToken,
+  isSigningIn,
+  onSelectTab,
+  onOpenUpload,
+  onOpenShare,
+  onOpenEditPage,
+  onSignIn,
+  onSignOut,
+  onExitPreview,
+  onOpenSummaryPrint,
+}: PageProfileHeaderProps) {
+  return (
+    <section className="no-print bg-white border-b border-[#DCE4EC]">
+      <div className="w-full max-w-[1920px] mx-auto lg:px-10">
+        {/* Facebook-Page Cover Banner */}
+        <div className="relative h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-[#163A59]/15 overflow-hidden lg:rounded-b-xl">
+          <ResilientPhoto
+            src={page.coverImageUrl}
+            alt={`${page.name} cover banner`}
+            className="w-full h-full object-cover"
+            fallbackTitle={page.name}
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-[#163A59]/55 via-[#163A59]/10 to-transparent pointer-events-none"
+            aria-hidden="true"
+          />
+          {!isViewOnly && (
+            <button
+              type="button"
+              onClick={onOpenEditPage}
+              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-white/95 hover:bg-white border border-[#C9D8E6] rounded-lg shadow-sm transition-colors"
+            >
+              <Pencil className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+              <span>Edit Page Info</span>
+            </button>
+          )}
+        </div>
+
+        {/* Profile Identity & Action Strip */}
+        <div className="px-4 sm:px-6 lg:px-2 pb-2">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pt-3 sm:pt-4 relative z-10">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-5 min-w-0 flex-1">
+              {/* Organization Emblem Avatar (only element overlapping the cover banner) */}
+              <div className="-mt-12 sm:-mt-16 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white p-1.5 border border-[#C9D8E6] shadow-sm shrink-0 relative group">
+                {page.logoUrl ? (
+                  <ResilientPhoto
+                    src={page.logoUrl}
+                    alt={`${page.name} logo`}
+                    className="w-full h-full rounded-xl object-cover"
+                    fallbackTitle={page.name}
+                  />
+                ) : (
+                  <div className="w-full h-full rounded-xl bg-[#163A59] flex items-center justify-center text-[#FBBF24]">
+                    <svg
+                      viewBox="0 0 64 64"
+                      className="w-14 h-14"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M32 10C21 10 14 19 14 30C14 43 27 52 32 54C37 52 50 43 50 30C50 19 43 10 32 10Z"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        fill="rgba(255,255,255,0.08)"
+                      />
+                      <path
+                        d="M32 18V46M32 32C26 30 22 25 22 20M32 36C38 34 42 29 42 24"
+                        stroke="#FFFFFF"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </div>
+                )}
+                {!isViewOnly && (
+                  <button
+                    type="button"
+                    onClick={onOpenEditPage}
+                    aria-label="Edit or replace organization logo and page info"
+                    className="absolute -bottom-1.5 -right-1.5 p-1.5 bg-white border border-[#C9D8E6] text-[#163A59] hover:text-[#B45309] rounded-lg shadow-sm transition-colors"
+                  >
+                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <div className="min-w-0 pb-1">
+                <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#122334] tracking-tight leading-tight">
+                  {page.name}
+                </h1>
+                {page.tagline && (
+                  <p className="mt-1 text-sm text-[#4B5E71] max-w-3xl">
+                    {page.tagline}
+                  </p>
+                )}
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#4B5E71] font-medium tabular-nums">
+                  <span className="text-[#163A59] font-semibold">
+                    {page.headquarters || 'Field Operations'}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {albumCount} Event {albumCount === 1 ? 'Album' : 'Albums'}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {photoCount} {photoCount === 1 ? 'Photo' : 'Photos'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Page Action Toolbar */}
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 pb-1">
+              {isViewOnly ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#163A59] whitespace-nowrap shrink-0 mr-1">
+                    <Eye className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                    <span>View-Only Report</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onOpenSummaryPrint}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Annual Summary &amp; PDF</span>
+                  </button>
+                  {isPreviewingShare && (
+                    <button
+                      type="button"
+                      onClick={onExitPreview}
+                      className="px-3.5 py-2 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Back to Owner Mode
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={onOpenUpload}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Upload className="w-4 h-4" aria-hidden="true" />
+                    <span>Upload Photos</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenShare}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Share2 className="w-4 h-4" aria-hidden="true" />
+                    <span>Share View-Only</span>
+                  </button>
+
+                  {user && hasDriveToken ? (
+                    <div className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 bg-[#F2F6FA] border border-[#C9D8E6] rounded-lg text-xs text-[#163A59] whitespace-nowrap shrink-0">
+                      <FolderOpen className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                      <span className="font-medium max-w-[140px] truncate">
+                        Google: {user.email}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onSignOut}
+                        aria-label="Sign out of Google account"
+                        className="p-1 text-[#4B5E71] hover:text-[#122334] rounded transition-colors"
+                      >
+                        <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : (
+                    <GoogleSignInButton
+                      onClick={onSignIn}
+                      disabled={isSigningIn}
+                      label={
+                        isSigningIn
+                          ? 'Connecting...'
+                          : user
+                          ? 'Reconnect Drive & Sheets'
+                          : 'Connect Drive & Sheets'
+                      }
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Facebook-style Tab Navigation */}
+          <div
+            role="tablist"
+            aria-label="Archive sections"
+            className="mt-4 pt-1 border-t border-[#DCE4EC] flex items-center gap-1 sm:gap-2 overflow-x-auto"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'albums'}
+              onClick={() => onSelectTab('albums')}
+              className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === 'albums'
+                  ? 'border-[#B45309] text-[#163A59]'
+                  : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+              }`}
+            >
+              <span className="hidden sm:inline">Event </span>Albums
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'photos'}
+              onClick={() => onSelectTab('photos')}
+              className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === 'photos'
+                  ? 'border-[#B45309] text-[#163A59]'
+                  : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+              }`}
+            >
+              <span className="hidden sm:inline">All </span>Photos
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'map'}
+              onClick={() => onSelectTab('map')}
+              className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === 'map'
+                  ? 'border-[#B45309] text-[#163A59]'
+                  : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+              }`}
+            >
+              Field Map
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'summary'}
+              onClick={() => onSelectTab('summary')}
+              className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === 'summary'
+                  ? 'border-[#B45309] text-[#163A59]'
+                  : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+              }`}
+            >
+              <span className="hidden sm:inline">Annual </span>Summary
+            </button>
+            {!isViewOnly && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'sheet'}
+                onClick={() => onSelectTab('sheet')}
+                className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  activeTab === 'sheet'
+                    ? 'border-[#B45309] text-[#163A59]'
+                    : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+                }`}
+              >
+                Sheet &amp; Data
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

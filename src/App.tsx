@@ -1,0 +1,2311 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Calendar,
+  FileSpreadsheet,
+  FolderOpen,
+  ImagePlus,
+  MapPin,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+} from 'lucide-react';
+import type { User } from 'firebase/auth';
+import { getAccessToken, googleSignIn, initAuth, logout } from './firebase';
+import {
+  deleteDriveFile,
+  ensureDriveFolder,
+  setDriveFilePublicReadable,
+  uploadPhotoToDrive,
+} from './services/drive';
+import {
+  createLinkedSpreadsheet,
+  pullAllFromSpreadsheet,
+  pushAllToSpreadsheet,
+} from './services/sheets';
+import {
+  deleteAlbumAndPhotosDocs,
+  deletePhotoDoc,
+  deleteProjectDoc,
+  loadPageBundle,
+  loadSharedPageByShareId,
+  saveAlbumDoc,
+  saveNgoPageDoc,
+  savePhotoDoc,
+  saveProjectDoc,
+  syncShareLinkDoc,
+  upsertAlbumDoc,
+  upsertPhotoDoc,
+  upsertProjectDoc,
+} from './services/firestoreArchive';
+import { SEED_ALBUMS, SEED_PAGE, SEED_PHOTOS, SEED_PROJECTS } from './data/seedData';
+import type {
+  AlbumFormInput,
+  AlbumPhoto,
+  AppTab,
+  EventAlbum,
+  NgoPage,
+  NgoProject,
+  ProjectFormInput,
+} from './types';
+import {
+  computeAnnualSummaryStats,
+  filterAndSortAlbums,
+  generateSafeId,
+  getAvailableYears,
+  getProjectNamesList,
+  parseShareIdFromSearch,
+  sanitizeDriveFolderName,
+} from './utils/reportLogic';
+import { TopBar } from './components/TopBar';
+import { PageProfileHeader } from './components/PageProfileHeader';
+import { AlbumFeedCard } from './components/AlbumFeedCard';
+import { AlbumReportView } from './components/AlbumReportView';
+import { AllPhotosGrid } from './components/AllPhotosGrid';
+import { FieldPresentationMap } from './components/FieldPresentationMap';
+import { AnnualSummaryView } from './components/AnnualSummaryView';
+import { SheetDataWorkspace } from './components/SheetDataWorkspace';
+import { PhotoLightboxModal } from './components/PhotoLightboxModal';
+import { EventAlbumModal } from './components/EventAlbumModal';
+import { ProjectModal } from './components/ProjectModal';
+import { UploadPhotosModal, type StagedPhotoFile } from './components/UploadPhotosModal';
+import { ShareModal } from './components/ShareModal';
+import { EditPageModal } from './components/EditPageModal';
+import { ConfirmDialog } from './components/ConfirmDialog';
+
+type PendingConfirm =
+  | { kind: 'delete-album'; album: EventAlbum }
+  | { kind: 'delete-photo'; photo: AlbumPhoto }
+  | { kind: 'delete-project'; project: NgoProject }
+  | { kind: 'enable-public-share' }
+  | { kind: 'push-overwrite-sheet'; spreadsheetId: string }
+  | null;
+
+export default function App() {
+  const aboutRef = useRef<HTMLDivElement | null>(null);
+
+  // Auth & Workspace State
+  const [user, setUser] = useState<User | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isCloudSynced, setIsCloudSynced] = useState(false);
+  const [isLoadingPage, setIsLoadingPage] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<{
+    type: 'info' | 'error' | 'success';
+    text: string;
+  } | null>(null);
+
+  // Share / View-Only State
+  const [shareSlugFromUrl] = useState<string | null>(() =>
+    parseShareIdFromSearch(window.location.search)
+  );
+  const [isPreviewingShare, setIsPreviewingShare] = useState(false);
+  const [shareNotFound, setShareNotFound] = useState(false);
+
+  // Core NGO Archive State
+  const [page, setPage] = useState<NgoPage>(() => {
+    try {
+      const savedMapJson = localStorage.getItem('horizon_field_map_layout_v1');
+      return savedMapJson ? { ...SEED_PAGE, mapLayoutJson: savedMapJson } : SEED_PAGE;
+    } catch {
+      return SEED_PAGE;
+    }
+  });
+  const [projects, setProjects] = useState<NgoProject[]>(SEED_PROJECTS);
+  const [albums, setAlbums] = useState<EventAlbum[]>(SEED_ALBUMS);
+  const [photos, setPhotos] = useState<AlbumPhoto[]>(SEED_PHOTOS);
+
+  // Google Sheets & Drive Sync State
+  const [autoSyncSheet, setAutoSyncSheet] = useState(true);
+  const [isSyncingSheet, setIsSyncingSheet] = useState(false);
+  const [isCreatingDriveFolders, setIsCreatingDriveFolders] = useState(false);
+
+  // Navigation & Filters
+  const [activeTab, setActiveTab] = useState<AppTab>('albums');
+  const [reportAlbumId, setReportAlbumId] = useState<string | null>(null);
+  const [yearFilter, setYearFilter] = useState<string>('all');
+  const [programFilter, setProgramFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [visibleAlbumLimit, setVisibleAlbumLimit] = useState<number>(18);
+
+  useEffect(() => {
+    setVisibleAlbumLimit(18);
+  }, [yearFilter, programFilter, searchQuery]);
+
+  // Modals
+  const [lightboxState, setLightboxState] = useState<{
+    albumId: string;
+    index: number;
+  } | null>(null);
+  const [eventModalOpen, setEventModalOpen] = useState(false);
+  const [editingAlbum, setEditingAlbum] = useState<EventAlbum | null>(null);
+  const [isSavingAlbum, setIsSavingAlbum] = useState(false);
+
+  const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<NgoProject | null>(null);
+  const [isSavingProject, setIsSavingProject] = useState(false);
+
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [uploadTargetAlbumId, setUploadTargetAlbumId] = useState<string | null>(null);
+
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [isUpdatingShare, setIsUpdatingShare] = useState(false);
+
+  const [editPageModalOpen, setEditPageModalOpen] = useState(false);
+  const [isSavingPage, setIsSavingPage] = useState(false);
+
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
+  const [isConfirmBusy, setIsConfirmBusy] = useState(false);
+
+  const isViewOnly = Boolean(shareSlugFromUrl) || isPreviewingShare;
+
+  useEffect(() => {
+    if (isViewOnly && activeTab === 'sheet') {
+      setActiveTab('albums');
+    }
+  }, [isViewOnly, activeTab]);
+
+  // Helper to auto-push edits to linked Google Sheet
+  const syncSheetIfLinked = useCallback(
+    async (
+      nextPage: NgoPage,
+      nextProjects: NgoProject[],
+      nextAlbums: EventAlbum[],
+      nextPhotos: AlbumPhoto[]
+    ) => {
+      const token = getAccessToken();
+      if (!autoSyncSheet || !nextPage.spreadsheetId || !token) return;
+      try {
+        await pushAllToSpreadsheet({
+          accessToken: token,
+          spreadsheetId: nextPage.spreadsheetId,
+          page: nextPage,
+          projects: nextProjects,
+          albums: nextAlbums,
+          photos: nextPhotos,
+        });
+      } catch (err) {
+        setStatusBanner({
+          type: 'error',
+          text:
+            err instanceof Error
+              ? `Saved locally, but Google Sheet auto-sync failed: ${err.message}`
+              : 'Saved locally, but Google Sheet auto-sync failed.',
+        });
+      }
+    },
+    [autoSyncSheet]
+  );
+
+  // Load shared view-only page if URL contains ?share=<shareId>
+  useEffect(() => {
+    if (!shareSlugFromUrl) return;
+    let cancelled = false;
+    setIsLoadingPage(true);
+
+    const run = async () => {
+      if (shareSlugFromUrl === SEED_PAGE.shareId) {
+        if (!cancelled) {
+          setPage(SEED_PAGE);
+          setProjects(SEED_PROJECTS);
+          setAlbums(SEED_ALBUMS);
+          setPhotos(SEED_PHOTOS);
+          setShareNotFound(false);
+          setIsLoadingPage(false);
+        }
+        return;
+      }
+
+      try {
+        const bundle = await loadSharedPageByShareId(shareSlugFromUrl);
+        if (cancelled) return;
+        if (!bundle || !bundle.page.isPublicShared) {
+          setShareNotFound(true);
+        } else {
+          setPage(bundle.page);
+          setProjects(bundle.projects);
+          setAlbums(bundle.albums);
+          setPhotos(bundle.photos);
+          setShareNotFound(false);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setShareNotFound(true);
+          setStatusBanner({
+            type: 'error',
+            text: err instanceof Error ? err.message : 'Unable to load shared NGO report.',
+          });
+        }
+      } finally {
+        if (!cancelled) setIsLoadingPage(false);
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [shareSlugFromUrl]);
+
+  const loadOrCreateUserWorkspace = useCallback(
+    async (signedInUser: User, oauthToken?: string | null) => {
+      setIsLoadingPage(true);
+      try {
+        const existing = await loadPageBundle(signedInUser.uid);
+        if (existing) {
+          let nextPage = existing.page;
+          let nextAlbums = existing.albums;
+
+          if (oauthToken) {
+            try {
+              let rootId = nextPage.driveRootFolderId;
+              if (!rootId) {
+                rootId = await ensureDriveFolder(oauthToken, 'NGO Field Albums');
+                nextPage = { ...nextPage, driveRootFolderId: rootId };
+                await saveNgoPageDoc(nextPage, false);
+              }
+              const albumsMissingFolder = nextAlbums.filter((a) => !a.driveFolderId);
+              if (rootId && albumsMissingFolder.length > 0) {
+                const updatedList: EventAlbum[] = [];
+                for (const alb of nextAlbums) {
+                  if (alb.driveFolderId) {
+                    updatedList.push(alb);
+                    continue;
+                  }
+                  const folderId = await ensureDriveFolder(
+                    oauthToken,
+                    sanitizeDriveFolderName(alb.eventDate, alb.title),
+                    rootId
+                  );
+                  const updatedAlb = { ...alb, driveFolderId: folderId };
+                  await saveAlbumDoc(signedInUser.uid, updatedAlb, false);
+                  updatedList.push(updatedAlb);
+                }
+                nextAlbums = updatedList;
+              }
+            } catch {
+              // Drive folder creation can also be triggered later from Sheet & Data or upload
+            }
+          }
+
+          setPage(nextPage);
+          setProjects(existing.projects);
+          setAlbums(nextAlbums);
+          setPhotos(existing.photos);
+          setIsCloudSynced(true);
+          return;
+        }
+
+        let rootFolderId = '';
+        if (oauthToken) {
+          try {
+            rootFolderId = await ensureDriveFolder(oauthToken, 'NGO Field Albums');
+          } catch {
+            rootFolderId = '';
+          }
+        }
+
+        const displayOrg = signedInUser.displayName
+          ? `${signedInUser.displayName}'s NGO Field Archive`
+          : 'My NGO Field Archive';
+        const freshPage: NgoPage = {
+          id: signedInUser.uid,
+          ownerId: signedInUser.uid,
+          name: displayOrg.slice(0, 120),
+          tagline: 'Event photo archive & annual field report',
+          mission:
+            'Documenting community initiatives, field events, dates, and locations for transparent annual reporting.',
+          headquarters: 'Regional Field Office',
+          coverImageUrl: SEED_PAGE.coverImageUrl,
+          driveRootFolderId: rootFolderId,
+          spreadsheetId: '',
+          spreadsheetTitle: '',
+          shareId: generateSafeId('ngo'),
+          isPublicShared: false,
+        };
+        await saveNgoPageDoc(freshPage, true);
+        setPage(freshPage);
+        setProjects([]);
+        setAlbums([]);
+        setPhotos([]);
+        setIsCloudSynced(true);
+        setStatusBanner({
+          type: 'success',
+          text: rootFolderId
+            ? 'Connected! Your "NGO Field Albums" folder in Google Drive is ready.'
+            : 'Connected to your personal cloud archive.',
+        });
+      } catch (err) {
+        setStatusBanner({
+          type: 'error',
+          text:
+            err instanceof Error
+              ? err.message
+              : 'Signed in, but could not load your cloud archive.',
+        });
+      } finally {
+        setIsLoadingPage(false);
+      }
+    },
+    []
+  );
+
+  // Auth listener (skipped in external share-link mode)
+  useEffect(() => {
+    if (shareSlugFromUrl) {
+      setAuthReady(true);
+      return;
+    }
+    const unsubscribe = initAuth(({ user: authUser, accessToken: token, ready }) => {
+      setUser(authUser);
+      setAccessToken(token);
+      setAuthReady(ready);
+      if (authUser) {
+        void loadOrCreateUserWorkspace(authUser, token);
+      } else {
+        setIsCloudSynced(false);
+      }
+    });
+    return unsubscribe;
+  }, [shareSlugFromUrl, loadOrCreateUserWorkspace]);
+
+  const handleSignIn = async () => {
+    setIsSigningIn(true);
+    setStatusBanner(null);
+    try {
+      const { user: signedInUser, accessToken: token } = await googleSignIn();
+      setUser(signedInUser);
+      setAccessToken(token);
+      await loadOrCreateUserWorkspace(signedInUser, token);
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Google sign-in was cancelled or failed.',
+      });
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await logout();
+    setUser(null);
+    setAccessToken(null);
+    setIsCloudSynced(false);
+    setPage(SEED_PAGE);
+    setProjects(SEED_PROJECTS);
+    setAlbums(SEED_ALBUMS);
+    setPhotos(SEED_PHOTOS);
+    setStatusBanner({
+      type: 'info',
+      text: 'Signed out. Switched back to local sample preview.',
+    });
+  };
+
+  const handleImportSampleAlbums = async () => {
+    if (!user || !isCloudSynced) return;
+    setIsLoadingPage(true);
+    try {
+      const existingNames = new Set(projects.map((p) => p.name.toLowerCase()));
+      const createdProjects: NgoProject[] = [];
+      for (const seedProj of SEED_PROJECTS) {
+        if (existingNames.has(seedProj.name.toLowerCase())) continue;
+        const nextProj: NgoProject = {
+          ...seedProj,
+          id: generateSafeId('prj'),
+          ownerId: user.uid,
+        };
+        await saveProjectDoc(user.uid, nextProj, true);
+        createdProjects.push(nextProj);
+      }
+
+      const createdAlbums: EventAlbum[] = [];
+      const createdPhotos: AlbumPhoto[] = [];
+
+      for (const seedAlb of SEED_ALBUMS) {
+        const newAlbumId = generateSafeId('alb');
+        const nextAlb: EventAlbum = {
+          ...seedAlb,
+          id: newAlbumId,
+          ownerId: user.uid,
+          driveFolderId: '',
+        };
+        await saveAlbumDoc(user.uid, nextAlb, true);
+        createdAlbums.push(nextAlb);
+
+        const seedChildPhotos = SEED_PHOTOS.filter((p) => p.albumId === seedAlb.id);
+        for (const sp of seedChildPhotos) {
+          const nextPhoto: AlbumPhoto = {
+            ...sp,
+            id: generateSafeId('pho'),
+            ownerId: user.uid,
+            albumId: newAlbumId,
+            isSharedPublic: page.isPublicShared,
+          };
+          await savePhotoDoc(user.uid, nextPhoto, true);
+          createdPhotos.push(nextPhoto);
+        }
+      }
+
+      const nextProjects = [...projects, ...createdProjects];
+      const nextAlbums = [...createdAlbums, ...albums];
+      const nextPhotos = [...createdPhotos, ...photos];
+
+      setProjects(nextProjects);
+      setAlbums(nextAlbums);
+      setPhotos(nextPhotos);
+      await syncSheetIfLinked(page, nextProjects, nextAlbums, nextPhotos);
+      setStatusBanner({
+        type: 'success',
+        text: 'Imported sample projects and 4 event albums into your archive.',
+      });
+    } finally {
+      setIsLoadingPage(false);
+    }
+  };
+
+  // Filtered Projects, Albums & Stats
+  const projectNames = useMemo(
+    () => getProjectNamesList(projects, albums),
+    [projects, albums]
+  );
+  const availableYears = useMemo(() => getAvailableYears(albums), [albums]);
+  const filteredAlbums = useMemo(
+    () =>
+      filterAndSortAlbums(albums, {
+        year: yearFilter,
+        program: programFilter,
+        query: searchQuery,
+      }),
+    [albums, yearFilter, programFilter, searchQuery]
+  );
+
+  const photosByAlbumId = useMemo(() => {
+    const map = new Map<string, AlbumPhoto[]>();
+    for (const p of photos) {
+      const list = map.get(p.albumId);
+      if (list) list.push(p);
+      else map.set(p.albumId, [p]);
+    }
+    return map;
+  }, [photos]);
+
+  const displayedAlbums = useMemo(
+    () => filteredAlbums.slice(0, visibleAlbumLimit),
+    [filteredAlbums, visibleAlbumLimit]
+  );
+
+  const summaryStats = useMemo(
+    () => computeAnnualSummaryStats(albums, photos, yearFilter, programFilter),
+    [albums, photos, yearFilter, programFilter]
+  );
+
+  // Project CRUD
+  const handleSaveProject = async (
+    input: ProjectFormInput,
+    existing: NgoProject | null
+  ) => {
+    setIsSavingProject(true);
+    try {
+      let nextProjects: NgoProject[];
+      let nextAlbums = albums;
+
+      if (existing) {
+        const updated: NgoProject = { ...existing, ...input };
+        if (user && isCloudSynced) {
+          await saveProjectDoc(user.uid, updated, false);
+        }
+        nextProjects = projects.map((p) => (p.id === updated.id ? updated : p));
+
+        // Propagate renamed project title to linked event albums
+        if (existing.name !== updated.name) {
+          const renamedAlbums: EventAlbum[] = [];
+          nextAlbums = albums.map((a) => {
+            if (a.program === existing.name) {
+              const patched = { ...a, program: updated.name };
+              renamedAlbums.push(patched);
+              return patched;
+            }
+            return a;
+          });
+          if (user && isCloudSynced) {
+            for (const ra of renamedAlbums) {
+              await saveAlbumDoc(user.uid, ra, false);
+            }
+          }
+          setAlbums(nextAlbums);
+          if (programFilter === existing.name) {
+            setProgramFilter(updated.name);
+          }
+        }
+
+        setProjects(nextProjects);
+        setStatusBanner({ type: 'success', text: `Updated project "${updated.name}".` });
+      } else {
+        const created: NgoProject = {
+          id: generateSafeId('prj'),
+          ownerId: user?.uid ?? page.ownerId,
+          ...input,
+        };
+        if (user && isCloudSynced) {
+          await saveProjectDoc(user.uid, created, true);
+        }
+        nextProjects = [...projects, created];
+        setProjects(nextProjects);
+        setStatusBanner({ type: 'success', text: `Added project "${created.name}".` });
+      }
+
+      setProjectModalOpen(false);
+      setEditingProject(null);
+      await syncSheetIfLinked(page, nextProjects, nextAlbums, photos);
+    } finally {
+      setIsSavingProject(false);
+    }
+  };
+
+  const handleQuickAddProject = async (projectName: string) => {
+    const clean = projectName.trim().slice(0, 120);
+    if (!clean) return;
+    if (projects.some((p) => p.name.toLowerCase() === clean.toLowerCase())) return;
+    const created: NgoProject = {
+      id: generateSafeId('prj'),
+      ownerId: user?.uid ?? page.ownerId,
+      name: clean,
+      code: '',
+      lead: '',
+      location: '',
+      status: 'Active',
+      targetBeneficiaries: 0,
+      description: '',
+    };
+    if (user && isCloudSynced) {
+      await saveProjectDoc(user.uid, created, true);
+    }
+    const nextProjects = [...projects, created];
+    setProjects(nextProjects);
+    await syncSheetIfLinked(page, nextProjects, albums, photos);
+  };
+
+  // Create or Update Event Album (Modal, Inline Quick Edit, or Sheet Table)
+  const handleSaveAlbum = async (
+    input: AlbumFormInput & { coverPhotoUrl?: string },
+    existing: EventAlbum | null
+  ) => {
+    setIsSavingAlbum(true);
+    try {
+      const token = getAccessToken();
+      let nextPage = page;
+      let driveFolderId = existing?.driveFolderId ?? '';
+
+      if (token && user && isCloudSynced && !driveFolderId) {
+        let rootId = page.driveRootFolderId;
+        if (!rootId) {
+          rootId = await ensureDriveFolder(token, 'NGO Field Albums');
+          nextPage = { ...page, driveRootFolderId: rootId };
+          setPage(nextPage);
+          await saveNgoPageDoc(nextPage, false);
+        }
+        driveFolderId = await ensureDriveFolder(
+          token,
+          sanitizeDriveFolderName(input.eventDate, input.title),
+          rootId
+        );
+      }
+
+      // Ensure project record exists if user typed a new project name
+      let nextProjects = projects;
+      if (!projects.some((p) => p.name.toLowerCase() === input.program.trim().toLowerCase())) {
+        const autoProject: NgoProject = {
+          id: generateSafeId('prj'),
+          ownerId: user?.uid ?? page.ownerId,
+          name: input.program.trim(),
+          code: '',
+          lead: '',
+          location: input.place,
+          status: 'Active',
+          targetBeneficiaries: input.beneficiariesCount,
+          description: '',
+        };
+        if (user && isCloudSynced) {
+          await saveProjectDoc(user.uid, autoProject, true);
+        }
+        nextProjects = [...projects, autoProject];
+        setProjects(nextProjects);
+      }
+
+      let nextAlbums: EventAlbum[];
+      if (existing) {
+        const updated: EventAlbum = {
+          ...existing,
+          ...input,
+          coverPhotoUrl:
+            input.coverPhotoUrl !== undefined ? input.coverPhotoUrl : existing.coverPhotoUrl,
+          driveFolderId,
+        };
+        if (user && isCloudSynced) {
+          await saveAlbumDoc(user.uid, updated, false);
+        }
+        nextAlbums = albums.map((a) => (a.id === updated.id ? updated : a));
+        setAlbums(nextAlbums);
+        setStatusBanner({ type: 'success', text: `Updated "${updated.title}".` });
+      } else {
+        const created: EventAlbum = {
+          id: generateSafeId('alb'),
+          ownerId: user?.uid ?? page.ownerId,
+          ...input,
+          driveFolderId,
+          photoCount: 0,
+          coverPhotoUrl: input.coverPhotoUrl ?? '',
+        };
+        if (user && isCloudSynced) {
+          await saveAlbumDoc(user.uid, created, true);
+        }
+        nextAlbums = [created, ...albums];
+        setAlbums(nextAlbums);
+        setStatusBanner({ type: 'success', text: `Created event album "${created.title}".` });
+      }
+
+      setEventModalOpen(false);
+      setEditingAlbum(null);
+      await syncSheetIfLinked(nextPage, nextProjects, nextAlbums, photos);
+    } finally {
+      setIsSavingAlbum(false);
+    }
+  };
+
+  // Upload & Organize Photos into Event Album (with Google Drive sync when connected)
+  const handleUploadPhotos = async (params: {
+    targetAlbumId: string;
+    newEventInput?: AlbumFormInput;
+    stagedPhotos: StagedPhotoFile[];
+  }) => {
+    const token = getAccessToken();
+    let targetAlbum = albums.find((a) => a.id === params.targetAlbumId) ?? null;
+    let nextPage = page;
+    let updatedRootId = page.driveRootFolderId;
+    let nextAlbums = [...albums];
+
+    // 1. Ensure Google Drive root folder if Drive token is active
+    if (token && user && isCloudSynced && !updatedRootId) {
+      updatedRootId = await ensureDriveFolder(token, 'NGO Field Albums');
+      nextPage = { ...page, driveRootFolderId: updatedRootId };
+      setPage(nextPage);
+      await saveNgoPageDoc(nextPage, false);
+    }
+
+    // 2. Create new event album inline if requested
+    if (!targetAlbum && params.newEventInput) {
+      let eventFolderId = '';
+      if (token && updatedRootId) {
+        eventFolderId = await ensureDriveFolder(
+          token,
+          sanitizeDriveFolderName(params.newEventInput.eventDate, params.newEventInput.title),
+          updatedRootId
+        );
+      }
+      targetAlbum = {
+        id: generateSafeId('alb'),
+        ownerId: user?.uid ?? page.ownerId,
+        ...params.newEventInput,
+        driveFolderId: eventFolderId,
+        photoCount: 0,
+        coverPhotoUrl: '',
+      };
+      if (user && isCloudSynced) {
+        await saveAlbumDoc(user.uid, targetAlbum, true);
+      }
+      nextAlbums = [targetAlbum, ...nextAlbums];
+      setAlbums(nextAlbums);
+    }
+
+    if (!targetAlbum) {
+      throw new Error('Target event album could not be resolved.');
+    }
+
+    // 3. Ensure event folder in Drive if missing
+    let eventFolderId = targetAlbum.driveFolderId;
+    if (token && updatedRootId && !eventFolderId) {
+      eventFolderId = await ensureDriveFolder(
+        token,
+        sanitizeDriveFolderName(targetAlbum.eventDate, targetAlbum.title),
+        updatedRootId
+      );
+    }
+
+    // 4. Upload each photo
+    const uploadedPhotos: AlbumPhoto[] = [];
+    for (const staged of params.stagedPhotos) {
+      let imageUrl = staged.previewUrl;
+      let driveFileId = '';
+      let driveWebViewLink = '';
+      let fileName = staged.file.name;
+      let mimeType = staged.file.type || 'image/jpeg';
+
+      if (token && eventFolderId) {
+        const driveRes = await uploadPhotoToDrive(token, staged.file, eventFolderId);
+        imageUrl = driveRes.imageUrl;
+        driveFileId = driveRes.driveFileId;
+        driveWebViewLink = driveRes.driveWebViewLink;
+        fileName = driveRes.fileName;
+        mimeType = driveRes.mimeType;
+
+        if (nextPage.isPublicShared) {
+          await setDriveFilePublicReadable(token, driveFileId);
+        }
+      }
+
+      const photoRecord: AlbumPhoto = {
+        id: generateSafeId('pho'),
+        ownerId: user?.uid ?? nextPage.ownerId,
+        albumId: targetAlbum.id,
+        caption: staged.caption.trim(),
+        takenDate: staged.takenDate || targetAlbum.eventDate,
+        place: staged.place.trim() || targetAlbum.place,
+        imageUrl,
+        driveFileId,
+        driveWebViewLink,
+        fileName,
+        mimeType,
+        isSharedPublic: nextPage.isPublicShared,
+        localPreviewUrl: staged.previewUrl,
+      };
+
+      if (user && isCloudSynced) {
+        await savePhotoDoc(user.uid, { ...photoRecord, localPreviewUrl: undefined }, true);
+      }
+      uploadedPhotos.push(photoRecord);
+    }
+
+    const updatedTargetAlbum: EventAlbum = {
+      ...targetAlbum,
+      driveFolderId: eventFolderId,
+      photoCount: targetAlbum.photoCount + uploadedPhotos.length,
+      coverPhotoUrl: targetAlbum.coverPhotoUrl || uploadedPhotos[0]?.imageUrl || '',
+    };
+
+    if (user && isCloudSynced) {
+      await saveAlbumDoc(user.uid, updatedTargetAlbum, false);
+    }
+
+    nextAlbums = nextAlbums.map((a) => (a.id === updatedTargetAlbum.id ? updatedTargetAlbum : a));
+    const nextPhotos = [...photos, ...uploadedPhotos];
+
+    setAlbums(nextAlbums);
+    setPhotos(nextPhotos);
+    setStatusBanner({
+      type: 'success',
+      text: token
+        ? `Uploaded ${uploadedPhotos.length} photo(s) to Google Drive under "${updatedTargetAlbum.title}".`
+        : `Added ${uploadedPhotos.length} photo(s) to "${updatedTargetAlbum.title}".`,
+    });
+
+    await syncSheetIfLinked(nextPage, projects, nextAlbums, nextPhotos);
+  };
+
+  // Update Photo Caption / Date / Place / File Name / Image URL / Move Event Album
+  const handleUpdatePhoto = async (
+    photo: AlbumPhoto,
+    updates: {
+      caption: string;
+      albumId: string;
+      place: string;
+      takenDate: string;
+      fileName?: string;
+      imageUrl?: string;
+    }
+  ) => {
+    const nextImageUrl =
+      updates.imageUrl !== undefined ? updates.imageUrl.trim() : photo.imageUrl;
+    const updated: AlbumPhoto = {
+      ...photo,
+      caption: updates.caption,
+      albumId: updates.albumId,
+      place: updates.place,
+      takenDate: updates.takenDate || photo.takenDate,
+      fileName: updates.fileName?.trim() || photo.fileName,
+      imageUrl: nextImageUrl,
+    };
+    if (user && isCloudSynced) {
+      await savePhotoDoc(user.uid, { ...updated, localPreviewUrl: undefined }, false);
+    }
+    const nextPhotos = photos.map((p) => (p.id === updated.id ? updated : p));
+    setPhotos(nextPhotos);
+
+    let nextAlbums = albums;
+    const touchedCoverOrMoved =
+      updates.albumId !== photo.albumId || nextImageUrl !== photo.imageUrl;
+    if (touchedCoverOrMoved) {
+      const updatedAlbumList: EventAlbum[] = [];
+      nextAlbums = albums.map((a) => {
+        const nextCount = nextPhotos.filter((p) => p.albumId === a.id).length;
+        const shouldSyncCover =
+          a.id === updated.albumId && a.coverPhotoUrl === photo.imageUrl && nextImageUrl !== photo.imageUrl;
+        if (nextCount !== a.photoCount || shouldSyncCover) {
+          const patchedAlbum: EventAlbum = {
+            ...a,
+            photoCount: nextCount,
+            coverPhotoUrl: shouldSyncCover ? nextImageUrl : a.coverPhotoUrl,
+          };
+          updatedAlbumList.push(patchedAlbum);
+          return patchedAlbum;
+        }
+        return a;
+      });
+      if (updatedAlbumList.length > 0) {
+        if (user && isCloudSynced) {
+          for (const ua of updatedAlbumList) {
+            await saveAlbumDoc(user.uid, ua, false);
+          }
+        }
+        setAlbums(nextAlbums);
+      }
+    }
+
+    if (updates.albumId !== photo.albumId) {
+      setLightboxState((curr) => (curr ? { albumId: updates.albumId, index: 0 } : null));
+    }
+    setStatusBanner({ type: 'success', text: `Updated photo "${updated.fileName}".` });
+    await syncSheetIfLinked(page, projects, nextAlbums, nextPhotos);
+  };
+
+  // Replace an existing photo's actual image file (Google Drive or local preview)
+  const handleReplacePhotoFile = async (photo: AlbumPhoto, file: File) => {
+    const token = getAccessToken();
+    const previewUrl = URL.createObjectURL(file);
+    let nextPage = page;
+    let nextAlbums = albums;
+
+    let imageUrl = previewUrl;
+    let driveFileId = photo.driveFileId;
+    let driveWebViewLink = photo.driveWebViewLink;
+    let fileName = file.name;
+    let mimeType = file.type || photo.mimeType || 'image/jpeg';
+
+    if (token) {
+      let rootId = page.driveRootFolderId;
+      if (!rootId) {
+        rootId = await ensureDriveFolder(token, 'NGO Field Albums');
+        nextPage = { ...page, driveRootFolderId: rootId };
+        if (user && isCloudSynced) {
+          await saveNgoPageDoc(nextPage, false);
+        }
+        setPage(nextPage);
+      }
+
+      const targetAlbum = albums.find((a) => a.id === photo.albumId) ?? null;
+      let folderId = targetAlbum?.driveFolderId || rootId;
+      if (targetAlbum && !targetAlbum.driveFolderId) {
+        folderId = await ensureDriveFolder(
+          token,
+          sanitizeDriveFolderName(targetAlbum.eventDate, targetAlbum.title),
+          rootId
+        );
+        const patchedAlbum = { ...targetAlbum, driveFolderId: folderId };
+        if (user && isCloudSynced) {
+          await saveAlbumDoc(user.uid, patchedAlbum, false);
+        }
+        nextAlbums = nextAlbums.map((a) => (a.id === patchedAlbum.id ? patchedAlbum : a));
+        setAlbums(nextAlbums);
+      }
+
+      const driveRes = await uploadPhotoToDrive(token, file, folderId);
+      imageUrl = driveRes.imageUrl;
+      driveFileId = driveRes.driveFileId;
+      driveWebViewLink = driveRes.driveWebViewLink;
+      fileName = driveRes.fileName;
+      mimeType = driveRes.mimeType;
+
+      if (nextPage.isPublicShared) {
+        await setDriveFilePublicReadable(token, driveFileId);
+      }
+    }
+
+    const updatedPhoto: AlbumPhoto = {
+      ...photo,
+      imageUrl,
+      driveFileId,
+      driveWebViewLink,
+      fileName,
+      mimeType,
+      isSharedPublic: nextPage.isPublicShared,
+      localPreviewUrl: previewUrl,
+    };
+
+    if (user && isCloudSynced) {
+      await savePhotoDoc(user.uid, { ...updatedPhoto, localPreviewUrl: undefined }, false);
+    }
+
+    const nextPhotos = photos.map((p) => (p.id === updatedPhoto.id ? updatedPhoto : p));
+    setPhotos(nextPhotos);
+
+    const parentAlbum = nextAlbums.find((a) => a.id === updatedPhoto.albumId);
+    if (
+      parentAlbum &&
+      (!parentAlbum.coverPhotoUrl || parentAlbum.coverPhotoUrl === photo.imageUrl)
+    ) {
+      const updatedParent: EventAlbum = {
+        ...parentAlbum,
+        coverPhotoUrl: imageUrl,
+      };
+      if (user && isCloudSynced) {
+        await saveAlbumDoc(user.uid, updatedParent, false);
+      }
+      nextAlbums = nextAlbums.map((a) => (a.id === updatedParent.id ? updatedParent : a));
+      setAlbums(nextAlbums);
+    }
+
+    setStatusBanner({
+      type: 'success',
+      text: token
+        ? `Replaced photo with "${fileName}" in Google Drive.`
+        : `Replaced photo preview with "${fileName}".`,
+    });
+    await syncSheetIfLinked(nextPage, projects, nextAlbums, nextPhotos);
+  };
+
+  // Set any photo in an event album as the album cover image
+  const handleSetAlbumCover = async (album: EventAlbum, photo: AlbumPhoto) => {
+    const nextCoverUrl = photo.imageUrl || photo.localPreviewUrl || '';
+    if (!nextCoverUrl) return;
+    const updatedAlbum: EventAlbum = {
+      ...album,
+      coverPhotoUrl: nextCoverUrl,
+    };
+    if (user && isCloudSynced) {
+      await saveAlbumDoc(user.uid, updatedAlbum, false);
+    }
+    const nextAlbums = albums.map((a) => (a.id === updatedAlbum.id ? updatedAlbum : a));
+    setAlbums(nextAlbums);
+    setStatusBanner({
+      type: 'success',
+      text: `Updated cover image for "${album.title}".`,
+    });
+    await syncSheetIfLinked(page, projects, nextAlbums, photos);
+  };
+
+  // Google Drive Folder Initialization
+  const handleCreateDriveFolders = async () => {
+    const token = getAccessToken();
+    if (!token) {
+      setStatusBanner({ type: 'error', text: 'Connect Google Drive & Sheets first.' });
+      return;
+    }
+    setIsCreatingDriveFolders(true);
+    try {
+      let rootId = page.driveRootFolderId;
+      let nextPage = page;
+      if (!rootId) {
+        rootId = await ensureDriveFolder(token, 'NGO Field Albums');
+        nextPage = { ...page, driveRootFolderId: rootId };
+        if (user && isCloudSynced) {
+          await saveNgoPageDoc(nextPage, false);
+        }
+        setPage(nextPage);
+      }
+
+      let createdSubfolders = 0;
+      const updatedAlbums: EventAlbum[] = [];
+      for (const alb of albums) {
+        if (alb.driveFolderId) {
+          updatedAlbums.push(alb);
+          continue;
+        }
+        const folderId = await ensureDriveFolder(
+          token,
+          sanitizeDriveFolderName(alb.eventDate, alb.title),
+          rootId
+        );
+        const updatedAlb = { ...alb, driveFolderId: folderId };
+        if (user && isCloudSynced) {
+          await saveAlbumDoc(user.uid, updatedAlb, false);
+        }
+        updatedAlbums.push(updatedAlb);
+        createdSubfolders += 1;
+      }
+      if (createdSubfolders > 0) {
+        setAlbums(updatedAlbums);
+      }
+
+      setStatusBanner({
+        type: 'success',
+        text:
+          createdSubfolders > 0
+            ? `Google Drive folder "NGO Field Albums" and ${createdSubfolders} event subfolder(s) are ready.`
+            : 'Google Drive folder "NGO Field Albums" is ready and linked.',
+      });
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to create Google Drive folder.',
+      });
+    } finally {
+      setIsCreatingDriveFolders(false);
+    }
+  };
+
+  // Google Sheets Actions
+  const handleCreateSpreadsheet = async () => {
+    const token = getAccessToken();
+    if (!token) {
+      setStatusBanner({ type: 'error', text: 'Connect Google Drive & Sheets first.' });
+      return;
+    }
+    setIsSyncingSheet(true);
+    try {
+      const meta = await createLinkedSpreadsheet(token, page.name);
+      const nextPage: NgoPage = {
+        ...page,
+        spreadsheetId: meta.spreadsheetId,
+        spreadsheetTitle: meta.title,
+      };
+      if (user && isCloudSynced) {
+        await saveNgoPageDoc(nextPage, false);
+      }
+      setPage(nextPage);
+
+      await pushAllToSpreadsheet({
+        accessToken: token,
+        spreadsheetId: meta.spreadsheetId,
+        page: nextPage,
+        projects,
+        albums,
+        photos,
+      });
+
+      setStatusBanner({
+        type: 'success',
+        text: `Created linked Google Sheet "${meta.title}" and synced all tabs.`,
+      });
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to create Google Sheet.',
+      });
+    } finally {
+      setIsSyncingSheet(false);
+    }
+  };
+
+  const pullFromSheetById = async (targetSpreadsheetId: string) => {
+    const token = getAccessToken();
+    if (!token) {
+      setStatusBanner({ type: 'error', text: 'Connect Google Drive & Sheets first.' });
+      return;
+    }
+    setIsSyncingSheet(true);
+    try {
+      const result = await pullAllFromSpreadsheet({
+        accessToken: token,
+        spreadsheetId: targetSpreadsheetId,
+        currentPage: page,
+        ownerId: user?.uid ?? page.ownerId,
+      });
+
+      const nextPage: NgoPage = {
+        ...page,
+        ...result.pagePatch,
+        spreadsheetId: targetSpreadsheetId,
+      };
+
+      if (user && isCloudSynced) {
+        await saveNgoPageDoc(nextPage, false);
+      }
+      setPage(nextPage);
+
+      if (result.hasData) {
+        if (user && isCloudSynced) {
+          for (const prj of result.projects) {
+            await upsertProjectDoc(user.uid, prj);
+          }
+          for (const alb of result.albums) {
+            await upsertAlbumDoc(user.uid, alb);
+          }
+          for (const ph of result.photos) {
+            await upsertPhotoDoc(user.uid, ph);
+          }
+        }
+        if (result.projects.length > 0) setProjects(result.projects);
+        if (result.albums.length > 0) setAlbums(result.albums);
+        if (result.photos.length > 0) setPhotos(result.photos);
+        setStatusBanner({
+          type: 'success',
+          text: `Linked & loaded ${result.projects.length} project(s), ${result.albums.length} event(s), and ${result.photos.length} photo(s) from Google Sheets.`,
+        });
+      } else {
+        setStatusBanner({
+          type: 'info',
+          text: `Linked empty Google Sheet "${nextPage.spreadsheetTitle}". Click "Push to Sheet" to write your archive tables.`,
+        });
+      }
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to read Google Sheet.',
+      });
+    } finally {
+      setIsSyncingSheet(false);
+    }
+  };
+
+  const executePushToSpreadsheet = async (targetSpreadsheetId: string) => {
+    const token = getAccessToken();
+    if (!token) {
+      setStatusBanner({ type: 'error', text: 'Connect Google Drive & Sheets first.' });
+      return;
+    }
+    setIsSyncingSheet(true);
+    try {
+      const nextPage: NgoPage = {
+        ...page,
+        spreadsheetId: targetSpreadsheetId,
+        spreadsheetTitle: page.spreadsheetTitle || `${page.name} — AppSheet Database`,
+      };
+      await pushAllToSpreadsheet({
+        accessToken: token,
+        spreadsheetId: targetSpreadsheetId,
+        page: nextPage,
+        projects,
+        albums,
+        photos,
+      });
+      if (user && isCloudSynced) {
+        await saveNgoPageDoc(nextPage, false);
+      }
+      setPage(nextPage);
+      setStatusBanner({
+        type: 'success',
+        text: 'Pushed Page_Info, Projects, Events, and Photos to Google Sheets.',
+      });
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to push to Google Sheet.',
+      });
+    } finally {
+      setIsSyncingSheet(false);
+    }
+  };
+
+  // Confirmable Destructive & Workspace-Mutating Actions
+  const executeConfirmedAction = async () => {
+    if (!pendingConfirm) return;
+    setIsConfirmBusy(true);
+    try {
+      const token = getAccessToken();
+
+      if (pendingConfirm.kind === 'delete-album') {
+        const target = pendingConfirm.album;
+        const childPhotos = photos.filter((p) => p.albumId === target.id);
+
+        if (token) {
+          for (const cp of childPhotos) {
+            if (cp.driveFileId) {
+              await deleteDriveFile(token, cp.driveFileId);
+            }
+          }
+        }
+        if (user && isCloudSynced) {
+          await deleteAlbumAndPhotosDocs(
+            user.uid,
+            target.id,
+            childPhotos.map((p) => p.id)
+          );
+        }
+
+        const nextPhotos = photos.filter((p) => p.albumId !== target.id);
+        const nextAlbums = albums.filter((a) => a.id !== target.id);
+        setPhotos(nextPhotos);
+        setAlbums(nextAlbums);
+        setStatusBanner({ type: 'info', text: `Deleted event album "${target.title}".` });
+        await syncSheetIfLinked(page, projects, nextAlbums, nextPhotos);
+      } else if (pendingConfirm.kind === 'delete-photo') {
+        const target = pendingConfirm.photo;
+        if (token && target.driveFileId) {
+          await deleteDriveFile(token, target.driveFileId);
+        }
+        if (user && isCloudSynced) {
+          await deletePhotoDoc(user.uid, target.id);
+        }
+
+        const nextPhotos = photos.filter((p) => p.id !== target.id);
+        setPhotos(nextPhotos);
+        setLightboxState(null);
+        setStatusBanner({ type: 'info', text: `Deleted "${target.fileName}".` });
+        await syncSheetIfLinked(page, projects, albums, nextPhotos);
+      } else if (pendingConfirm.kind === 'delete-project') {
+        const target = pendingConfirm.project;
+        if (user && isCloudSynced) {
+          await deleteProjectDoc(user.uid, target.id);
+        }
+        const nextProjects = projects.filter((p) => p.id !== target.id);
+        setProjects(nextProjects);
+        if (programFilter === target.name) {
+          setProgramFilter('all');
+        }
+        setStatusBanner({ type: 'info', text: `Removed project "${target.name}".` });
+        await syncSheetIfLinked(page, nextProjects, albums, photos);
+      } else if (pendingConfirm.kind === 'enable-public-share') {
+        await applySharingToggle(true, true);
+      } else if (pendingConfirm.kind === 'push-overwrite-sheet') {
+        await executePushToSpreadsheet(pendingConfirm.spreadsheetId);
+      }
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Action failed.',
+      });
+    } finally {
+      setIsConfirmBusy(false);
+      setPendingConfirm(null);
+    }
+  };
+
+  const applySharingToggle = async (nextEnabled: boolean, confirmedDrivePublish = false) => {
+    const drivePhotos = photos.filter((p) => Boolean(p.driveFileId));
+    if (nextEnabled && drivePhotos.length > 0 && !confirmedDrivePublish) {
+      setPendingConfirm({ kind: 'enable-public-share' });
+      return;
+    }
+
+    setIsUpdatingShare(true);
+    try {
+      const token = getAccessToken();
+      if (nextEnabled && token) {
+        for (const dp of drivePhotos) {
+          if (!dp.isSharedPublic) {
+            await setDriveFilePublicReadable(token, dp.driveFileId);
+          }
+        }
+      }
+
+      const nextPage: NgoPage = { ...page, isPublicShared: nextEnabled };
+      if (user && isCloudSynced) {
+        await saveNgoPageDoc(nextPage, false);
+        await syncShareLinkDoc(user.uid, nextPage.id, nextPage.shareId, nextEnabled);
+      }
+      setPage(nextPage);
+      setStatusBanner({
+        type: 'success',
+        text: nextEnabled
+          ? 'View-only share link is now active.'
+          : 'View-only share link disabled. Archive is private.',
+      });
+      await syncSheetIfLinked(nextPage, projects, albums, photos);
+    } finally {
+      setIsUpdatingShare(false);
+    }
+  };
+
+  const handleRegenerateShareLink = async () => {
+    setIsUpdatingShare(true);
+    try {
+      const previousShareId = page.shareId;
+      const nextShareId = generateSafeId('ngo');
+      const nextPage: NgoPage = { ...page, shareId: nextShareId };
+
+      if (user && isCloudSynced) {
+        await saveNgoPageDoc(nextPage, false);
+        if (previousShareId) {
+          await syncShareLinkDoc(user.uid, page.id, previousShareId, false);
+        }
+        await syncShareLinkDoc(user.uid, nextPage.id, nextShareId, nextPage.isPublicShared);
+      }
+
+      setPage(nextPage);
+      setStatusBanner({
+        type: 'success',
+        text: 'Generated a new view-only share link and deactivated the previous link.',
+      });
+      await syncSheetIfLinked(nextPage, projects, albums, photos);
+    } finally {
+      setIsUpdatingShare(false);
+    }
+  };
+
+  const handleSavePageInfo = async (updates: {
+    name: string;
+    tagline: string;
+    mission: string;
+    headquarters: string;
+    coverImageUrl?: string;
+    coverFile?: File;
+    logoUrl?: string;
+    logoFile?: File;
+  }) => {
+    setIsSavingPage(true);
+    try {
+      let resolvedCoverUrl = updates.coverImageUrl ?? page.coverImageUrl;
+      let resolvedLogoUrl =
+        updates.logoUrl !== undefined ? updates.logoUrl : page.logoUrl ?? '';
+      let rootFolderId = page.driveRootFolderId;
+      const token = getAccessToken();
+
+      if (updates.coverFile) {
+        if (token) {
+          if (!rootFolderId) {
+            rootFolderId = await ensureDriveFolder(token, 'NGO Field Albums');
+          }
+          const uploadedCover = await uploadPhotoToDrive(token, updates.coverFile, rootFolderId);
+          resolvedCoverUrl = uploadedCover.imageUrl;
+          if (page.isPublicShared) {
+            await setDriveFilePublicReadable(token, uploadedCover.driveFileId);
+          }
+        } else {
+          resolvedCoverUrl = URL.createObjectURL(updates.coverFile);
+        }
+      }
+
+      if (updates.logoFile) {
+        if (token) {
+          if (!rootFolderId) {
+            rootFolderId = await ensureDriveFolder(token, 'NGO Field Albums');
+          }
+          const uploadedLogo = await uploadPhotoToDrive(token, updates.logoFile, rootFolderId);
+          resolvedLogoUrl = uploadedLogo.imageUrl;
+          if (page.isPublicShared) {
+            await setDriveFilePublicReadable(token, uploadedLogo.driveFileId);
+          }
+        } else {
+          resolvedLogoUrl = URL.createObjectURL(updates.logoFile);
+        }
+      }
+
+      const nextPage: NgoPage = {
+        ...page,
+        name: updates.name,
+        tagline: updates.tagline,
+        mission: updates.mission,
+        headquarters: updates.headquarters,
+        coverImageUrl: resolvedCoverUrl,
+        logoUrl: resolvedLogoUrl,
+        driveRootFolderId: rootFolderId,
+      };
+      if (user && isCloudSynced) {
+        await saveNgoPageDoc(nextPage, false);
+      }
+      setPage(nextPage);
+      setStatusBanner({ type: 'success', text: 'NGO page branding & details updated.' });
+      await syncSheetIfLinked(nextPage, projects, albums, photos);
+    } finally {
+      setIsSavingPage(false);
+    }
+  };
+
+  const handleSaveMapConfig = async (nextMapJson: string) => {
+    const nextPage: NgoPage = { ...page, mapLayoutJson: nextMapJson };
+    setPage(nextPage);
+    if (user && isCloudSynced) {
+      await saveNgoPageDoc(nextPage, false);
+    } else {
+      try {
+        localStorage.setItem('horizon_field_map_layout_v1', nextMapJson);
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  };
+
+  const lightboxAlbum = lightboxState
+    ? albums.find((a) => a.id === lightboxState.albumId) ?? null
+    : null;
+  const lightboxPhotos = lightboxAlbum
+    ? photos.filter((p) => p.albumId === lightboxAlbum.id)
+    : [];
+
+  const activeReportAlbum = reportAlbumId
+    ? albums.find((a) => a.id === reportAlbumId) ?? null
+    : null;
+
+  const handleSelectTab = (tab: AppTab) => {
+    setActiveTab(tab);
+    setReportAlbumId(null);
+  };
+
+  if (shareNotFound) {
+    return (
+      <div className="min-h-screen bg-[#F3F6F8] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-[#DCE4EC] rounded-xl p-8 text-center">
+          <h1 className="font-serif text-2xl font-semibold text-[#122334]">
+            Report Link Unavailable
+          </h1>
+          <p className="mt-3 text-sm text-[#4B5E71] leading-relaxed">
+            This view-only NGO report link is either private or no longer active. Please contact the organization owner for an updated link.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div id="top" className="min-h-screen bg-[#F3F6F8] text-[#122334] flex flex-col">
+      <TopBar
+        orgName={page.name}
+        activeTab={activeTab}
+        isViewOnly={isViewOnly}
+        onSelectTab={handleSelectTab}
+        onScrollToAbout={() => {
+          setActiveTab('albums');
+          setReportAlbumId(null);
+          setTimeout(() => {
+            aboutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 50);
+        }}
+        onNewEvent={() => {
+          setEditingAlbum(null);
+          setEventModalOpen(true);
+        }}
+        onPrintReport={() => {
+          setActiveTab('summary');
+          setReportAlbumId(null);
+          setTimeout(() => window.print(), 120);
+        }}
+      />
+
+      <PageProfileHeader
+        page={page}
+        albumCount={albums.length}
+        photoCount={photos.length}
+        activeTab={activeTab}
+        isViewOnly={isViewOnly}
+        isPreviewingShare={isPreviewingShare}
+        user={user}
+        hasDriveToken={Boolean(accessToken)}
+        isSigningIn={isSigningIn}
+        onSelectTab={handleSelectTab}
+        onOpenUpload={() => {
+          setUploadTargetAlbumId(activeReportAlbum?.id ?? albums[0]?.id ?? null);
+          setUploadModalOpen(true);
+        }}
+        onOpenShare={() => setShareModalOpen(true)}
+        onOpenEditPage={() => setEditPageModalOpen(true)}
+        onSignIn={() => {
+          void handleSignIn();
+        }}
+        onSignOut={() => {
+          void handleSignOut();
+        }}
+        onExitPreview={() => setIsPreviewingShare(false)}
+        onOpenSummaryPrint={() => {
+          setActiveTab('summary');
+          setReportAlbumId(null);
+        }}
+      />
+
+      <main className="flex-1 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 py-6">
+        {statusBanner && (
+          <div
+            role="status"
+            className={`no-print mb-5 px-4 py-3 rounded-xl border text-sm flex items-center justify-between gap-4 ${
+              statusBanner.type === 'error'
+                ? 'bg-red-50 border-red-200 text-red-800'
+                : statusBanner.type === 'success'
+                ? 'bg-[#E9F0F6] border-[#C9D8E6] text-[#163A59]'
+                : 'bg-white border-[#DCE4EC] text-[#4B5E71]'
+            }`}
+          >
+            <span className="font-medium">{statusBanner.text}</span>
+            <button
+              type="button"
+              onClick={() => setStatusBanner(null)}
+              className="text-xs font-bold text-[#B45309] hover:underline shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {isLoadingPage && authReady ? (
+          <div className="bg-white border border-[#DCE4EC] rounded-xl p-12 text-center">
+            <p className="text-sm text-[#4B5E71]">Loading event albums...</p>
+          </div>
+        ) : activeTab === 'albums' && activeReportAlbum ? (
+          <AlbumReportView
+            page={page}
+            album={activeReportAlbum}
+            photos={photos}
+            isViewOnly={isViewOnly}
+            accessToken={accessToken}
+            onBack={() => setReportAlbumId(null)}
+            onOpenPhoto={(alb, idx) =>
+              setLightboxState({ albumId: alb.id, index: idx })
+            }
+            onAddPhotos={(alb) => {
+              setUploadTargetAlbumId(alb.id);
+              setUploadModalOpen(true);
+            }}
+            onEditAlbum={(alb) => {
+              setEditingAlbum(alb);
+              setEventModalOpen(true);
+            }}
+          />
+        ) : activeTab === 'albums' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)] gap-6 items-start">
+            {/* Left Sidebar Rail */}
+            <aside className="no-print space-y-5 lg:sticky lg:top-20">
+              {/* About Box */}
+              <div
+                ref={aboutRef}
+                className="bg-white border border-[#DCE4EC] rounded-xl p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-serif text-lg font-semibold text-[#163A59]">
+                    About This Archive
+                  </h2>
+                  {!isViewOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setEditPageModalOpen(true)}
+                      aria-label="Edit organization info"
+                      className="p-1.5 text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6] rounded-lg transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#4B5E71]">
+                  {page.mission}
+                </p>
+
+                <div className="mt-4 pt-4 border-t border-[#DCE4EC] space-y-2 text-xs text-[#4B5E71]">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-3.5 h-3.5 text-[#163A59] shrink-0" aria-hidden="true" />
+                    <span>{page.headquarters}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5 text-[#163A59] shrink-0" aria-hidden="true" />
+                    <span>
+                      Archive Years: {availableYears.length ? availableYears.join(', ') : '2026'}
+                    </span>
+                  </div>
+                  {!isViewOnly && (page.driveRootFolderId || accessToken) && (
+                    <div className="flex items-center gap-2">
+                      <FolderOpen className="w-3.5 h-3.5 text-[#B45309] shrink-0" aria-hidden="true" />
+                      {page.driveRootFolderId ? (
+                        <a
+                          href={`https://drive.google.com/drive/folders/${page.driveRootFolderId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-[#163A59] hover:underline"
+                        >
+                          Open NGO Folder in Google Drive
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={isCreatingDriveFolders}
+                          onClick={() => {
+                            void handleCreateDriveFolders();
+                          }}
+                          className="font-semibold text-[#B45309] hover:underline text-left disabled:opacity-50"
+                        >
+                          {isCreatingDriveFolders
+                            ? 'Creating Drive Folder...'
+                            : 'Create NGO Folder in Google Drive →'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {!isViewOnly && (
+                    <div className="flex items-center gap-2">
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-[#B45309] shrink-0" aria-hidden="true" />
+                      {page.spreadsheetId ? (
+                        <a
+                          href={`https://docs.google.com/spreadsheets/d/${page.spreadsheetId}/edit`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-[#163A59] hover:underline"
+                        >
+                          Open Linked Google Sheet
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('sheet')}
+                          className="font-semibold text-[#B45309] hover:underline text-left"
+                        >
+                          Link Google Sheet Database →
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {!isViewOnly && isCloudSynced && albums.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleImportSampleAlbums();
+                    }}
+                    className="mt-4 w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Import Sample NGO Data</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Dynamic Projects Manager Card */}
+              <div className="bg-white border border-[#DCE4EC] rounded-xl p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-serif text-[17px] font-semibold text-[#163A59] whitespace-nowrap">
+                    NGO Projects ({projects.length})
+                  </h2>
+                  {!isViewOnly && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingProject(null);
+                        setProjectModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Add Project</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-3 space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setProgramFilter('all')}
+                    className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
+                      programFilter === 'all'
+                        ? 'bg-[#163A59] text-white'
+                        : 'text-[#122334] hover:bg-[#E9F0F6]'
+                    }`}
+                  >
+                    <span>All Projects</span>
+                    <span
+                      className={`tabular-nums ${
+                        programFilter === 'all' ? 'text-[#FBBF24]' : 'text-[#4B5E71]'
+                      }`}
+                    >
+                      {albums.length} events
+                    </span>
+                  </button>
+
+                  {projects.map((proj) => {
+                    const projEventCount = albums.filter((a) => a.program === proj.name).length;
+                    const isSelected = programFilter === proj.name;
+                    return (
+                      <div
+                        key={proj.id}
+                        className={`flex items-center gap-1 rounded-lg transition-colors ${
+                          isSelected ? 'bg-[#163A59] text-white' : 'hover:bg-[#E9F0F6]/70'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setProgramFilter(proj.name)}
+                          className="flex-1 text-left px-3 py-2 min-w-0"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                            <span className="truncate">{proj.name}</span>
+                            <span
+                              className={`tabular-nums shrink-0 ${
+                                isSelected ? 'text-[#FBBF24]' : 'text-[#B45309]'
+                              }`}
+                            >
+                              {projEventCount}
+                            </span>
+                          </div>
+                          <p
+                            className={`text-[11px] truncate mt-0.5 ${
+                              isSelected ? 'text-white/75' : 'text-[#4B5E71]'
+                            }`}
+                          >
+                            {[proj.code, proj.status, proj.lead].filter(Boolean).join(' · ') || 'Active'}
+                          </p>
+                        </button>
+                        {!isViewOnly && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingProject(proj);
+                              setProjectModalOpen(true);
+                            }}
+                            aria-label={`Edit project ${proj.name}`}
+                            className={`p-2 mr-1 rounded-md shrink-0 ${
+                              isSelected
+                                ? 'text-white/90 hover:text-white hover:bg-white/10'
+                                : 'text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6]'
+                            }`}
+                          >
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Filters Box */}
+              <div className="bg-white border border-[#DCE4EC] rounded-xl p-5 space-y-4">
+                <h2 className="font-serif text-lg font-semibold text-[#163A59]">
+                  Filter Events
+                </h2>
+
+                <div>
+                  <label htmlFor="album-search" className="sr-only">
+                    Search albums by title, description, or place
+                  </label>
+                  <div className="relative">
+                    <Search
+                      className="w-4 h-4 text-[#4B5E71] absolute left-3 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="album-search"
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search place, title, or report..."
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-semibold text-[#163A59] mb-2">
+                    Year
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setYearFilter('all')}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                        yearFilter === 'all'
+                          ? 'bg-[#163A59] text-white'
+                          : 'bg-[#E9F0F6] text-[#163A59] hover:bg-[#DCE7F2]'
+                      }`}
+                    >
+                      All
+                    </button>
+                    {availableYears.map((yr) => (
+                      <button
+                        key={yr}
+                        type="button"
+                        onClick={() => setYearFilter(yr)}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg tabular-nums transition-colors ${
+                          yearFilter === yr
+                            ? 'bg-[#163A59] text-white'
+                            : 'bg-[#E9F0F6] text-[#163A59] hover:bg-[#DCE7F2]'
+                        }`}
+                      >
+                        {yr}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="program-filter-select"
+                    className="block text-xs font-semibold text-[#163A59] mb-1.5"
+                  >
+                    Project
+                  </label>
+                  <select
+                    id="program-filter-select"
+                    value={programFilter}
+                    onChange={(e) => setProgramFilter(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                  >
+                    <option value="all">All Projects</option>
+                    {projectNames.map((prog) => (
+                      <option key={prog} value={prog}>
+                        {prog}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Impact Metrics Box */}
+              <div className="bg-white border border-[#DCE4EC] rounded-xl p-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-serif text-lg font-semibold text-[#163A59]">
+                    {yearFilter === 'all' ? 'Archive Totals' : `${yearFilter} Summary`}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('summary')}
+                    className="text-xs font-bold text-[#B45309] hover:underline"
+                  >
+                    Full Report →
+                  </button>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 tabular-nums">
+                  <div className="p-3 bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg">
+                    <p className="text-xs font-medium text-[#163A59]">Events</p>
+                    <p className="mt-0.5 font-serif text-xl font-semibold text-[#122334]">
+                      {summaryStats.totalEvents}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg">
+                    <p className="text-xs font-medium text-[#163A59]">Photos</p>
+                    <p className="mt-0.5 font-serif text-xl font-semibold text-[#122334]">
+                      {summaryStats.totalPhotos}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg">
+                    <p className="text-xs font-medium text-[#163A59]">Locations</p>
+                    <p className="mt-0.5 font-serif text-xl font-semibold text-[#122334]">
+                      {summaryStats.uniquePlacesCount}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg">
+                    <p className="text-xs font-semibold text-[#8E3D05]">People Reached</p>
+                    <p className="mt-0.5 font-serif text-xl font-semibold text-[#122334]">
+                      {summaryStats.totalBeneficiaries.toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            {/* Right Column: Facebook-Style Event Album Feed */}
+            <div className="min-w-0 space-y-5">
+              {/* Quick Event & Photo Composer Bar (Owner Mode only) */}
+              {!isViewOnly && (
+                <div className="bg-[#E9F0F6] border border-[#C9D8E6] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-[#163A59]">
+                      Document a new field event or upload pictures
+                    </p>
+                    <p className="text-xs text-[#4B5E71] mt-0.5">
+                      {accessToken
+                        ? page.spreadsheetId
+                          ? 'Photos upload to Google Drive and data syncs to your Google Sheet.'
+                          : 'Photos upload to Google Drive. Link a Google Sheet in Sheet & Data.'
+                        : 'Edit any album card directly or connect Google Drive & Sheets above.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUploadTargetAlbumId(albums[0]?.id ?? null);
+                        setUploadModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap"
+                    >
+                      <ImagePlus className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+                      <span>Upload Pictures</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingAlbum(null);
+                        setEventModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>New Event</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {filteredAlbums.length === 0 ? (
+                <div className="bg-white border border-[#DCE4EC] rounded-xl p-12 text-center">
+                  <h2 className="font-serif text-xl font-semibold text-[#122334]">
+                    No event albums found
+                  </h2>
+                  <p className="mt-2 text-sm text-[#4B5E71] max-w-md mx-auto">
+                    {albums.length === 0
+                      ? 'Create your first NGO event album or upload photos to begin building your annual report.'
+                      : 'No albums match your current year, project, or search filter.'}
+                  </p>
+                  <div className="mt-5 flex items-center justify-center gap-3">
+                    {albums.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setYearFilter('all');
+                          setProgramFilter('all');
+                          setSearchQuery('');
+                        }}
+                        className="px-4 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2]"
+                      >
+                        Reset Filters
+                      </button>
+                    ) : !isViewOnly ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingAlbum(null);
+                          setEventModalOpen(true);
+                        }}
+                        className="px-4 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206]"
+                      >
+                        Create First Event Album
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
+                    {displayedAlbums.map((album) => {
+                      const albumPhotos = photosByAlbumId.get(album.id) ?? [];
+                      return (
+                        <AlbumFeedCard
+                          key={album.id}
+                          album={album}
+                          photos={albumPhotos}
+                          projectNames={projectNames}
+                          isViewOnly={isViewOnly}
+                          accessToken={accessToken}
+                          onOpenPhoto={(alb, idx) =>
+                            setLightboxState({ albumId: alb.id, index: idx })
+                          }
+                          onOpenAlbumReport={(alb) => {
+                            setReportAlbumId(alb.id);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          onAddPhotosToAlbum={(alb) => {
+                            setUploadTargetAlbumId(alb.id);
+                            setUploadModalOpen(true);
+                          }}
+                          onQuickSaveAlbum={handleSaveAlbum}
+                          onQuickAddProject={handleQuickAddProject}
+                          onRequestDeleteAlbum={(alb) =>
+                            setPendingConfirm({ kind: 'delete-album', album: alb })
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {filteredAlbums.length > visibleAlbumLimit && (
+                    <div className="bg-white border border-[#DCE4EC] rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                      <p className="text-xs text-[#4B5E71] tabular-nums">
+                        Showing {displayedAlbums.length} of {filteredAlbums.length} event albums
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setVisibleAlbumLimit((prev) => prev + 18)}
+                          className="px-4 py-2 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors"
+                        >
+                          Show More Events ({Math.min(18, filteredAlbums.length - visibleAlbumLimit)})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setVisibleAlbumLimit(filteredAlbums.length)}
+                          className="px-3.5 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+                        >
+                          Show All
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        ) : activeTab === 'photos' ? (
+          <AllPhotosGrid
+            albums={filteredAlbums}
+            photos={photos}
+            isViewOnly={isViewOnly}
+            accessToken={accessToken}
+            onOpenPhoto={(alb, idx) =>
+              setLightboxState({ albumId: alb.id, index: idx })
+            }
+            onOpenUpload={(albId) => {
+              setUploadTargetAlbumId(albId ?? albums[0]?.id ?? null);
+              setUploadModalOpen(true);
+            }}
+            onReplacePhotoFile={handleReplacePhotoFile}
+            onRequestDeletePhoto={(photo) =>
+              setPendingConfirm({ kind: 'delete-photo', photo })
+            }
+          />
+        ) : activeTab === 'map' ? (
+          <FieldPresentationMap
+            page={page}
+            albums={albums}
+            photos={photos}
+            isViewOnly={isViewOnly}
+            accessToken={accessToken}
+            onSaveMapConfig={handleSaveMapConfig}
+            onOpenAlbumReport={(alb) => {
+              setActiveTab('albums');
+              setReportAlbumId(alb.id);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : activeTab === 'sheet' && !isViewOnly ? (
+          <SheetDataWorkspace
+            page={page}
+            projects={projects}
+            albums={albums}
+            photos={photos}
+            projectNames={projectNames}
+            hasGoogleToken={Boolean(accessToken)}
+            isSigningIn={isSigningIn}
+            autoSyncSheet={autoSyncSheet}
+            isSyncingSheet={isSyncingSheet}
+            isCreatingDriveFolders={isCreatingDriveFolders}
+            onToggleAutoSyncSheet={setAutoSyncSheet}
+            onSignIn={() => {
+              void handleSignIn();
+            }}
+            onCreateDriveFolders={handleCreateDriveFolders}
+            onCreateSpreadsheet={handleCreateSpreadsheet}
+            onLinkSpreadsheet={async (spreadsheetId, mode) => {
+              if (mode === 'pull') {
+                await pullFromSheetById(spreadsheetId);
+              } else {
+                setPendingConfirm({ kind: 'push-overwrite-sheet', spreadsheetId });
+              }
+            }}
+            onPushSpreadsheet={async () => {
+              if (!page.spreadsheetId) return;
+              setPendingConfirm({
+                kind: 'push-overwrite-sheet',
+                spreadsheetId: page.spreadsheetId,
+              });
+            }}
+            onPullSpreadsheet={async () => {
+              if (!page.spreadsheetId) return;
+              await pullFromSheetById(page.spreadsheetId);
+            }}
+            onAddProject={() => {
+              setEditingProject(null);
+              setProjectModalOpen(true);
+            }}
+            onSaveProject={handleSaveProject}
+            onDeleteProject={(proj) =>
+              setPendingConfirm({ kind: 'delete-project', project: proj })
+            }
+            onAddEvent={() => {
+              setEditingAlbum(null);
+              setEventModalOpen(true);
+            }}
+            onSaveAlbum={handleSaveAlbum}
+            onDeleteAlbum={(alb) =>
+              setPendingConfirm({ kind: 'delete-album', album: alb })
+            }
+            onAddPhotos={() => {
+              setUploadTargetAlbumId(albums[0]?.id ?? null);
+              setUploadModalOpen(true);
+            }}
+            onUpdatePhoto={handleUpdatePhoto}
+            onReplacePhotoFile={handleReplacePhotoFile}
+            onDeletePhoto={(ph) =>
+              setPendingConfirm({ kind: 'delete-photo', photo: ph })
+            }
+            onSavePage={handleSavePageInfo}
+          />
+        ) : (
+          <AnnualSummaryView
+            page={page}
+            albums={albums}
+            photos={photos}
+            projectNames={projectNames}
+            isViewOnly={isViewOnly}
+            accessToken={accessToken}
+            onEditAlbum={(alb) => {
+              setEditingAlbum(alb);
+              setEventModalOpen(true);
+            }}
+          />
+        )}
+      </main>
+
+      <footer className="no-print border-t border-[#0F2B44] bg-[#163A59] text-white/80 py-5 mt-12">
+        <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <span className="font-medium text-white">
+            {page.name} · NGO Event Photo Archive &amp; Annual Summary
+          </span>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('map');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="hover:text-[#FBBF24] transition-colors"
+            >
+              Field Map
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('summary')}
+              className="hover:text-[#FBBF24] transition-colors"
+            >
+              Annual Summary &amp; Print
+            </button>
+            {!isViewOnly && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('sheet')}
+                  className="hover:text-[#FBBF24] transition-colors"
+                >
+                  Sheet &amp; Data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShareModalOpen(true)}
+                  className="hover:text-[#FBBF24] transition-colors"
+                >
+                  View-Only Sharing
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </footer>
+
+      {/* Modals */}
+      <PhotoLightboxModal
+        album={lightboxAlbum}
+        photos={lightboxPhotos}
+        allAlbums={albums}
+        initialIndex={lightboxState?.index ?? 0}
+        isViewOnly={isViewOnly}
+        accessToken={accessToken}
+        onClose={() => setLightboxState(null)}
+        onOpenAlbumReport={(alb) => {
+          setActiveTab('albums');
+          setReportAlbumId(alb.id);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onUpdatePhoto={handleUpdatePhoto}
+        onReplacePhotoFile={handleReplacePhotoFile}
+        onSetAlbumCover={handleSetAlbumCover}
+        onRequestDeletePhoto={(photo) =>
+          setPendingConfirm({ kind: 'delete-photo', photo })
+        }
+      />
+
+      <EventAlbumModal
+        isOpen={eventModalOpen}
+        editingAlbum={editingAlbum}
+        projectNames={projectNames}
+        isSaving={isSavingAlbum}
+        onClose={() => {
+          setEventModalOpen(false);
+          setEditingAlbum(null);
+        }}
+        onQuickAddProject={handleQuickAddProject}
+        onSave={handleSaveAlbum}
+      />
+
+      <ProjectModal
+        isOpen={projectModalOpen}
+        editingProject={editingProject}
+        isSaving={isSavingProject}
+        onClose={() => {
+          setProjectModalOpen(false);
+          setEditingProject(null);
+        }}
+        onSave={handleSaveProject}
+        onDelete={(proj) => {
+          setProjectModalOpen(false);
+          setEditingProject(null);
+          setPendingConfirm({ kind: 'delete-project', project: proj });
+        }}
+      />
+
+      <UploadPhotosModal
+        isOpen={uploadModalOpen}
+        albums={albums}
+        projectNames={projectNames}
+        initialAlbumId={uploadTargetAlbumId}
+        hasDriveToken={Boolean(accessToken)}
+        onClose={() => setUploadModalOpen(false)}
+        onQuickAddProject={handleQuickAddProject}
+        onUploadComplete={handleUploadPhotos}
+      />
+
+      <ShareModal
+        isOpen={shareModalOpen}
+        page={page}
+        isSignedIn={Boolean(user && isCloudSynced)}
+        hasDrivePhotos={photos.some((p) => Boolean(p.driveFileId))}
+        isUpdating={isUpdatingShare}
+        onClose={() => setShareModalOpen(false)}
+        onToggleSharing={(nextEnabled) => {
+          void applySharingToggle(nextEnabled, false);
+        }}
+        onRegenerateShareLink={handleRegenerateShareLink}
+        onPreviewViewOnly={() => setIsPreviewingShare(true)}
+      />
+
+      <EditPageModal
+        isOpen={editPageModalOpen}
+        page={page}
+        isSaving={isSavingPage}
+        hasDriveToken={Boolean(accessToken)}
+        onClose={() => setEditPageModalOpen(false)}
+        onSave={handleSavePageInfo}
+      />
+
+      <ConfirmDialog
+        isOpen={pendingConfirm !== null}
+        title={
+          pendingConfirm?.kind === 'delete-album'
+            ? `Delete "${pendingConfirm.album.title}"?`
+            : pendingConfirm?.kind === 'delete-photo'
+            ? `Delete "${pendingConfirm.photo.fileName}"?`
+            : pendingConfirm?.kind === 'delete-project'
+            ? `Remove Project "${pendingConfirm.project.name}"?`
+            : pendingConfirm?.kind === 'push-overwrite-sheet'
+            ? 'Sync & Overwrite Google Sheet Tabs?'
+            : 'Make Google Drive Photos Viewable via Link?'
+        }
+        message={
+          pendingConfirm?.kind === 'delete-album'
+            ? `This will permanently remove "${pendingConfirm.album.title}" and ${
+                photos.filter((p) => p.albumId === pendingConfirm.album.id).length
+              } photo(s) from your archive${
+                accessToken ? ' and delete any synced files from Google Drive' : ''
+              }.`
+            : pendingConfirm?.kind === 'delete-photo'
+            ? `This will remove "${pendingConfirm.photo.fileName}" from this event album${
+                pendingConfirm.photo.driveFileId && accessToken
+                  ? ' and delete the file from Google Drive'
+                  : ''
+              }.`
+            : pendingConfirm?.kind === 'delete-project'
+            ? `This removes "${pendingConfirm.project.name}" from your Projects list. Existing event albums under this project will remain intact.`
+            : pendingConfirm?.kind === 'push-overwrite-sheet'
+            ? `This will write your current Page_Info, Projects (${projects.length}), Events (${albums.length}), and Photos (${photos.length}) tables to Google Sheet "${pendingConfirm.spreadsheetId}", replacing existing rows in those tabs.`
+            : `Enabling view-only sharing will grant read-only link access on ${
+                photos.filter((p) => Boolean(p.driveFileId)).length
+              } uploaded photo(s) in your Google Drive so visitors with your share link can view the albums.`
+        }
+        confirmLabel={
+          pendingConfirm?.kind === 'enable-public-share'
+            ? 'Enable View-Only Access'
+            : pendingConfirm?.kind === 'push-overwrite-sheet'
+            ? 'Push to Google Sheet'
+            : 'Delete'
+        }
+        tone={
+          pendingConfirm?.kind === 'enable-public-share' ||
+          pendingConfirm?.kind === 'push-overwrite-sheet'
+            ? 'primary'
+            : 'danger'
+        }
+        isBusy={isConfirmBusy}
+        onConfirm={() => {
+          void executeConfirmedAction();
+        }}
+        onCancel={() => setPendingConfirm(null)}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  clampMapCoord,
+  computeDefaultScenicPosition,
+  hydrateFieldMapPins,
+  inferFriendlyIcon,
+  MAP_ICON_OPTIONS,
+  parseFieldMapConfig,
+  sanitizeCustomIconUrl,
+  serializeFieldMapConfig,
+  shortenPlaceLabel,
+} from './mapLayout';
+import { SEED_ALBUMS, SEED_PHOTOS } from '../data/seedData';
+
+test('inferFriendlyIcon selects warm friendly icons matching NGO program domains', () => {
+  assert.equal(inferFriendlyIcon('Clean Water', 'Kumi Borehole'), 'water');
+  assert.equal(inferFriendlyIcon('Community Health', 'Lugania Pavilion'), 'health');
+  assert.equal(inferFriendlyIcon('Agroforestry', 'Highland Plot'), 'sprout');
+  assert.equal(inferFriendlyIcon('Rural Literacy', 'Kampong Cham Riverbank Primary School'), 'school');
+  assert.equal(inferFriendlyIcon('Nutrition & School Meals', 'Village Kitchen'), 'food');
+  assert.equal(inferFriendlyIcon('Youth Vocational Training', 'Center'), 'graduate');
+  assert.equal(inferFriendlyIcon('Maternal & Child Care', 'Clinic'), 'child');
+  assert.equal(shortenPlaceLabel('Kampong Cham Riverbank Primary School'), 'Kampong Cham Riverbank…');
+  assert.ok(MAP_ICON_OPTIONS.length >= 16);
+});
+
+test('sanitizeCustomIconUrl allows safe image data URLs and HTTPS URLs and blocks unsafe schemes', () => {
+  const sampleData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk';
+  assert.equal(sanitizeCustomIconUrl(sampleData), sampleData);
+  assert.equal(sanitizeCustomIconUrl('https://example.org/icon.png'), 'https://example.org/icon.png');
+  assert.equal(sanitizeCustomIconUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeCustomIconUrl('data:text/html;base64,PHNjcmlwdD4='), '');
+});
+
+test('computeDefaultScenicPosition returns bounded percentage coordinates without overlap', () => {
+  const points = [0, 1, 2, 3].map((idx) => computeDefaultScenicPosition(idx, 4));
+  for (const pt of points) {
+    assert.ok(pt.x >= 10 && pt.x <= 90);
+    assert.ok(pt.y >= 16 && pt.y <= 84);
+  }
+  const uniqueKeys = new Set(points.map((p) => `${p.x},${p.y}`));
+  assert.equal(uniqueKeys.size, 4);
+});
+
+test('hydrateFieldMapPins preserves dragged coordinates, custom icon URLs, and live album metrics', () => {
+  const sampleData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk';
+  const customJson = serializeFieldMapConfig({
+    showRoute: true,
+    showMetrics: false,
+    pins: [
+      {
+        id: 'pin_kumi',
+        place: 'Kumi District, Sector 4 Village Square',
+        label: 'Kumi Water Hub',
+        subtitle: '95 households served',
+        icon: 'solar',
+        customIconUrl: sampleData,
+        tone: 'amber',
+        x: 77.5,
+        y: 28.4,
+        order: 1,
+        isCustom: false,
+      },
+      {
+        id: 'pin_custom_hq',
+        place: 'East Basin HQ',
+        label: 'Field Supply Depot',
+        subtitle: 'Team briefing base',
+        icon: 'compass',
+        tone: 'navy',
+        x: 15,
+        y: 20,
+        order: 99,
+        isCustom: true,
+      },
+    ],
+  });
+
+  const parsed = parseFieldMapConfig(customJson);
+  assert.equal(parsed.showMetrics, false);
+  const pins = hydrateFieldMapPins(parsed, SEED_ALBUMS, SEED_PHOTOS);
+
+  assert.equal(pins.length, 5);
+  const kumi = pins.find((p) => p.place === 'Kumi District, Sector 4 Village Square');
+  assert.ok(kumi);
+  assert.equal(kumi.label, 'Kumi Water Hub');
+  assert.equal(kumi.icon, 'solar');
+  assert.equal(kumi.customIconUrl, sampleData);
+  assert.equal(kumi.x, 77.5);
+  assert.equal(kumi.y, 28.4);
+  assert.equal(kumi.eventsCount, 1);
+  assert.equal(kumi.photosCount, 2);
+  assert.equal(kumi.beneficiariesCount, 420);
+
+  const customHub = pins.find((p) => p.id === 'pin_custom_hq');
+  assert.ok(customHub);
+  assert.equal(customHub.isCustom, true);
+});
+
+test('clampMapCoord keeps dragged markers within safe presentation board boundaries', () => {
+  assert.equal(clampMapCoord(-12, 6, 94), 6);
+  assert.equal(clampMapCoord(108, 6, 94), 94);
+  assert.equal(clampMapCoord(42.34, 6, 94), 42.3);
+});

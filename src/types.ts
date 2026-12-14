@@ -1,0 +1,102 @@
+export type AppTab = 'albums' | 'photos' | 'map' | 'summary' | 'sheet';
+
+export type ProjectStatus = 'Active' | 'Completed' | 'Planned';
+
+export interface NgoPage {
+  id: string;
+  ownerId: string;
+  name: string;
+  tagline: string;
+  mission: string;
+  headquarters: string;
+  coverImageUrl: string;
+  logoUrl?: string;
+  driveRootFolderId: string;
+  spreadsheetId?: string;
+  spreadsheetTitle?: string;
+  mapLayoutJson?: string;
+  shareId: string;
+  isPublicShared: boolean;
+}
+
+export interface NgoProject {
+  id: string;
+  ownerId: string;
+  name: string;
+  code: string;
+  lead: string;
+  location: string;
+  status: ProjectStatus;
+  targetBeneficiaries: number;
+  description: string;
+}
+
+export interface EventAlbum {
+  id: string;
+  ownerId: string;
+  title: string;
+  description: string;
+  eventDate: string; // YYYY-MM-DD
+  place: string;
+  program: string;
+  beneficiariesCount: number;
+  driveFolderId: string;
+  photoCount: number;
+  coverPhotoUrl: string;
+  createdAtIso?: string;
+}
+
+export interface AlbumPhoto {
+  id: string;
+  ownerId: string;
+  albumId: string;
+  caption: string;
+  takenDate: string; // YYYY-MM-DD
+  place: string;
+  imageUrl: string;
+  driveFileId: string;
+  driveWebViewLink: string;
+  fileName: string;
+  mimeType: string;
+  isSharedPublic: boolean;
+  localPreviewUrl?: string;
+}
+
+export interface AlbumFilterState {
+  year: string;
+  program: string;
+  query: string;
+}
+
+export interface AnnualSummaryStats {
+  totalEvents: number;
+  totalPhotos: number;
+  uniquePlacesCount: number;
+  totalBeneficiaries: number;
+  places: string[];
+  programBreakdown: Array<{
+    program: string;
+    events: number;
+    photos: number;
+    beneficiaries: number;
+  }>;
+}
+
+export interface AlbumFormInput {
+  title: string;
+  description: string;
+  eventDate: string;
+  place: string;
+  program: string;
+  beneficiariesCount: number;
+}
+
+export interface ProjectFormInput {
+  name: string;
+  code: string;
+  lead: string;
+  location: string;
+  status: ProjectStatus;
+  targetBeneficiaries: number;
+  description: string;
+}
