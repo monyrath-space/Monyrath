@@ -1,4 +1,6 @@
 import {
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -15,6 +17,36 @@ import {
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import type { AlbumPhoto, EventAlbum, NgoPage, NgoProject, ProjectStatus } from '../types';
 
+export interface ViewerAccessRequest {
+  userId: string;
+  email: string;
+  displayName: string;
+}
+
+export interface ViewerAccessConfig {
+  allowedEmails: string[];
+}
+
+function normalizeViewerEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export async function getShareLinkInfo(shareId: string): Promise<{
+  pageId: string;
+  active: boolean;
+} | null> {
+  const sharePath = `shareLinks/${shareId}`;
+  try {
+    const shareSnap = await getDoc(doc(db, 'shareLinks', shareId));
+    if (!shareSnap.exists()) return null;
+    const shareData = shareSnap.data() as { pageId?: string; active?: boolean };
+    if (!shareData.pageId) return null;
+    return { pageId: shareData.pageId, active: Boolean(shareData.active) };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, sharePath);
+  }
+}
+
 export async function loadSharedPageByShareId(shareId: string): Promise<{
   page: NgoPage;
   projects: NgoProject[];
@@ -23,14 +55,132 @@ export async function loadSharedPageByShareId(shareId: string): Promise<{
 } | null> {
   const sharePath = `shareLinks/${shareId}`;
   try {
-    const shareSnap = await getDoc(doc(db, 'shareLinks', shareId));
-    if (!shareSnap.exists()) return null;
-    const shareData = shareSnap.data() as { pageId: string; active: boolean };
-    if (!shareData.active) return null;
+    const shareData = await getShareLinkInfo(shareId);
+    if (!shareData?.active) return null;
 
     return await loadPageBundle(shareData.pageId);
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, sharePath);
+  }
+}
+
+export async function ensureViewerAccessConfig(pageId: string): Promise<ViewerAccessConfig> {
+  const path = `pages/${pageId}/accessControl/config`;
+  try {
+    const ref = doc(db, 'pages', pageId, 'accessControl', 'config');
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, { allowedEmails: [], updatedAt: serverTimestamp() });
+      return { allowedEmails: [] };
+    }
+    const data = snap.data();
+    return {
+      allowedEmails: Array.isArray(data.allowedEmails)
+        ? data.allowedEmails.map((email) => String(email).toLowerCase())
+        : [],
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function addViewerEmail(pageId: string, email: string): Promise<void> {
+  const normalizedEmail = normalizeViewerEmail(email);
+  const path = `pages/${pageId}/accessControl/config`;
+  try {
+    await setDoc(
+      doc(db, 'pages', pageId, 'accessControl', 'config'),
+      { allowedEmails: arrayUnion(normalizedEmail), updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function removeViewerEmail(pageId: string, email: string): Promise<void> {
+  const normalizedEmail = normalizeViewerEmail(email);
+  const path = `pages/${pageId}/accessControl/config`;
+  try {
+    await updateDoc(doc(db, 'pages', pageId, 'accessControl', 'config'), {
+      allowedEmails: arrayRemove(normalizedEmail),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function listViewerAccessRequests(pageId: string): Promise<ViewerAccessRequest[]> {
+  const path = `pages/${pageId}/accessRequests`;
+  try {
+    const snapshot = await getDocs(
+      query(collection(db, 'pages', pageId, 'accessRequests'), orderBy('requestedAt', 'desc'), limit(200))
+    );
+    return snapshot.docs.map((requestDoc) => {
+      const data = requestDoc.data();
+      return {
+        userId: requestDoc.id,
+        email: String(data.email ?? ''),
+        displayName: String(data.displayName ?? ''),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function requestViewerAccess(input: {
+  pageId: string;
+  userId: string;
+  email: string;
+  displayName: string;
+}): Promise<void> {
+  const path = `pages/${input.pageId}/accessRequests/${input.userId}`;
+  try {
+    await setDoc(doc(db, 'pages', input.pageId, 'accessRequests', input.userId), {
+      userId: input.userId,
+      email: normalizeViewerEmail(input.email),
+      displayName: input.displayName.slice(0, 120),
+      requestedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function hasViewerAccessRequest(pageId: string, userId: string): Promise<boolean> {
+  const path = `pages/${pageId}/accessRequests/${userId}`;
+  try {
+    const snapshot = await getDoc(doc(db, 'pages', pageId, 'accessRequests', userId));
+    return snapshot.exists();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function approveViewerAccessRequest(pageId: string, request: ViewerAccessRequest): Promise<void> {
+  const path = `pages/${pageId}/accessRequests/${request.userId}`;
+  try {
+    const batch = writeBatch(db);
+    batch.set(
+      doc(db, 'pages', pageId, 'accessControl', 'config'),
+      { allowedEmails: arrayUnion(normalizeViewerEmail(request.email)), updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    batch.delete(doc(db, 'pages', pageId, 'accessRequests', request.userId));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteViewerAccessRequest(pageId: string, userId: string): Promise<void> {
+  const path = `pages/${pageId}/accessRequests/${userId}`;
+  try {
+    await deleteDoc(doc(db, 'pages', pageId, 'accessRequests', userId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

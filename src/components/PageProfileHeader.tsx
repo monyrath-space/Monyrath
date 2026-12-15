@@ -13,6 +13,7 @@ interface PageProfileHeaderProps {
   isPreviewingShare: boolean;
   user: User | null;
   hasDriveToken: boolean;
+  accessToken: string | null;
   isSigningIn: boolean;
   onSelectTab: (tab: AppTab) => void;
   onOpenUpload: () => void;
@@ -33,6 +34,7 @@ export function PageProfileHeader({
   isPreviewingShare,
   user,
   hasDriveToken,
+  accessToken,
   isSigningIn,
   onSelectTab,
   onOpenUpload,
@@ -51,6 +53,7 @@ export function PageProfileHeader({
           <ResilientPhoto
             src={page.coverImageUrl}
             alt={`${page.name} cover banner`}
+            accessToken={accessToken}
             className="w-full h-full object-cover"
             fallbackTitle={page.name}
           />
@@ -80,6 +83,7 @@ export function PageProfileHeader({
                   <ResilientPhoto
                     src={page.logoUrl}
                     alt={`${page.name} logo`}
+                    accessToken={accessToken}
                     className="w-full h-full rounded-xl object-cover"
                     fallbackTitle={page.name}
                   />

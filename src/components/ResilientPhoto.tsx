@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
-import { fetchDriveImageObjectUrl } from '../services/drive';
+import { extractDriveFileIdFromUrl, fetchDriveImageObjectUrl } from '../services/drive';
 
 interface ResilientPhotoProps {
   src: string;
@@ -29,6 +29,7 @@ export function ResilientPhoto({
   eager = false,
 }: ResilientPhotoProps) {
   const initialSrc = resolveImageSrc(src);
+  const resolvedDriveFileId = driveFileId || extractDriveFileIdFromUrl(src);
   const [resolvedSrc, setResolvedSrc] = useState<string>(initialSrc);
   const [failed, setFailed] = useState(false);
 
@@ -41,8 +42,8 @@ export function ResilientPhoto({
 
       // Older photo records may have a Drive file ID but no browser-ready image URL.
       // When the owner is signed in, fetch that private Drive file directly.
-      if (!initialSrc && driveFileId && accessToken) {
-        const objectUrl = await fetchDriveImageObjectUrl(accessToken, driveFileId);
+      if (!initialSrc && resolvedDriveFileId && accessToken) {
+        const objectUrl = await fetchDriveImageObjectUrl(accessToken, resolvedDriveFileId);
         if (cancelled) return;
 
         if (objectUrl) {
@@ -57,11 +58,11 @@ export function ResilientPhoto({
     return () => {
       cancelled = true;
     };
-  }, [initialSrc, driveFileId, accessToken]);
+  }, [initialSrc, resolvedDriveFileId, accessToken]);
 
   const handleImageError = async () => {
-    if (driveFileId && accessToken && resolvedSrc === initialSrc) {
-      const objectUrl = await fetchDriveImageObjectUrl(accessToken, driveFileId);
+    if (resolvedDriveFileId && accessToken && resolvedSrc === initialSrc) {
+      const objectUrl = await fetchDriveImageObjectUrl(accessToken, resolvedDriveFileId);
       if (objectUrl) {
         setResolvedSrc(objectUrl);
         return;

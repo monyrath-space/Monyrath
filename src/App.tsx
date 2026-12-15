@@ -15,7 +15,10 @@ import { getAccessToken, googleSignIn, initAuth, logout } from './firebase';
 import {
   deleteDriveFile,
   ensureDriveFolder,
-  setDriveFilePublicReadable,
+  extractDriveFileIdFromUrl,
+  grantDriveFileReader,
+  removeDriveFilePublicAccess,
+  removeDriveFileReader,
   uploadPhotoToDrive,
 } from './services/drive';
 import {
@@ -27,8 +30,16 @@ import {
   deleteAlbumAndPhotosDocs,
   deletePhotoDoc,
   deleteProjectDoc,
+  deleteViewerAccessRequest,
+  ensureViewerAccessConfig,
+  getShareLinkInfo,
+  hasViewerAccessRequest,
+  listViewerAccessRequests,
   loadPageBundle,
-  loadSharedPageByShareId,
+  addViewerEmail,
+  approveViewerAccessRequest,
+  removeViewerEmail,
+  requestViewerAccess,
   saveAlbumDoc,
   saveNgoPageDoc,
   savePhotoDoc,
@@ -37,6 +48,7 @@ import {
   upsertAlbumDoc,
   upsertPhotoDoc,
   upsertProjectDoc,
+  type ViewerAccessRequest,
 } from './services/firestoreArchive';
 import { SEED_ALBUMS, SEED_PAGE, SEED_PHOTOS, SEED_PROJECTS } from './data/seedData';
 import type {
@@ -72,12 +84,13 @@ import { UploadPhotosModal, type StagedPhotoFile } from './components/UploadPhot
 import { ShareModal } from './components/ShareModal';
 import { EditPageModal } from './components/EditPageModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { AccessGate } from './components/AccessGate';
 
 type PendingConfirm =
   | { kind: 'delete-album'; album: EventAlbum }
   | { kind: 'delete-photo'; photo: AlbumPhoto }
   | { kind: 'delete-project'; project: NgoProject }
-  | { kind: 'enable-public-share' }
+  | { kind: 'remove-viewer'; email: string }
   | { kind: 'push-overwrite-sheet'; spreadsheetId: string }
   | null;
 
@@ -102,6 +115,13 @@ export default function App() {
   );
   const [isPreviewingShare, setIsPreviewingShare] = useState(false);
   const [shareNotFound, setShareNotFound] = useState(false);
+  const [sharePageId, setSharePageId] = useState<string | null>(null);
+  const [hasShareAccess, setHasShareAccess] = useState(false);
+  const [shareRequestSent, setShareRequestSent] = useState(false);
+  const [shareAccessMessage, setShareAccessMessage] = useState<string | null>(null);
+  const [allowedViewerEmails, setAllowedViewerEmails] = useState<string[]>([]);
+  const [pendingAccessRequests, setPendingAccessRequests] = useState<ViewerAccessRequest[]>([]);
+  const [isViewerAccessLoading, setIsViewerAccessLoading] = useState(false);
 
   // Core NGO Archive State
   const [page, setPage] = useState<NgoPage>(() => {
@@ -198,45 +218,73 @@ export default function App() {
     [autoSyncSheet]
   );
 
-  // Load shared view-only page if URL contains ?share=<shareId>
+  const refreshViewerManagement = useCallback(async (pageId: string) => {
+    setIsViewerAccessLoading(true);
+    try {
+      const [config, requests] = await Promise.all([
+        ensureViewerAccessConfig(pageId),
+        listViewerAccessRequests(pageId),
+      ]);
+      setAllowedViewerEmails(config.allowedEmails.sort((a, b) => a.localeCompare(b)));
+      setPendingAccessRequests(requests);
+    } finally {
+      setIsViewerAccessLoading(false);
+    }
+  }, []);
+
+  // A protected share link first asks the visitor to sign in. The page bundle is
+  // fetched only after Firestore confirms that Gmail account is on the owner list.
   useEffect(() => {
-    if (!shareSlugFromUrl) return;
+    if (!shareSlugFromUrl || !authReady) return;
     let cancelled = false;
+    setHasShareAccess(false);
+    setShareRequestSent(false);
+    setShareAccessMessage(null);
+
+    if (!user) {
+      setIsLoadingPage(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
     setIsLoadingPage(true);
-
     const run = async () => {
-      if (shareSlugFromUrl === SEED_PAGE.shareId) {
-        if (!cancelled) {
-          setPage(SEED_PAGE);
-          setProjects(SEED_PROJECTS);
-          setAlbums(SEED_ALBUMS);
-          setPhotos(SEED_PHOTOS);
-          setShareNotFound(false);
-          setIsLoadingPage(false);
-        }
-        return;
-      }
-
       try {
-        const bundle = await loadSharedPageByShareId(shareSlugFromUrl);
+        const shareInfo = await getShareLinkInfo(shareSlugFromUrl);
+        if (!shareInfo?.active) {
+          if (!cancelled) setShareNotFound(true);
+          return;
+        }
         if (cancelled) return;
-        if (!bundle || !bundle.page.isPublicShared) {
-          setShareNotFound(true);
-        } else {
+        setSharePageId(shareInfo.pageId);
+
+        try {
+          const bundle = await loadPageBundle(shareInfo.pageId);
+          if (!bundle || !bundle.page.isPublicShared) {
+            if (!cancelled) setShareNotFound(true);
+            return;
+          }
+          if (cancelled) return;
           setPage(bundle.page);
           setProjects(bundle.projects);
           setAlbums(bundle.albums);
           setPhotos(bundle.photos);
           setShareNotFound(false);
+          setHasShareAccess(true);
+        } catch {
+          const requested = await hasViewerAccessRequest(shareInfo.pageId, user.uid);
+          if (cancelled) return;
+          setShareRequestSent(requested);
+          setShareAccessMessage(
+            requested
+              ? 'Your request is waiting for the archive owner.'
+              : 'Your Google account has not been approved yet.'
+          );
+          setShareNotFound(false);
         }
-      } catch (err) {
-        if (!cancelled) {
-          setShareNotFound(true);
-          setStatusBanner({
-            type: 'error',
-            text: err instanceof Error ? err.message : 'Unable to load shared NGO report.',
-          });
-        }
+      } catch {
+        if (!cancelled) setShareNotFound(true);
       } finally {
         if (!cancelled) setIsLoadingPage(false);
       }
@@ -246,7 +294,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [shareSlugFromUrl]);
+  }, [authReady, shareSlugFromUrl, user]);
 
   const loadOrCreateUserWorkspace = useCallback(
     async (signedInUser: User, oauthToken?: string | null) => {
@@ -294,6 +342,7 @@ export default function App() {
           setAlbums(nextAlbums);
           setPhotos(existing.photos);
           setIsCloudSynced(true);
+          await refreshViewerManagement(nextPage.id);
           return;
         }
 
@@ -330,6 +379,7 @@ export default function App() {
         setAlbums([]);
         setPhotos([]);
         setIsCloudSynced(true);
+        await refreshViewerManagement(freshPage.id);
         setStatusBanner({
           type: 'success',
           text: rootFolderId
@@ -348,20 +398,16 @@ export default function App() {
         setIsLoadingPage(false);
       }
     },
-    []
+    [refreshViewerManagement]
   );
 
-  // Auth listener (skipped in external share-link mode)
+  // Keep Firebase authentication active for both owner mode and protected share links.
   useEffect(() => {
-    if (shareSlugFromUrl) {
-      setAuthReady(true);
-      return;
-    }
     const unsubscribe = initAuth(({ user: authUser, accessToken: token, ready }) => {
       setUser(authUser);
       setAccessToken(token);
       setAuthReady(ready);
-      if (authUser) {
+      if (authUser && !shareSlugFromUrl) {
         void loadOrCreateUserWorkspace(authUser, token);
       } else {
         setIsCloudSynced(false);
@@ -377,7 +423,9 @@ export default function App() {
       const { user: signedInUser, accessToken: token } = await googleSignIn();
       setUser(signedInUser);
       setAccessToken(token);
-      await loadOrCreateUserWorkspace(signedInUser, token);
+      if (!shareSlugFromUrl) {
+        await loadOrCreateUserWorkspace(signedInUser, token);
+      }
     } catch (err) {
       setStatusBanner({
         type: 'error',
@@ -404,6 +452,162 @@ export default function App() {
       type: 'info',
       text: 'Signed out. Switched back to local sample preview.',
     });
+  };
+
+  const getSharedDriveFileIds = useCallback(
+    (targetPage: NgoPage = page, targetPhotos: AlbumPhoto[] = photos): string[] => {
+      const ids = new Set<string>();
+      for (const photo of targetPhotos) {
+        const id = photo.driveFileId || extractDriveFileIdFromUrl(photo.imageUrl);
+        if (id) ids.add(id);
+      }
+      for (const imageUrl of [targetPage.coverImageUrl, targetPage.logoUrl ?? '']) {
+        const id = extractDriveFileIdFromUrl(imageUrl);
+        if (id) ids.add(id);
+      }
+      return Array.from(ids);
+    },
+    [page, photos]
+  );
+
+  const grantViewerDriveAccess = useCallback(
+    async (email: string) => {
+      const ids = getSharedDriveFileIds();
+      if (ids.length === 0) return;
+      const token = getAccessToken();
+      if (!token) {
+        throw new Error('Reconnect Google Drive before approving viewers with uploaded photos.');
+      }
+      for (const fileId of ids) {
+        await grantDriveFileReader(token, fileId, email);
+      }
+    },
+    [getSharedDriveFileIds]
+  );
+
+  const removeViewerDriveAccess = useCallback(
+    async (email: string) => {
+      const ids = getSharedDriveFileIds();
+      if (ids.length === 0) return;
+      const token = getAccessToken();
+      if (!token) {
+        throw new Error('Reconnect Google Drive before removing viewer access to uploaded photos.');
+      }
+      for (const fileId of ids) {
+        await removeDriveFileReader(token, fileId, email);
+      }
+    },
+    [getSharedDriveFileIds]
+  );
+
+  const grantNewDriveFileToApprovedViewers = useCallback(
+    async (token: string, driveFileId: string, shareIsActive: boolean) => {
+      if (!shareIsActive) return;
+      for (const email of allowedViewerEmails) {
+        await grantDriveFileReader(token, driveFileId, email);
+      }
+    },
+    [allowedViewerEmails]
+  );
+
+  const handleAddViewer = async (email: string) => {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!user || !isCloudSynced || !/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
+      setStatusBanner({ type: 'error', text: 'Enter a valid Gmail or Google-account email address.' });
+      return;
+    }
+    if (normalizedEmail === user.email?.toLowerCase()) {
+      setStatusBanner({ type: 'info', text: 'Your owner account already has access.' });
+      return;
+    }
+    setIsViewerAccessLoading(true);
+    try {
+      await grantViewerDriveAccess(normalizedEmail);
+      await addViewerEmail(page.id, normalizedEmail);
+      await refreshViewerManagement(page.id);
+      setStatusBanner({ type: 'success', text: `Approved ${normalizedEmail} as a viewer.` });
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not add the viewer.',
+      });
+    } finally {
+      setIsViewerAccessLoading(false);
+    }
+  };
+
+  const handleApproveViewerRequest = async (request: ViewerAccessRequest) => {
+    if (!user || !isCloudSynced) return;
+    setIsViewerAccessLoading(true);
+    try {
+      await grantViewerDriveAccess(request.email);
+      await approveViewerAccessRequest(page.id, request);
+      await refreshViewerManagement(page.id);
+      setStatusBanner({ type: 'success', text: `Approved ${request.email} as a viewer.` });
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not approve the access request.',
+      });
+    } finally {
+      setIsViewerAccessLoading(false);
+    }
+  };
+
+  const handleDeclineViewerRequest = async (request: ViewerAccessRequest) => {
+    if (!user || !isCloudSynced) return;
+    setIsViewerAccessLoading(true);
+    try {
+      await deleteViewerAccessRequest(page.id, request.userId);
+      await refreshViewerManagement(page.id);
+      setStatusBanner({ type: 'info', text: `Declined ${request.email}'s access request.` });
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not decline the access request.',
+      });
+    } finally {
+      setIsViewerAccessLoading(false);
+    }
+  };
+
+  const handleRemoveViewer = async (email: string) => {
+    if (!user || !isCloudSynced) return;
+    setIsViewerAccessLoading(true);
+    try {
+      await removeViewerDriveAccess(email);
+      await removeViewerEmail(page.id, email);
+      await refreshViewerManagement(page.id);
+      setStatusBanner({ type: 'success', text: `Removed ${email} from the viewer list.` });
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not remove the viewer.',
+      });
+    } finally {
+      setIsViewerAccessLoading(false);
+    }
+  };
+
+  const handleRequestViewerAccess = async () => {
+    if (!user || !user.email || !sharePageId) return;
+    setIsLoadingPage(true);
+    try {
+      await requestViewerAccess({
+        pageId: sharePageId,
+        userId: user.uid,
+        email: user.email,
+        displayName: user.displayName ?? '',
+      });
+      setShareRequestSent(true);
+      setShareAccessMessage('Your request is waiting for the archive owner.');
+    } catch (err) {
+      setShareAccessMessage(
+        err instanceof Error ? err.message : 'Unable to send the access request.'
+      );
+    } finally {
+      setIsLoadingPage(false);
+    }
   };
 
   const handleImportSampleAlbums = async () => {
@@ -444,7 +648,7 @@ export default function App() {
             id: generateSafeId('pho'),
             ownerId: user.uid,
             albumId: newAlbumId,
-            isSharedPublic: page.isPublicShared,
+            isSharedPublic: false,
           };
           await savePhotoDoc(user.uid, nextPhoto, true);
           createdPhotos.push(nextPhoto);
@@ -752,10 +956,12 @@ export default function App() {
         driveWebViewLink = driveRes.driveWebViewLink;
         fileName = driveRes.fileName;
         mimeType = driveRes.mimeType;
+        await grantNewDriveFileToApprovedViewers(
+          token,
+          driveFileId,
+          nextPage.isPublicShared
+        );
 
-        if (nextPage.isPublicShared) {
-          await setDriveFilePublicReadable(token, driveFileId);
-        }
       }
 
       const photoRecord: AlbumPhoto = {
@@ -770,7 +976,7 @@ export default function App() {
         driveWebViewLink,
         fileName,
         mimeType,
-        isSharedPublic: nextPage.isPublicShared,
+        isSharedPublic: false,
         localPreviewUrl: staged.previewUrl,
       };
 
@@ -918,10 +1124,12 @@ export default function App() {
       driveWebViewLink = driveRes.driveWebViewLink;
       fileName = driveRes.fileName;
       mimeType = driveRes.mimeType;
+      await grantNewDriveFileToApprovedViewers(
+        token,
+        driveFileId,
+        nextPage.isPublicShared
+      );
 
-      if (nextPage.isPublicShared) {
-        await setDriveFilePublicReadable(token, driveFileId);
-      }
     }
 
     const updatedPhoto: AlbumPhoto = {
@@ -931,7 +1139,7 @@ export default function App() {
       driveWebViewLink,
       fileName,
       mimeType,
-      isSharedPublic: nextPage.isPublicShared,
+      isSharedPublic: false,
       localPreviewUrl: previewUrl,
     };
 
@@ -1248,8 +1456,8 @@ export default function App() {
         }
         setStatusBanner({ type: 'info', text: `Removed project "${target.name}".` });
         await syncSheetIfLinked(page, nextProjects, albums, photos);
-      } else if (pendingConfirm.kind === 'enable-public-share') {
-        await applySharingToggle(true, true);
+      } else if (pendingConfirm.kind === 'remove-viewer') {
+        await handleRemoveViewer(pendingConfirm.email);
       } else if (pendingConfirm.kind === 'push-overwrite-sheet') {
         await executePushToSpreadsheet(pendingConfirm.spreadsheetId);
       }
@@ -1264,26 +1472,41 @@ export default function App() {
     }
   };
 
-  const applySharingToggle = async (nextEnabled: boolean, confirmedDrivePublish = false) => {
-    const drivePhotos = photos.filter((p) => Boolean(p.driveFileId));
-    if (nextEnabled && drivePhotos.length > 0 && !confirmedDrivePublish) {
-      setPendingConfirm({ kind: 'enable-public-share' });
-      return;
-    }
-
+  const applySharingToggle = async (nextEnabled: boolean) => {
     setIsUpdatingShare(true);
     try {
+      const driveFileIds = getSharedDriveFileIds();
       const token = getAccessToken();
+      if (driveFileIds.length > 0 && !token) {
+        throw new Error('Reconnect Google Drive before changing protected sharing for uploaded photos.');
+      }
+
       if (nextEnabled && token) {
-        for (const dp of drivePhotos) {
-          if (!dp.isSharedPublic) {
-            await setDriveFilePublicReadable(token, dp.driveFileId);
+        // Older versions could make uploaded files public. Remove that permission
+        // before activating the protected link.
+        for (const fileId of driveFileIds) {
+          await removeDriveFilePublicAccess(token, fileId);
+        }
+      }
+
+      if (!nextEnabled && token) {
+        // Disabling the link also removes prior public sharing and revokes its
+        // Drive-file readers.
+        for (const fileId of driveFileIds) {
+          await removeDriveFilePublicAccess(token, fileId);
+        }
+        for (const email of allowedViewerEmails) {
+          for (const fileId of driveFileIds) {
+            await removeDriveFileReader(token, fileId, email);
           }
         }
       }
 
       const nextPage: NgoPage = { ...page, isPublicShared: nextEnabled };
       if (user && isCloudSynced) {
+        if (nextEnabled) {
+          await ensureViewerAccessConfig(nextPage.id);
+        }
         await saveNgoPageDoc(nextPage, false);
         await syncShareLinkDoc(user.uid, nextPage.id, nextPage.shareId, nextEnabled);
       }
@@ -1291,8 +1514,8 @@ export default function App() {
       setStatusBanner({
         type: 'success',
         text: nextEnabled
-          ? 'View-only share link is now active.'
-          : 'View-only share link disabled. Archive is private.',
+          ? 'Protected share link is active. Approve viewers below before they can open it.'
+          : 'Protected share link disabled and approved Drive viewers were removed.',
       });
       await syncSheetIfLinked(nextPage, projects, albums, photos);
     } finally {
@@ -1351,9 +1574,11 @@ export default function App() {
           }
           const uploadedCover = await uploadPhotoToDrive(token, updates.coverFile, rootFolderId);
           resolvedCoverUrl = uploadedCover.imageUrl;
-          if (page.isPublicShared) {
-            await setDriveFilePublicReadable(token, uploadedCover.driveFileId);
-          }
+          await grantNewDriveFileToApprovedViewers(
+            token,
+            uploadedCover.driveFileId,
+            page.isPublicShared
+          );
         } else {
           resolvedCoverUrl = URL.createObjectURL(updates.coverFile);
         }
@@ -1366,9 +1591,11 @@ export default function App() {
           }
           const uploadedLogo = await uploadPhotoToDrive(token, updates.logoFile, rootFolderId);
           resolvedLogoUrl = uploadedLogo.imageUrl;
-          if (page.isPublicShared) {
-            await setDriveFilePublicReadable(token, uploadedLogo.driveFileId);
-          }
+          await grantNewDriveFileToApprovedViewers(
+            token,
+            uploadedLogo.driveFileId,
+            page.isPublicShared
+          );
         } else {
           resolvedLogoUrl = URL.createObjectURL(updates.logoFile);
         }
@@ -1440,6 +1667,28 @@ export default function App() {
     );
   }
 
+  if (shareSlugFromUrl && !hasShareAccess) {
+    return (
+      <AccessGate
+        authReady={authReady}
+        user={user}
+        isSigningIn={isSigningIn}
+        isLoading={isLoadingPage}
+        requestSent={shareRequestSent}
+        message={shareAccessMessage}
+        onSignIn={() => {
+          void handleSignIn();
+        }}
+        onSignOut={() => {
+          void handleSignOut();
+        }}
+        onRequestAccess={() => {
+          void handleRequestViewerAccess();
+        }}
+      />
+    );
+  }
+
   return (
     <div id="top" className="min-h-screen bg-[#F3F6F8] text-[#122334] flex flex-col">
       <TopBar
@@ -1474,6 +1723,7 @@ export default function App() {
         isPreviewingShare={isPreviewingShare}
         user={user}
         hasDriveToken={Boolean(accessToken)}
+        accessToken={accessToken}
         isSigningIn={isSigningIn}
         onSelectTab={handleSelectTab}
         onOpenUpload={() => {
@@ -2235,13 +2485,19 @@ export default function App() {
         page={page}
         isSignedIn={Boolean(user && isCloudSynced)}
         hasDrivePhotos={photos.some((p) => Boolean(p.driveFileId))}
-        isUpdating={isUpdatingShare}
+        isUpdating={isUpdatingShare || isViewerAccessLoading}
+        allowedViewerEmails={allowedViewerEmails}
+        pendingAccessRequests={pendingAccessRequests}
         onClose={() => setShareModalOpen(false)}
         onToggleSharing={(nextEnabled) => {
-          void applySharingToggle(nextEnabled, false);
+          void applySharingToggle(nextEnabled);
         }}
         onRegenerateShareLink={handleRegenerateShareLink}
         onPreviewViewOnly={() => setIsPreviewingShare(true)}
+        onAddViewer={handleAddViewer}
+        onApproveRequest={handleApproveViewerRequest}
+        onDeclineRequest={handleDeclineViewerRequest}
+        onRemoveViewer={(email) => setPendingConfirm({ kind: 'remove-viewer', email })}
       />
 
       <EditPageModal
@@ -2262,9 +2518,11 @@ export default function App() {
             ? `Delete "${pendingConfirm.photo.fileName}"?`
             : pendingConfirm?.kind === 'delete-project'
             ? `Remove Project "${pendingConfirm.project.name}"?`
+            : pendingConfirm?.kind === 'remove-viewer'
+            ? `Remove ${pendingConfirm.email}?`
             : pendingConfirm?.kind === 'push-overwrite-sheet'
             ? 'Sync & Overwrite Google Sheet Tabs?'
-            : 'Make Google Drive Photos Viewable via Link?'
+            : 'Confirm action'
         }
         message={
           pendingConfirm?.kind === 'delete-album'
@@ -2281,21 +2539,20 @@ export default function App() {
               }.`
             : pendingConfirm?.kind === 'delete-project'
             ? `This removes "${pendingConfirm.project.name}" from your Projects list. Existing event albums under this project will remain intact.`
+            : pendingConfirm?.kind === 'remove-viewer'
+            ? `This person will no longer be able to open the protected archive. If photos are stored in Google Drive, their direct reader access to those files will also be removed.`
             : pendingConfirm?.kind === 'push-overwrite-sheet'
             ? `This will write your current Page_Info, Projects (${projects.length}), Events (${albums.length}), and Photos (${photos.length}) tables to Google Sheet "${pendingConfirm.spreadsheetId}", replacing existing rows in those tabs.`
-            : `Enabling view-only sharing will grant read-only link access on ${
-                photos.filter((p) => Boolean(p.driveFileId)).length
-              } uploaded photo(s) in your Google Drive so visitors with your share link can view the albums.`
+            : 'Please confirm this action.'
         }
         confirmLabel={
-          pendingConfirm?.kind === 'enable-public-share'
-            ? 'Enable View-Only Access'
-            : pendingConfirm?.kind === 'push-overwrite-sheet'
+          pendingConfirm?.kind === 'push-overwrite-sheet'
             ? 'Push to Google Sheet'
+            : pendingConfirm?.kind === 'remove-viewer'
+            ? 'Remove Viewer'
             : 'Delete'
         }
         tone={
-          pendingConfirm?.kind === 'enable-public-share' ||
           pendingConfirm?.kind === 'push-overwrite-sheet'
             ? 'primary'
             : 'danger'

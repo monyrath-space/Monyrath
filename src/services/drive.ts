@@ -136,28 +136,115 @@ export async function fetchDriveImageObjectUrl(
   }
 }
 
-export async function setDriveFilePublicReadable(
+interface DrivePermission {
+  id: string;
+  type: string;
+  emailAddress?: string;
+}
+
+export function extractDriveFileIdFromUrl(value: string | undefined): string {
+  if (!value) return '';
+  const lh3Match = value.match(/\/d\/([^=/?]+)/);
+  if (lh3Match?.[1]) return lh3Match[1];
+  const fileMatch = value.match(/\/file\/d\/([^/?]+)/);
+  if (fileMatch?.[1]) return fileMatch[1];
+  const queryMatch = value.match(/[?&]id=([^&]+)/);
+  return queryMatch?.[1] ? decodeURIComponent(queryMatch[1]) : '';
+}
+
+async function listDrivePermissions(
   accessToken: string,
   driveFileId: string
+): Promise<DrivePermission[]> {
+  const res = await fetch(
+    `${DRIVE_FILES_API}/${encodeURIComponent(driveFileId)}/permissions?fields=permissions(id,type,emailAddress)`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Could not inspect Drive sharing (${res.status}): ${errText}`);
+  }
+  const data = (await res.json()) as { permissions?: DrivePermission[] };
+  return data.permissions ?? [];
+}
+
+async function deleteDrivePermission(
+  accessToken: string,
+  driveFileId: string,
+  permissionId: string
 ): Promise<void> {
   const res = await fetch(
-    `${DRIVE_FILES_API}/${encodeURIComponent(driveFileId)}/permissions`,
+    `${DRIVE_FILES_API}/${encodeURIComponent(driveFileId)}/permissions/${encodeURIComponent(permissionId)}`,
+    { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!res.ok && res.status !== 404) {
+    const errText = await res.text();
+    throw new Error(`Could not update Drive sharing (${res.status}): ${errText}`);
+  }
+}
+
+export async function grantDriveFileReader(
+  accessToken: string,
+  driveFileId: string,
+  email: string
+): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail) return;
+  const permissions = await listDrivePermissions(accessToken, driveFileId);
+  if (
+    permissions.some(
+      (permission) =>
+        permission.type === 'user' && permission.emailAddress?.toLowerCase() === normalizedEmail
+    )
+  ) {
+    return;
+  }
+
+  const res = await fetch(
+    `${DRIVE_FILES_API}/${encodeURIComponent(driveFileId)}/permissions?sendNotificationEmail=false`,
     {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        role: 'reader',
-        type: 'anyone',
-      }),
+      body: JSON.stringify({ role: 'reader', type: 'user', emailAddress: normalizedEmail }),
     }
   );
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Could not share Drive file (${res.status}): ${errText}`);
+    throw new Error(`Could not grant Drive access (${res.status}): ${errText}`);
   }
+}
+
+export async function removeDriveFileReader(
+  accessToken: string,
+  driveFileId: string,
+  email: string
+): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const permissions = await listDrivePermissions(accessToken, driveFileId);
+  const matchingPermissions = permissions.filter(
+    (permission) =>
+      permission.type === 'user' && permission.emailAddress?.toLowerCase() === normalizedEmail
+  );
+  await Promise.all(
+    matchingPermissions.map((permission) =>
+      deleteDrivePermission(accessToken, driveFileId, permission.id)
+    )
+  );
+}
+
+export async function removeDriveFilePublicAccess(
+  accessToken: string,
+  driveFileId: string
+): Promise<void> {
+  const permissions = await listDrivePermissions(accessToken, driveFileId);
+  await Promise.all(
+    permissions
+      .filter((permission) => permission.type === 'anyone')
+      .map((permission) => deleteDrivePermission(accessToken, driveFileId, permission.id))
+  );
 }
 
 export async function deleteDriveFile(

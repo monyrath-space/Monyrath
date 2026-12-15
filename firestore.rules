@@ -2,301 +2,78 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
-    function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
-    }
-
-    function incoming() {
-      return request.resource.data;
-    }
-
-    function existing() {
-      return resource.data;
-    }
-
-    function isSignedIn() {
+    function signedIn() {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
-    function isPageOwner(pageId) {
-      return isSignedIn() && request.auth.uid == pageId;
+    function owns(pageId) {
+      return signedIn() && request.auth.uid == pageId;
     }
 
-    function isPagePubliclyShared(pageId) {
+    function shareIsActive(pageId) {
       return exists(/databases/$(database)/documents/pages/$(pageId)) &&
         get(/databases/$(database)/documents/pages/$(pageId)).data.isPublicShared == true;
     }
 
-    function isParentOwner(pageId) {
-      return isSignedIn() &&
-        exists(/databases/$(database)/documents/pages/$(pageId)) &&
-        get(/databases/$(database)/documents/pages/$(pageId)).data.ownerId == request.auth.uid;
+    function isApprovedViewer(pageId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/pages/$(pageId)/accessControl/config) &&
+        request.auth.token.email in
+          get(/databases/$(database)/documents/pages/$(pageId)/accessControl/config).data.allowedEmails;
     }
 
-    function isValidDateString(val) {
-      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
-    }
-
-    function isValidPage(data) {
-      return data.keys().hasAll([
-          'ownerId', 'name', 'tagline', 'mission', 'headquarters',
-          'coverImageUrl', 'driveRootFolderId', 'shareId', 'isPublicShared',
-          'createdAt', 'updatedAt'
-        ]) &&
-        data.keys().hasOnly([
-          'ownerId', 'name', 'tagline', 'mission', 'headquarters',
-          'coverImageUrl', 'logoUrl', 'driveRootFolderId', 'spreadsheetId', 'spreadsheetTitle',
-          'mapLayoutJson', 'shareId', 'isPublicShared', 'createdAt', 'updatedAt'
-        ]) &&
-        isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
-        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
-        data.tagline is string && data.tagline.size() <= 220 &&
-        data.mission is string && data.mission.size() <= 1200 &&
-        data.headquarters is string && data.headquarters.size() <= 160 &&
-        data.coverImageUrl is string && data.coverImageUrl.size() <= 1000 &&
-        (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 1000)) &&
-        data.driveRootFolderId is string && data.driveRootFolderId.size() <= 200 &&
-        (!('spreadsheetId' in data) || (data.spreadsheetId is string && data.spreadsheetId.size() <= 200)) &&
-        (!('spreadsheetTitle' in data) || (data.spreadsheetTitle is string && data.spreadsheetTitle.size() <= 200)) &&
-        (!('mapLayoutJson' in data) || (data.mapLayoutJson is string && data.mapLayoutJson.size() <= 120000)) &&
-        data.shareId is string && data.shareId.size() >= 8 && data.shareId.size() <= 64 &&
-        data.shareId.matches('^[a-zA-Z0-9_\\-]+$') &&
-        data.isPublicShared is bool &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
-    }
-
-    function isValidProject(data) {
-      return data.keys().hasAll([
-          'ownerId', 'name', 'code', 'lead', 'location',
-          'status', 'targetBeneficiaries', 'description',
-          'createdAt', 'updatedAt'
-        ]) &&
-        data.keys().hasOnly([
-          'ownerId', 'name', 'code', 'lead', 'location',
-          'status', 'targetBeneficiaries', 'description',
-          'createdAt', 'updatedAt'
-        ]) &&
-        isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
-        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
-        data.code is string && data.code.size() <= 32 &&
-        data.lead is string && data.lead.size() <= 120 &&
-        data.location is string && data.location.size() <= 180 &&
-        data.status in ['Active', 'Completed', 'Planned'] &&
-        data.targetBeneficiaries is number && data.targetBeneficiaries >= 0 && data.targetBeneficiaries <= 10000000 &&
-        data.description is string && data.description.size() <= 1000 &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
-    }
-
-    function isValidAlbum(data) {
-      return data.keys().hasAll([
-          'ownerId', 'title', 'description', 'eventDate', 'place',
-          'program', 'beneficiariesCount', 'driveFolderId', 'photoCount',
-          'coverPhotoUrl', 'createdAt', 'updatedAt'
-        ]) &&
-        data.keys().hasOnly([
-          'ownerId', 'title', 'description', 'eventDate', 'place',
-          'program', 'beneficiariesCount', 'driveFolderId', 'photoCount',
-          'coverPhotoUrl', 'createdAt', 'updatedAt'
-        ]) &&
-        isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
-        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
-        data.description is string && data.description.size() >= 1 && data.description.size() <= 2500 &&
-        isValidDateString(data.eventDate) &&
-        data.place is string && data.place.size() >= 1 && data.place.size() <= 180 &&
-        data.program is string && data.program.size() >= 1 && data.program.size() <= 120 &&
-        data.beneficiariesCount is number && data.beneficiariesCount >= 0 && data.beneficiariesCount <= 10000000 &&
-        data.driveFolderId is string && data.driveFolderId.size() <= 200 &&
-        data.photoCount is number && data.photoCount >= 0 && data.photoCount <= 10000 &&
-        data.coverPhotoUrl is string && data.coverPhotoUrl.size() <= 1000 &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
-    }
-
-    function isValidPhoto(data) {
-      return data.keys().hasAll([
-          'ownerId', 'albumId', 'caption', 'takenDate', 'place',
-          'imageUrl', 'driveFileId', 'driveWebViewLink', 'fileName',
-          'mimeType', 'isSharedPublic', 'createdAt', 'updatedAt'
-        ]) &&
-        data.keys().hasOnly([
-          'ownerId', 'albumId', 'caption', 'takenDate', 'place',
-          'imageUrl', 'driveFileId', 'driveWebViewLink', 'fileName',
-          'mimeType', 'isSharedPublic', 'createdAt', 'updatedAt'
-        ]) &&
-        isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
-        isValidId(data.albumId) &&
-        data.caption is string && data.caption.size() <= 500 &&
-        isValidDateString(data.takenDate) &&
-        data.place is string && data.place.size() <= 180 &&
-        data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 1500 &&
-        data.driveFileId is string && data.driveFileId.size() <= 200 &&
-        data.driveWebViewLink is string && data.driveWebViewLink.size() <= 1000 &&
-        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 240 &&
-        data.mimeType is string && data.mimeType.size() <= 100 &&
-        data.isSharedPublic is bool &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
-    }
-
-    function isValidShareLink(data) {
-      return data.keys().hasAll(['ownerId', 'pageId', 'active', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'pageId', 'active', 'createdAt', 'updatedAt']) &&
-        isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
-        isValidId(data.pageId) &&
-        data.pageId == request.auth.uid &&
-        data.active is bool &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
+    function canView(pageId) {
+      return owns(pageId) || (shareIsActive(pageId) && isApprovedViewer(pageId));
     }
 
     match /pages/{pageId} {
-      allow get: if isValidId(pageId) && (
-        isPageOwner(pageId) ||
-        (resource != null && existing().isPublicShared == true)
-      );
-      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
-      allow create: if isValidId(pageId) &&
-        isPageOwner(pageId) &&
-        isValidPage(incoming()) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
-      allow update: if isValidId(pageId) &&
-        isPageOwner(pageId) &&
-        isValidPage(incoming()) &&
-        incoming().ownerId == existing().ownerId &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'tagline', 'mission', 'headquarters', 'coverImageUrl', 'logoUrl',
-          'driveRootFolderId', 'spreadsheetId', 'spreadsheetTitle', 'mapLayoutJson',
-          'shareId', 'isPublicShared', 'updatedAt'
-        ]);
-      allow delete: if isValidId(pageId) && isPageOwner(pageId);
+      allow get: if canView(pageId);
+      allow create: if owns(pageId) && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if owns(pageId);
 
       match /projects/{projectId} {
-        allow get: if isValidId(pageId) && isValidId(projectId) && (
-          isPageOwner(pageId) ||
-          isPagePubliclyShared(pageId)
-        );
-        allow list: if isValidId(pageId) && (
-          isPageOwner(pageId) ||
-          isPagePubliclyShared(pageId)
-        );
-        allow create: if isValidId(pageId) && isValidId(projectId) &&
-          isPageOwner(pageId) &&
-          isValidProject(incoming()) &&
-          isParentOwner(pageId) &&
-          incoming().createdAt == request.time &&
-          incoming().updatedAt == request.time;
-        allow update: if isValidId(pageId) && isValidId(projectId) &&
-          isPageOwner(pageId) &&
-          isValidProject(incoming()) &&
-          isParentOwner(pageId) &&
-          incoming().ownerId == existing().ownerId &&
-          incoming().createdAt == existing().createdAt &&
-          incoming().updatedAt == request.time &&
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'name', 'code', 'lead', 'location', 'status',
-            'targetBeneficiaries', 'description', 'updatedAt'
-          ]);
-        allow delete: if isValidId(pageId) && isValidId(projectId) && isParentOwner(pageId);
+        allow read: if canView(pageId);
+        allow write: if owns(pageId);
       }
 
       match /albums/{albumId} {
-        allow get: if isValidId(pageId) && isValidId(albumId) && (
-          isPageOwner(pageId) ||
-          isPagePubliclyShared(pageId)
-        );
-        allow list: if isValidId(pageId) && (
-          isPageOwner(pageId) ||
-          isPagePubliclyShared(pageId)
-        );
-        allow create: if isValidId(pageId) && isValidId(albumId) &&
-          isPageOwner(pageId) &&
-          isValidAlbum(incoming()) &&
-          isParentOwner(pageId) &&
-          incoming().createdAt == request.time &&
-          incoming().updatedAt == request.time;
-        allow update: if isValidId(pageId) && isValidId(albumId) &&
-          isPageOwner(pageId) &&
-          isValidAlbum(incoming()) &&
-          isParentOwner(pageId) &&
-          incoming().ownerId == existing().ownerId &&
-          incoming().createdAt == existing().createdAt &&
-          incoming().updatedAt == request.time &&
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'title', 'description', 'eventDate', 'place', 'program',
-            'beneficiariesCount', 'driveFolderId', 'photoCount', 'coverPhotoUrl', 'updatedAt'
-          ]);
-        allow delete: if isValidId(pageId) && isValidId(albumId) && isParentOwner(pageId);
+        allow read: if canView(pageId);
+        allow write: if owns(pageId);
       }
 
       match /photos/{photoId} {
-        allow get: if isValidId(pageId) && isValidId(photoId) && (
-          isPageOwner(pageId) ||
-          isPagePubliclyShared(pageId)
-        );
-        allow list: if isValidId(pageId) && (
-          isPageOwner(pageId) ||
-          isPagePubliclyShared(pageId)
-        );
-        allow create: if isValidId(pageId) && isValidId(photoId) &&
-          isPageOwner(pageId) &&
-          isValidPhoto(incoming()) &&
-          isParentOwner(pageId) &&
-          exists(/databases/$(database)/documents/pages/$(pageId)/albums/$(incoming().albumId)) &&
-          incoming().createdAt == request.time &&
-          incoming().updatedAt == request.time;
-        allow update: if isValidId(pageId) && isValidId(photoId) &&
-          isPageOwner(pageId) &&
-          isValidPhoto(incoming()) &&
-          isParentOwner(pageId) &&
-          exists(/databases/$(database)/documents/pages/$(pageId)/albums/$(incoming().albumId)) &&
-          incoming().ownerId == existing().ownerId &&
-          incoming().createdAt == existing().createdAt &&
-          incoming().updatedAt == request.time &&
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'albumId', 'caption', 'takenDate', 'place', 'imageUrl',
-            'driveFileId', 'driveWebViewLink', 'fileName', 'mimeType',
-            'isSharedPublic', 'updatedAt'
-          ]);
-        allow delete: if isValidId(pageId) && isValidId(photoId) && isParentOwner(pageId);
+        allow read: if canView(pageId);
+        allow write: if owns(pageId);
+      }
+
+      match /accessControl/{configId} {
+        allow get: if configId == 'config' && owns(pageId);
+        allow list: if false;
+        allow create, update, delete: if configId == 'config' && owns(pageId);
+      }
+
+      match /accessRequests/{requestId} {
+        allow get: if owns(pageId) || (signedIn() && request.auth.uid == requestId);
+        allow list: if owns(pageId);
+        allow create: if signedIn() && shareIsActive(pageId) &&
+          request.auth.uid == requestId &&
+          request.resource.data.userId == request.auth.uid &&
+          request.resource.data.email == request.auth.token.email &&
+          request.resource.data.displayName is string &&
+          request.resource.data.requestedAt == request.time;
+        allow update: if false;
+        allow delete: if owns(pageId);
       }
     }
 
     match /shareLinks/{shareId} {
-      allow get: if isValidId(shareId) && (
-        (isSignedIn() && resource != null && existing().ownerId == request.auth.uid) ||
-        (resource != null && existing().active == true)
-      );
-      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
-      allow create: if isValidId(shareId) &&
-        isSignedIn() &&
-        isValidShareLink(incoming()) &&
-        exists(/databases/$(database)/documents/pages/$(incoming().pageId)) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
-      allow update: if isValidId(shareId) &&
-        isSignedIn() &&
-        isValidShareLink(incoming()) &&
-        existing().ownerId == request.auth.uid &&
-        incoming().ownerId == existing().ownerId &&
-        incoming().pageId == existing().pageId &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']);
-      allow delete: if isValidId(shareId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow get: if signedIn() &&
+        (resource == null || resource.data.active == true || resource.data.ownerId == request.auth.uid);
+      allow list: if false;
+      allow create: if signedIn() &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.pageId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
   }
 }
