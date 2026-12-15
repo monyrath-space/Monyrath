@@ -11,8 +11,10 @@ import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const SCOPES = [
+  // This non-sensitive scope is accepted by both the Drive and Sheets APIs for
+  // files created by this app. It keeps visitor sign-in simple and limits the
+  // app to archive files it actually uses.
   'https://www.googleapis.com/auth/drive.file',
-  'https://www.googleapis.com/auth/spreadsheets',
 ] as const;
 
 const app = initializeApp(firebaseConfig);
