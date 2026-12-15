@@ -2379,6 +2379,18 @@ export default function App() {
             {page.name} · NGO Event Photo Archive &amp; Annual Summary
           </span>
           <div className="flex items-center gap-4">
+            <a
+              href={`${window.location.pathname}?legal=privacy`}
+              className="hover:text-[#FBBF24] transition-colors"
+            >
+              Privacy
+            </a>
+            <a
+              href={`${window.location.pathname}?legal=terms`}
+              className="hover:text-[#FBBF24] transition-colors"
+            >
+              Terms
+            </a>
             <button
               type="button"
               onClick={() => {
