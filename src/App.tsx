@@ -93,6 +93,7 @@ import { ShareModal } from './components/ShareModal';
 import { EditPageModal } from './components/EditPageModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { AccessGate } from './components/AccessGate';
+import { HowToUseModal } from './components/HowToUseModal';
 
 type PendingConfirm =
   | { kind: 'delete-album'; album: EventAlbum }
@@ -193,6 +194,7 @@ export default function App() {
 
   const [editPageModalOpen, setEditPageModalOpen] = useState(false);
   const [isSavingPage, setIsSavingPage] = useState(false);
+  const [howToUseOpen, setHowToUseOpen] = useState(false);
 
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
   const [isConfirmBusy, setIsConfirmBusy] = useState(false);
@@ -1898,6 +1900,7 @@ export default function App() {
           setUploadModalOpen(true);
         }}
         onOpenShare={() => setShareModalOpen(true)}
+        onOpenGuide={() => setHowToUseOpen(true)}
         onOpenEditPage={() => setEditPageModalOpen(true)}
         onSignIn={() => {
           void handleSignIn();
@@ -2595,6 +2598,13 @@ export default function App() {
                 >
                   View-Only Sharing
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setHowToUseOpen(true)}
+                  className="hover:text-[#FBBF24] transition-colors"
+                >
+                  How to Use
+                </button>
               </>
             )}
           </div>
@@ -2690,6 +2700,13 @@ export default function App() {
         hasDriveToken={Boolean(accessToken)}
         onClose={() => setEditPageModalOpen(false)}
         onSave={handleSavePageInfo}
+      />
+
+      <HowToUseModal
+        isOpen={howToUseOpen}
+        isViewOnly={isViewOnly}
+        onClose={() => setHowToUseOpen(false)}
+        onOpenSheetData={() => setActiveTab('sheet')}
       />
 
       <ConfirmDialog

@@ -1,4 +1,4 @@
-import { Eye, FolderOpen, LogOut, Pencil, Printer, Share2, Upload } from 'lucide-react';
+import { CircleHelp, Eye, FolderOpen, LogOut, Pencil, Printer, Share2, Upload } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { AppTab, NgoPage } from '../types';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -18,6 +18,7 @@ interface PageProfileHeaderProps {
   onSelectTab: (tab: AppTab) => void;
   onOpenUpload: () => void;
   onOpenShare: () => void;
+  onOpenGuide: () => void;
   onOpenEditPage: () => void;
   onSignIn: () => void;
   onSignOut: () => void;
@@ -39,6 +40,7 @@ export function PageProfileHeader({
   onSelectTab,
   onOpenUpload,
   onOpenShare,
+  onOpenGuide,
   onOpenEditPage,
   onSignIn,
   onSignOut,
@@ -164,6 +166,14 @@ export function PageProfileHeader({
                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Annual Summary &amp; PDF</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={onOpenGuide}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <CircleHelp className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                    <span>How to View</span>
+                  </button>
                   {isPreviewingShare && (
                     <button
                       type="button"
@@ -191,6 +201,14 @@ export function PageProfileHeader({
                   >
                     <Share2 className="w-4 h-4" aria-hidden="true" />
                     <span>Share View-Only</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenGuide}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <CircleHelp className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+                    <span>How to Use</span>
                   </button>
 
                   {user && hasDriveToken ? (

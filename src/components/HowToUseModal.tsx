@@ -1,0 +1,228 @@
+import {
+  BookOpenCheck,
+  CheckCircle2,
+  Eye,
+  LockKeyhole,
+  MonitorSmartphone,
+  RefreshCw,
+  ShieldCheck,
+  UsersRound,
+  X,
+} from 'lucide-react';
+
+interface HowToUseModalProps {
+  isOpen: boolean;
+  isViewOnly: boolean;
+  onClose: () => void;
+  onOpenSheetData: () => void;
+}
+
+const viewerSteps = [
+  {
+    title: 'Open your protected link',
+    khmer: 'បើកតំណចែករំលែកផ្ទាល់ខ្លួនរបស់អ្នក',
+    detail: 'Use the full link sent by the archive owner. Do not use the plain website address.',
+  },
+  {
+    title: 'Sign in with Google',
+    khmer: 'ចូលដោយប្រើគណនី Google',
+    detail: 'Sign in with the Gmail address you want the owner to approve.',
+  },
+  {
+    title: 'Request access if asked',
+    khmer: 'ស្នើសុំសិទ្ធិមើល ប្រសិនបើប្រព័ន្ធស្នើ',
+    detail: 'Select Request view access. The owner can approve you from Share View-Only.',
+  },
+  {
+    title: 'Browse the latest field work',
+    khmer: 'មើលព័ត៌មានការងារចុះមូលដ្ឋានថ្មីៗ',
+    detail: 'Use Albums, Photos, Field Map, and Annual Summary. Refresh the page to see a recent update.',
+  },
+];
+
+const contributorSteps = [
+  {
+    title: 'Open the AppSheet invitation',
+    khmer: 'បើកតំណអញ្ជើញ AppSheet',
+    detail: 'Use the AppSheet link sent by the owner and sign in with the same Gmail address that was invited.',
+  },
+  {
+    title: 'Add an event in My Events',
+    khmer: 'បន្ថែមព្រឹត្តិការណ៍នៅក្នុង My Events',
+    detail: 'Tap + Add, complete the bilingual questions, then Save. Your submission belongs only to your Gmail account.',
+  },
+  {
+    title: 'Add photos in My Photos',
+    khmer: 'បន្ថែមរូបភាពនៅក្នុង My Photos',
+    detail: 'Tap + Add, choose or take one full-resolution photo, choose its event, add a caption, date, and location, then Save. Add more photos one at a time.',
+  },
+  {
+    title: 'Wait for the website sync',
+    khmer: 'រង់ចាំការធ្វើសមកាលកម្មទៅគេហទំព័រ',
+    detail: 'The owner keeps the website signed in and connected. New AppSheet entries are checked about every 30 seconds.',
+  },
+];
+
+export function HowToUseModal({
+  isOpen,
+  isViewOnly,
+  onClose,
+  onOpenSheetData,
+}: HowToUseModalProps) {
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0F2B44]/55 p-4 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="how-to-use-title"
+    >
+      <section className="my-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-[#C9D8E6] bg-[#F8FAFC] shadow-xl">
+        <header className="flex items-start justify-between gap-4 bg-[#163A59] px-5 py-5 text-white sm:px-7">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24] text-[#163A59]">
+              <BookOpenCheck className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 id="how-to-use-title" className="font-serif text-xl font-semibold sm:text-2xl">
+                How to use this archive
+              </h2>
+              <p className="mt-1 text-sm text-white/80">របៀបប្រើប្រាស់បណ្ណសារការងារចុះមូលដ្ឋាន</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close how to use guide"
+            className="rounded-lg p-2 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className="max-h-[78vh] space-y-6 overflow-y-auto p-5 sm:p-7">
+          <div className="rounded-xl border border-[#C9D8E6] bg-[#E9F0F6] p-4 text-sm leading-relaxed text-[#163A59]">
+            <strong>Quick rule / ច្បាប់សំខាន់៖</strong> Viewers use the protected website link. Field staff add their own records in AppSheet. The owner reviews sharing and keeps website sync connected.
+          </div>
+
+          <GuideSection
+            icon={<Eye className="h-5 w-5" aria-hidden="true" />}
+            iconClass="bg-[#E9F0F6] text-[#163A59]"
+            title="Website viewers / សម្រាប់អ្នកមើលគេហទំព័រ"
+            steps={viewerSteps}
+          />
+
+          {!isViewOnly && (
+            <>
+              <GuideSection
+                icon={<MonitorSmartphone className="h-5 w-5" aria-hidden="true" />}
+                iconClass="bg-[#FFF2D8] text-[#8E3D05]"
+                title="Field team in AppSheet / សម្រាប់ក្រុមការងារនៅក្នុង AppSheet"
+                steps={contributorSteps}
+              />
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-xl border border-[#BFE3CF] bg-[#F0FDF4] p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#166534]">
+                    <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                    Privacy / ឯកជនភាព
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-[#3F5C48]">
+                    Contributors can add and update only their own AppSheet records. The archive owner can see every record and manage access.
+                    <br />
+                    អ្នកចូលរួមអាចមើល និងកែប្រែតែទិន្នន័យរបស់ខ្លួនប៉ុណ្ណោះ។
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#F4CFA3] bg-[#FEF4E6] p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#8E3D05]">
+                    <RefreshCw className="h-5 w-5" aria-hidden="true" />
+                    Sync / ការធ្វើសមកាលកម្ម
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-[#6B482A]">
+                    Keep “website and linked Sheet in sync” switched on. The owner must keep this website open and connected to Google Drive for background AppSheet updates.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#C9D8E6] bg-white p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+                <div className="flex items-start gap-3">
+                  <UsersRound className="mt-0.5 h-5 w-5 shrink-0 text-[#B45309]" aria-hidden="true" />
+                  <p className="text-sm leading-relaxed text-[#4B5E71]">
+                    <strong className="text-[#163A59]">Owner checklist / បញ្ជីត្រួតពិនិត្យអ្នកគ្រប់គ្រង៖</strong>{' '}
+                    approve viewer requests in Share View-Only, then check Sheet &amp; Data if a new AppSheet entry is not yet visible.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenSheetData();
+                  }}
+                  className="mt-3 inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#163A59] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0F2B44] sm:mt-0"
+                >
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  Open Sheet &amp; Data
+                </button>
+              </div>
+            </>
+          )}
+
+          {isViewOnly && (
+            <div className="rounded-xl border border-[#C9D8E6] bg-white p-4 text-sm leading-relaxed text-[#4B5E71]">
+              <LockKeyhole className="mr-2 inline h-4 w-4 text-[#B45309]" aria-hidden="true" />
+              This is a view-only archive. To contribute new events or photos, ask the owner to invite your Gmail address to AppSheet.
+              <br />
+              នេះជាបណ្ណសារសម្រាប់មើលតែប៉ុណ្ណោះ។ សូមស្នើអ្នកគ្រប់គ្រងអញ្ជើញ Gmail របស់អ្នកទៅកាន់ AppSheet ប្រសិនបើអ្នកចង់បន្ថែមទិន្នន័យ។
+            </div>
+          )}
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-[#C9D8E6] bg-white px-4 py-2 text-sm font-semibold text-[#163A59] transition-colors hover:bg-[#F2F6FA]"
+            >
+              Done / រួចរាល់
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function GuideSection({
+  icon,
+  iconClass,
+  title,
+  steps,
+}: {
+  icon: React.ReactNode;
+  iconClass: string;
+  title: string;
+  steps: Array<{ title: string; khmer: string; detail: string }>;
+}) {
+  return (
+    <section>
+      <div className="flex items-center gap-3">
+        <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${iconClass}`}>{icon}</span>
+        <h3 className="font-serif text-lg font-semibold text-[#163A59]">{title}</h3>
+      </div>
+      <ol className="mt-3 grid gap-3 md:grid-cols-2">
+        {steps.map((step, index) => (
+          <li key={step.title} className="flex gap-3 rounded-xl border border-[#DCE4EC] bg-white p-4">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#163A59] text-xs font-bold text-white">
+              {index + 1}
+            </span>
+            <div>
+              <p className="text-sm font-bold text-[#163A59]">{step.title}</p>
+              <p className="mt-0.5 text-sm font-medium text-[#B45309]">{step.khmer}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#4B5E71]">{step.detail}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
