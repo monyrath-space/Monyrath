@@ -345,7 +345,7 @@ export function SheetDataWorkspace({
               <GoogleSignInButton
                 onClick={onSignIn}
                 disabled={isSigningIn}
-                label={isSigningIn ? 'Connecting...' : 'Connect Google Drive & Sheets'}
+                label={isSigningIn ? 'Connecting...' : 'Connect / Reconnect Google Drive'}
               />
             ) : (
               <>

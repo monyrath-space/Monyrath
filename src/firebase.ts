@@ -33,19 +33,41 @@ provider.setCustomParameters({
 });
 
 const ACCESS_TOKEN_STORAGE_KEY = 'horizon-drive-access-token';
+const ACCESS_TOKEN_LIFETIME_MS = 50 * 60 * 1000;
 
-function restoreAccessToken(): string | null {
+interface StoredAccessToken {
+  token: string;
+  expiresAt: number;
+}
+
+function restoreAccessToken(): StoredAccessToken | null {
   try {
-    return window.sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+    const raw = window.sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredAccessToken>;
+    if (
+      typeof parsed.token !== 'string' ||
+      typeof parsed.expiresAt !== 'number' ||
+      parsed.expiresAt <= Date.now()
+    ) {
+      window.sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+      return null;
+    }
+    return { token: parsed.token, expiresAt: parsed.expiresAt };
   } catch {
+    try {
+      window.sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+    } catch {
+      // Session storage may be unavailable in a restricted browser context.
+    }
     return null;
   }
 }
 
-function persistAccessToken(accessToken: string | null): void {
+function persistAccessToken(accessToken: StoredAccessToken | null): void {
   try {
     if (accessToken) {
-      window.sessionStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, accessToken);
+      window.sessionStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, JSON.stringify(accessToken));
     } else {
       window.sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
     }
@@ -55,20 +77,34 @@ function persistAccessToken(accessToken: string | null): void {
 }
 
 let isSigningIn = false;
-let cachedAccessToken: string | null = restoreAccessToken();
+let cachedAccessToken: StoredAccessToken | null = restoreAccessToken();
+
+function saveAccessToken(token: string): void {
+  cachedAccessToken = {
+    token,
+    // Google access tokens are short-lived. Refresh a little early so an
+    // owner is prompted to reconnect before a Sheet or Drive request fails.
+    expiresAt: Date.now() + ACCESS_TOKEN_LIFETIME_MS,
+  };
+  persistAccessToken(cachedAccessToken);
+}
+
+export function clearAccessToken(): void {
+  cachedAccessToken = null;
+  persistAccessToken(null);
+}
 
 export function initAuth(
   onAuthChange: (state: { user: User | null; accessToken: string | null; ready: boolean }) => void
 ) {
   return onAuthStateChanged(auth, (user) => {
     if (!user) {
-      cachedAccessToken = null;
-      persistAccessToken(null);
+      clearAccessToken();
       onAuthChange({ user: null, accessToken: null, ready: true });
       return;
     }
     if (!isSigningIn) {
-      onAuthChange({ user, accessToken: cachedAccessToken, ready: true });
+      onAuthChange({ user, accessToken: getAccessToken(), ready: true });
     }
   });
 }
@@ -81,21 +117,29 @@ export async function googleSignIn(): Promise<{ user: User; accessToken: string 
     if (!credential?.accessToken) {
       throw new Error('Google Drive access token was not returned. Please grant Drive permission and try again.');
     }
-    cachedAccessToken = credential.accessToken;
-    persistAccessToken(cachedAccessToken);
-    return { user: result.user, accessToken: cachedAccessToken };
+    saveAccessToken(credential.accessToken);
+    return { user: result.user, accessToken: credential.accessToken };
   } finally {
     isSigningIn = false;
   }
 }
 
 export function getAccessToken(): string | null {
-  return cachedAccessToken;
+  if (!cachedAccessToken) return null;
+  if (cachedAccessToken.expiresAt <= Date.now()) {
+    clearAccessToken();
+    return null;
+  }
+  return cachedAccessToken.token;
+}
+
+export function isGoogleApiAuthError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /\b401\b|UNAUTHENTICATED|invalid authentication credentials/i.test(message);
 }
 
 export async function logout(): Promise<void> {
-  cachedAccessToken = null;
-  persistAccessToken(null);
+  clearAccessToken();
   await signOut(auth);
 }
 

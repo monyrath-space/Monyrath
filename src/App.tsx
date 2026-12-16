@@ -11,7 +11,14 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { getAccessToken, googleSignIn, initAuth, logout } from './firebase';
+import {
+  clearAccessToken,
+  getAccessToken,
+  googleSignIn,
+  initAuth,
+  isGoogleApiAuthError,
+  logout,
+} from './firebase';
 import {
   deleteDriveFile,
   ensureDriveFolder,
@@ -186,6 +193,18 @@ export default function App() {
     }
   }, [isViewOnly, activeTab]);
 
+  const handleGoogleApiAuthFailure = useCallback((error: unknown): boolean => {
+    if (!isGoogleApiAuthError(error)) return false;
+    clearAccessToken();
+    setAccessToken(null);
+    setStatusBanner({
+      type: 'error',
+      text:
+        'Your Google connection expired. Select “Connect / Reconnect Google Drive” in Sheet & Data, then try again. Your archive, protected share link, and approved viewers are unchanged.',
+    });
+    return true;
+  }, []);
+
   // Helper to auto-push edits to linked Google Sheet
   const syncSheetIfLinked = useCallback(
     async (
@@ -206,6 +225,7 @@ export default function App() {
           photos: nextPhotos,
         });
       } catch (err) {
+        if (handleGoogleApiAuthFailure(err)) return;
         setStatusBanner({
           type: 'error',
           text:
@@ -215,7 +235,7 @@ export default function App() {
         });
       }
     },
-    [autoSyncSheet]
+    [autoSyncSheet, handleGoogleApiAuthFailure]
   );
 
   const refreshViewerManagement = useCallback(async (pageId: string) => {
@@ -1199,7 +1219,10 @@ export default function App() {
   const handleCreateDriveFolders = async () => {
     const token = getAccessToken();
     if (!token) {
-      setStatusBanner({ type: 'error', text: 'Connect Google Drive & Sheets first.' });
+      setStatusBanner({
+        type: 'error',
+        text: 'Connect / reconnect Google Drive first. Your protected share link is unchanged.',
+      });
       return;
     }
     setIsCreatingDriveFolders(true);
@@ -1246,6 +1269,7 @@ export default function App() {
             : 'Google Drive folder "NGO Field Albums" is ready and linked.',
       });
     } catch (err) {
+      if (handleGoogleApiAuthFailure(err)) return;
       setStatusBanner({
         type: 'error',
         text: err instanceof Error ? err.message : 'Unable to create Google Drive folder.',
@@ -1259,7 +1283,10 @@ export default function App() {
   const handleCreateSpreadsheet = async () => {
     const token = getAccessToken();
     if (!token) {
-      setStatusBanner({ type: 'error', text: 'Connect Google Drive & Sheets first.' });
+      setStatusBanner({
+        type: 'error',
+        text: 'Connect / reconnect Google Drive first. Your protected share link is unchanged.',
+      });
       return;
     }
     setIsSyncingSheet(true);
@@ -1289,6 +1316,7 @@ export default function App() {
         text: `Created linked Google Sheet "${meta.title}" and synced all tabs.`,
       });
     } catch (err) {
+      if (handleGoogleApiAuthFailure(err)) return;
       setStatusBanner({
         type: 'error',
         text: err instanceof Error ? err.message : 'Unable to create Google Sheet.',
@@ -1301,7 +1329,10 @@ export default function App() {
   const pullFromSheetById = async (targetSpreadsheetId: string) => {
     const token = getAccessToken();
     if (!token) {
-      setStatusBanner({ type: 'error', text: 'Connect Google Drive & Sheets first.' });
+      setStatusBanner({
+        type: 'error',
+        text: 'Connect / reconnect Google Drive first. Your protected share link is unchanged.',
+      });
       return;
     }
     setIsSyncingSheet(true);
@@ -1350,6 +1381,7 @@ export default function App() {
         });
       }
     } catch (err) {
+      if (handleGoogleApiAuthFailure(err)) return;
       setStatusBanner({
         type: 'error',
         text: err instanceof Error ? err.message : 'Unable to read Google Sheet.',
@@ -1362,7 +1394,10 @@ export default function App() {
   const executePushToSpreadsheet = async (targetSpreadsheetId: string) => {
     const token = getAccessToken();
     if (!token) {
-      setStatusBanner({ type: 'error', text: 'Connect Google Drive & Sheets first.' });
+      setStatusBanner({
+        type: 'error',
+        text: 'Connect / reconnect Google Drive first. Your protected share link is unchanged.',
+      });
       return;
     }
     setIsSyncingSheet(true);
@@ -1389,6 +1424,7 @@ export default function App() {
         text: 'Pushed Page_Info, Projects, Events, and Photos to Google Sheets.',
       });
     } catch (err) {
+      if (handleGoogleApiAuthFailure(err)) return;
       setStatusBanner({
         type: 'error',
         text: err instanceof Error ? err.message : 'Unable to push to Google Sheet.',
