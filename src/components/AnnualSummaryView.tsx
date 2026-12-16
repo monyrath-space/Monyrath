@@ -1,8 +1,16 @@
-import { useState } from 'react';
-import { Download, FileSpreadsheet, FileText, Pencil, Printer } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  ArrowUpRight,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Pencil,
+  Printer,
+} from 'lucide-react';
 import type { AlbumPhoto, EventAlbum, NgoPage } from '../types';
 import {
   buildCsvReport,
+  computeAnnualNarrativeSummary,
   computeAnnualSummaryStats,
   filterAndSortAlbums,
   formatReadableDate,
@@ -20,6 +28,7 @@ interface AnnualSummaryViewProps {
   isViewOnly?: boolean;
   accessToken: string | null;
   onEditAlbum?: (album: EventAlbum) => void;
+  onOpenAlbum?: (album: EventAlbum) => void;
 }
 
 export function AnnualSummaryView({
@@ -30,19 +39,48 @@ export function AnnualSummaryView({
   isViewOnly = false,
   accessToken,
   onEditAlbum,
+  onOpenAlbum,
 }: AnnualSummaryViewProps) {
   const availableYears = getAvailableYears(albums);
   const [selectedYear, setSelectedYear] = useState<string>(availableYears[0] || 'all');
   const [selectedProgram, setSelectedProgram] = useState<string>('all');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
-  const reportAlbums = filterAndSortAlbums(albums, {
-    year: selectedYear,
-    program: selectedProgram,
-    query: '',
-  });
-  const stats = computeAnnualSummaryStats(albums, photos, selectedYear, selectedProgram);
+  const reportAlbums = useMemo(
+    () =>
+      filterAndSortAlbums(albums, {
+        year: selectedYear,
+        program: selectedProgram,
+        query: '',
+      }),
+    [albums, selectedYear, selectedProgram]
+  );
+
+  const stats = useMemo(
+    () => computeAnnualSummaryStats(albums, photos, selectedYear, selectedProgram),
+    [albums, photos, selectedYear, selectedProgram]
+  );
+
   const periodTitle = selectedYear === 'all' ? 'Cumulative' : selectedYear;
+
+  const narrative = useMemo(
+    () => computeAnnualNarrativeSummary(reportAlbums, stats, periodTitle),
+    [reportAlbums, stats, periodTitle]
+  );
+
+  const maxProgramBeneficiaries = useMemo(
+    () =>
+      Math.max(
+        1,
+        ...narrative.programBars.map((p) => (p.beneficiaries > 0 ? p.beneficiaries : p.events))
+      ),
+    [narrative.programBars]
+  );
+
+  const maxMonthlyEvents = useMemo(
+    () => Math.max(1, ...narrative.monthlyActivity.map((m) => m.events)),
+    [narrative.monthlyActivity]
+  );
 
   const handleDownloadPdf = async () => {
     setIsExportingPdf(true);
@@ -82,20 +120,22 @@ export function AnnualSummaryView({
 <meta charset="utf-8" />
 <title>${page.name} — ${periodTitle} Annual Report</title>
 <style>
-  body { font-family: Georgia, serif; max-width: 840px; margin: 40px auto; padding: 0 24px; color: #0f172a; line-height: 1.6; }
-  h1, h2, h3 { color: #0f172a; }
+  body { font-family: Georgia, serif; max-width: 860px; margin: 40px auto; padding: 0 24px; color: #0f172a; line-height: 1.65; }
+  h1, h2, h3 { color: #163A59; }
   .meta { font-family: sans-serif; font-size: 12px; color: #475569; }
-  .chapter { border-top: 1px solid #cbd5e1; padding-top: 24px; margin-top: 28px; }
+  .lead { font-size: 16px; color: #1e293b; background: #f8fafc; padding: 16px 20px; border: 1px solid #cbd5e1; border-radius: 8px; }
+  .chapter { border-top: 1px solid #cbd5e1; padding-top: 20px; margin-top: 24px; }
 </style>
 </head>
 <body>
-<h1>${page.name} — ${periodTitle} Annual Field Activity Report</h1>
+<h1>${page.name} — ${periodTitle} Annual Field Narrative</h1>
 <p class="meta">${page.headquarters} · ${stats.totalEvents} Events · ${stats.totalPhotos} Photos · ${stats.totalBeneficiaries.toLocaleString()} People Reached</p>
+<p class="lead">${narrative.narrativeParagraph}</p>
 <p>${page.mission}</p>
 ${reportAlbums
   .map(
     (alb, idx) => `<div class="chapter">
-  <p class="meta">EVENT ${String(idx + 1).padStart(2, '0')} · ${alb.program} · ${formatReadableDate(alb.eventDate)} · ${alb.place}</p>
+  <p class="meta">EVENT ${String(idx + 1).padStart(2, '0')} · ${alb.program} · ${formatReadableDate(alb.eventDate)} · ${alb.place} · ${alb.beneficiariesCount.toLocaleString()} reached</p>
   <h2>${alb.title}</h2>
   <p>${alb.description}</p>
 </div>`
@@ -115,19 +155,22 @@ ${reportAlbums
   };
 
   return (
-    <section className="space-y-6">
-      {/* Export & Filter Toolbar (hidden when printing) */}
-      <div className="no-print bg-white border border-[#DCE4EC] rounded-xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <section className="space-y-5">
+      {/* Compact Filter & Export Toolbar */}
+      <div className="no-print bg-white border border-[#DCE4EC] rounded-xl px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div>
-            <label htmlFor="report-year-select" className="block text-xs font-semibold text-[#163A59] mb-1">
-              Report Year
+            <label
+              htmlFor="report-year-select"
+              className="block text-[11px] font-semibold text-[#4B5E71] mb-1"
+            >
+              Report Period
             </label>
             <select
               id="report-year-select"
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="px-3 py-2 text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+              className="px-3 py-1.5 text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
             >
               <option value="all">All Years</option>
               {availableYears.map((yr) => (
@@ -139,16 +182,19 @@ ${reportAlbums
           </div>
 
           <div>
-            <label htmlFor="report-program-select" className="block text-xs font-semibold text-[#163A59] mb-1">
-              Project Filter
+            <label
+              htmlFor="report-program-select"
+              className="block text-[11px] font-semibold text-[#4B5E71] mb-1"
+            >
+              Program Area
             </label>
             <select
               id="report-program-select"
               value={selectedProgram}
               onChange={(e) => setSelectedProgram(e.target.value)}
-              className="px-3 py-2 text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+              className="px-3 py-1.5 text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
             >
-              <option value="all">All Projects</option>
+              <option value="all">All Programs</option>
               {(projectNames.length ? projectNames : [...PROGRAM_OPTIONS]).map((prog) => (
                 <option key={prog} value={prog}>
                   {prog}
@@ -158,14 +204,14 @@ ${reportAlbums
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap shrink-0"
           >
-            <Printer className="w-4 h-4" aria-hidden="true" />
-            <span>Print Layout</span>
+            <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Print Summary</span>
           </button>
           <button
             type="button"
@@ -173,214 +219,462 @@ ${reportAlbums
               void handleDownloadPdf();
             }}
             disabled={isExportingPdf || reportAlbums.length === 0}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
-            <span>{isExportingPdf ? 'Generating PDF...' : 'Download PDF'}</span>
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{isExportingPdf ? 'Generating PDF...' : 'Download Full PDF'}</span>
           </button>
           <button
             type="button"
             onClick={handleDownloadCsv}
             disabled={reportAlbums.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
           >
-            <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
-            <span>Export CSV</span>
+            <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>CSV</span>
           </button>
           <button
             type="button"
             onClick={handleDownloadHtml}
             disabled={reportAlbums.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
           >
-            <FileText className="w-4 h-4" aria-hidden="true" />
-            <span>Export HTML</span>
+            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>HTML</span>
           </button>
         </div>
       </div>
 
-      {/* Print-Ready Institutional Editorial Annual Report Sheet */}
+      {/* Compact Narrative & Visual Annual Report Sheet */}
       <div
         id="annual-report-sheet"
-        className="bg-white border border-[#DCE4EC] rounded-xl p-6 sm:p-10 lg:p-12 print:border-none print:p-0 print:rounded-none"
+        className="bg-white border border-[#DCE4EC] rounded-xl p-6 sm:p-8 lg:p-10 print:border-none print:p-0 print:rounded-none space-y-8"
       >
-        {/* Institutional Masthead */}
-        <header className="border-b-2 border-[#163A59] pb-6">
-          <p className="text-xs font-bold tracking-widest uppercase text-[#B45309]">
-            {page.name} · Annual Field Activity &amp; Photographic Summary
-          </p>
-          <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-[#122334] text-balance">
-            {periodTitle} Field Operations Report
-          </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#4B5E71]">
-            <span className="font-semibold text-[#163A59]">
-              {page.headquarters || 'Field Operations'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              Prepared{' '}
-              {new Date().toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </span>
+        {/* 1. Asymmetric Executive Narrative Masthead */}
+        <header className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 lg:gap-8 pb-7 border-b border-[#DCE4EC] items-start">
+          <div className="space-y-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-[#B45309]">
+                <span className="uppercase">{page.name}</span>
+                <span aria-hidden="true" className="text-[#C9D8E6]">·</span>
+                <span className="text-[#4B5E71] font-medium">
+                  {periodTitle} Annual Impact Brief
+                </span>
+              </div>
+              <h2 className="mt-1.5 font-serif text-2xl sm:text-3xl lg:text-[34px] font-semibold text-[#122334] leading-tight text-balance">
+                {periodTitle} Field Narrative &amp; Program Impact
+              </h2>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#4B5E71]">
+                <span className="font-medium text-[#163A59]">
+                  {page.headquarters || 'Field Operations'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{narrative.dateSpanLabel}</span>
+                {selectedProgram !== 'all' && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-medium text-[#B45309]">{selectedProgram}</span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Synthesized Executive Field Narrative */}
+            <div className="max-w-3xl space-y-3">
+              <p className="text-[15px] sm:text-base leading-relaxed text-[#122334] first-letter:text-[42px] first-letter:font-serif first-letter:font-semibold first-letter:float-left first-letter:mr-1.5 first-letter:mt-0.5 first-letter:leading-[0.85] first-letter:text-[#163A59]">
+                {narrative.narrativeParagraph}
+              </p>
+              {page.mission && (
+                <p className="text-sm leading-relaxed text-[#4B5E71]">
+                  {page.mission}
+                </p>
+              )}
+            </div>
           </div>
-          {page.mission && (
-            <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-[#122334]/90 max-w-5xl">
-              {page.mission}
-            </p>
-          )}
+
+          {/* Right Highlight Brief (Institutional Definition List) */}
+          <aside className="bg-[#F6F8FA] rounded-xl p-5 space-y-3.5">
+            <h3 className="font-serif text-base font-semibold text-[#163A59]">
+              Executive Snapshot
+            </h3>
+            <dl className="divide-y divide-[#DCE4EC] text-xs">
+              <div className="py-2 flex items-baseline justify-between gap-3">
+                <dt className="text-[#4B5E71]">Active Programs</dt>
+                <dd className="font-semibold text-[#122334] tabular-nums">
+                  {narrative.programBars.length}
+                </dd>
+              </div>
+              <div className="py-2 flex items-baseline justify-between gap-3">
+                <dt className="text-[#4B5E71]">Avg. Reach / Event</dt>
+                <dd className="font-semibold text-[#122334] tabular-nums">
+                  {narrative.avgBeneficiariesPerEvent.toLocaleString()} people
+                </dd>
+              </div>
+              {narrative.topProgram && (
+                <div className="py-2 flex items-baseline justify-between gap-3">
+                  <dt className="text-[#4B5E71]">Leading Program</dt>
+                  <dd className="font-semibold text-[#163A59] text-right tabular-nums">
+                    {narrative.topProgram.program} ({narrative.topProgram.sharePct}%)
+                  </dd>
+                </div>
+              )}
+              {narrative.featuredAlbum && (
+                <div className="pt-2.5 space-y-1">
+                  <dt className="text-[#4B5E71]">Largest Community Outreach</dt>
+                  <dd>
+                    {onOpenAlbum ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenAlbum(narrative.featuredAlbum!)}
+                        className="text-left font-semibold text-[#163A59] hover:text-[#B45309] transition-colors inline-flex items-start gap-1"
+                      >
+                        <span className="line-clamp-2">{narrative.featuredAlbum.title}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <span className="font-semibold text-[#122334]">
+                        {narrative.featuredAlbum.title}
+                      </span>
+                    )}
+                    <p className="text-[11px] text-[#4B5E71] mt-0.5 tabular-nums">
+                      {narrative.featuredAlbum.place} ·{' '}
+                      {narrative.featuredAlbum.beneficiariesCount.toLocaleString()} reached
+                    </p>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </aside>
         </header>
 
-        {/* 4-Column Executive KPI Strip */}
-        <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4 print:grid-cols-4">
-          <div className="p-4 bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg">
-            <p className="text-xs font-semibold text-[#163A59]">Field Events</p>
-            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#122334] tabular-nums">
+        {/* 2. Modern 4-Metric Impact Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 print:grid-cols-4">
+          <div className="px-4 py-3.5 bg-[#F6F8FA] rounded-xl">
+            <p className="text-xs font-medium text-[#4B5E71]">Field Deployments</p>
+            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#163A59] tabular-nums">
               {stats.totalEvents}
             </p>
-          </div>
-          <div className="p-4 bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg">
-            <p className="text-xs font-semibold text-[#163A59]">Archived Photos</p>
-            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#122334] tabular-nums">
-              {stats.totalPhotos}
+            <p className="mt-0.5 text-[11px] text-[#4B5E71] tabular-nums">
+              across {narrative.programBars.length || 0} program{narrative.programBars.length === 1 ? '' : 's'}
             </p>
           </div>
-          <div className="p-4 bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg">
-            <p className="text-xs font-semibold text-[#163A59]">Locations Reached</p>
-            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#122334] tabular-nums">
-              {stats.uniquePlacesCount}
-            </p>
-          </div>
-          <div className="p-4 bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg">
-            <p className="text-xs font-semibold text-[#8E3D05]">People Reached</p>
+
+          <div className="px-4 py-3.5 bg-[#FEF7EE] rounded-xl">
+            <p className="text-xs font-medium text-[#8E3D05]">People Reached</p>
             <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#122334] tabular-nums">
               {stats.totalBeneficiaries.toLocaleString()}
             </p>
+            <p className="mt-0.5 text-[11px] text-[#8E3D05] tabular-nums">
+              ~{narrative.avgBeneficiariesPerEvent.toLocaleString()} per event
+            </p>
+          </div>
+
+          <div className="px-4 py-3.5 bg-[#F6F8FA] rounded-xl">
+            <p className="text-xs font-medium text-[#4B5E71]">Communities Served</p>
+            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#163A59] tabular-nums">
+              {stats.uniquePlacesCount}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#4B5E71]">unique field sites</p>
+          </div>
+
+          <div className="px-4 py-3.5 bg-[#F6F8FA] rounded-xl">
+            <p className="text-xs font-medium text-[#4B5E71]">Linked Field Photos</p>
+            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#163A59] tabular-nums">
+              {stats.totalPhotos}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#4B5E71]">viewable in event albums</p>
           </div>
         </div>
 
-        {/* Program Breakdown Table */}
-        {stats.programBreakdown.length > 0 && (
-          <div className="mt-8 print-avoid-break">
-            <h3 className="font-serif text-lg font-semibold text-[#163A59] mb-3">
-              Program Activity Overview
-            </h3>
-            <div className="overflow-x-auto border border-[#C9D8E6] rounded-lg">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-[#163A59] text-white text-xs font-semibold">
-                  <tr>
-                    <th className="py-2.5 px-4">Program Area</th>
-                    <th className="py-2.5 px-4 text-right">Events</th>
-                    <th className="py-2.5 px-4 text-right">Photos</th>
-                    <th className="py-2.5 px-4 text-right">People Reached</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCE4EC] tabular-nums">
-                  {stats.programBreakdown.map((row) => (
-                    <tr key={row.program} className="hover:bg-[#F2F6FA]">
-                      <td className="py-2.5 px-4 font-semibold text-[#122334]">{row.program}</td>
-                      <td className="py-2.5 px-4 text-right text-[#4B5E71]">{row.events}</td>
-                      <td className="py-2.5 px-4 text-right text-[#4B5E71]">{row.photos}</td>
-                      <td className="py-2.5 px-4 text-right font-semibold text-[#163A59]">
-                        {row.beneficiaries.toLocaleString()}
-                      </td>
-                    </tr>
+        {/* 3. Visual Analytics Pair: Program Reach Share + Monthly Cadence & Locations */}
+        {reportAlbums.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2 border-t border-[#DCE4EC] print-avoid-break">
+            {/* Left: Visual Program Impact Bars */}
+            <div className="pt-4 space-y-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <div>
+                  <h3 className="font-serif text-base font-semibold text-[#163A59]">
+                    Impact Distribution by Program
+                  </h3>
+                  <p className="text-xs text-[#4B5E71] mt-0.5">
+                    Share of community reach across active focus areas
+                  </p>
+                </div>
+                {selectedProgram !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProgram('all')}
+                    className="no-print text-xs font-semibold text-[#B45309] hover:underline shrink-0"
+                  >
+                    Show all
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                {narrative.programBars.map((row, idx) => {
+                  const metricValue =
+                    stats.totalBeneficiaries > 0 ? row.beneficiaries : row.events;
+                  const widthPct = Math.max(
+                    6,
+                    Math.round((metricValue / maxProgramBeneficiaries) * 100)
+                  );
+                  const isLead = idx === 0;
+                  const isSelected = selectedProgram === row.program;
+                  return (
+                    <button
+                      key={row.program}
+                      type="button"
+                      onClick={() =>
+                        setSelectedProgram((prev) => (prev === row.program ? 'all' : row.program))
+                      }
+                      className={`w-full text-left group rounded-lg p-2 -mx-2 transition-colors ${
+                        isSelected ? 'bg-[#E9F0F6]' : 'hover:bg-[#F6F8FA]'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between gap-2 text-xs">
+                        <span className="font-semibold text-[#122334] group-hover:text-[#163A59] truncate">
+                          {row.program}
+                        </span>
+                        <span className="text-[#4B5E71] tabular-nums shrink-0">
+                          <strong className="text-[#122334]">
+                            {row.beneficiaries.toLocaleString()}
+                          </strong>{' '}
+                          reached · {row.events} {row.events === 1 ? 'event' : 'events'} ({row.sharePct}%)
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-2 w-full bg-[#E9F0F6] rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-200 ${
+                            isLead ? 'bg-[#B45309]' : 'bg-[#163A59]'
+                          }`}
+                          style={{ width: `${widthPct}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Right: Monthly Field Cadence & Top Sites */}
+            <div className="pt-4 lg:pl-6 lg:border-l lg:border-[#DCE4EC] flex flex-col justify-between gap-5">
+              <div>
+                <h3 className="font-serif text-base font-semibold text-[#163A59]">
+                  Deployment Cadence &amp; Key Sites
+                </h3>
+                <p className="text-xs text-[#4B5E71] mt-0.5">
+                  Monthly activity rhythm and primary locations reached
+                </p>
+
+                {/* 12-Month Visual Bar Cadence */}
+                <div
+                  className="mt-4 grid grid-cols-12 gap-1.5 items-end h-24 pt-2 pb-2 px-2.5 bg-[#F6F8FA] rounded-xl"
+                  aria-label="Monthly field event cadence"
+                >
+                  {narrative.monthlyActivity.map((m) => {
+                    const heightPct =
+                      m.events > 0 ? Math.max(26, Math.round((m.events / maxMonthlyEvents) * 100)) : 8;
+                    return (
+                      <div
+                        key={m.month}
+                        title={`${m.month}: ${m.events} event(s), ${m.beneficiaries.toLocaleString()} reached`}
+                        className="flex flex-col items-center justify-end h-full gap-1"
+                      >
+                        <div className="w-full flex-1 flex flex-col items-center justify-end gap-0.5">
+                          {m.events > 0 && (
+                            <span className="text-[10px] font-semibold text-[#163A59] leading-none tabular-nums">
+                              {m.events}
+                            </span>
+                          )}
+                          <div
+                            className={`w-full max-w-[16px] rounded-t transition-all ${
+                              m.events > 0 ? 'bg-[#163A59]' : 'bg-[#DCE4EC]'
+                            }`}
+                            style={{ height: `${heightPct}%` }}
+                          />
+                        </div>
+                        <span className="text-[10px] font-medium text-[#4B5E71] tabular-nums">
+                          {m.month.slice(0, 1)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Compact Top Locations Summary */}
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4B5E71]">
+                  Primary Field Locations
+                </p>
+                <div className="divide-y divide-[#DCE4EC] text-xs">
+                  {narrative.topPlaces.map((loc) => (
+                    <div
+                      key={loc.place}
+                      className="py-1.5 flex items-center justify-between gap-3"
+                    >
+                      <span className="font-medium text-[#122334] truncate">{loc.place}</span>
+                      <span className="text-[#4B5E71] tabular-nums whitespace-nowrap shrink-0">
+                        {loc.events} {loc.events === 1 ? 'visit' : 'visits'} ·{' '}
+                        {loc.beneficiaries.toLocaleString()} reached
+                      </span>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Chronological Event Chapters */}
-        <div className="mt-10 space-y-10">
+        {/* 4. Compact Narrative Event Chronicles (No giant photo walls; links to full Album) */}
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 pb-3 border-b border-[#163A59]">
+            <div>
+              <h3 className="font-serif text-xl font-semibold text-[#122334]">
+                Field Event Chronicles ({reportAlbums.length})
+              </h3>
+              <p className="text-xs text-[#4B5E71] mt-0.5">
+                Compact narrative summary of every documented event. Select any event to open its full photo gallery.
+              </p>
+            </div>
+          </div>
+
           {reportAlbums.length === 0 ? (
-            <div className="py-12 text-center border-t border-[#DCE4EC]">
+            <div className="py-10 text-center">
               <p className="text-sm text-[#4B5E71]">
                 No field events recorded for the selected year and program filter.
               </p>
             </div>
           ) : (
-            reportAlbums.map((album, idx) => {
-              const albumPhotos = photos.filter((p) => p.albumId === album.id);
-              return (
-                <article
-                  key={album.id}
-                  className="pt-8 border-t border-[#C9D8E6]"
-                >
-                  <div className="print-keep-with-next">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#4B5E71] font-medium">
-                          <span className="font-bold uppercase tracking-wider text-[#B45309]">
-                            Event {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-semibold text-[#163A59]">{album.program}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">{formatReadableDate(album.eventDate)}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{album.place}</span>
-                          {album.beneficiariesCount > 0 && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="tabular-nums">
-                                {album.beneficiariesCount.toLocaleString()} reached
-                              </span>
-                            </>
-                          )}
-                        </div>
+            <div className="divide-y divide-[#DCE4EC]">
+              {reportAlbums.map((album, idx) => {
+                const albumPhotos = photos.filter((p) => p.albumId === album.id);
+                const thumbSrc =
+                  album.coverPhotoUrl ||
+                  albumPhotos[0]?.localPreviewUrl ||
+                  albumPhotos[0]?.imageUrl ||
+                  '';
+                const thumbPhoto = albumPhotos[0];
+                const captionDigest = albumPhotos
+                  .map((p) => p.caption.trim())
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .join(' · ');
 
-                        <h3 className="mt-1.5 font-serif text-2xl font-semibold text-[#122334]">
-                          {album.title}
-                        </h3>
-                      </div>
-
-                      {!isViewOnly && onEditAlbum && (
+                return (
+                  <article
+                    key={album.id}
+                    className="py-5 first:pt-2 last:pb-0 print-avoid-break"
+                  >
+                    <div
+                      className={`grid gap-4 items-start ${
+                        thumbSrc ? 'grid-cols-1 sm:grid-cols-[160px_minmax(0,1fr)]' : 'grid-cols-1'
+                      }`}
+                    >
+                      {thumbSrc && (
                         <button
                           type="button"
-                          onClick={() => onEditAlbum(album)}
-                          className="no-print inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors shrink-0"
+                          onClick={() => onOpenAlbum?.(album)}
+                          disabled={!onOpenAlbum}
+                          aria-label={`Open album ${album.title} (${albumPhotos.length} photos)`}
+                          className="group relative aspect-[4/3] w-full sm:w-40 rounded-lg overflow-hidden border border-[#C9D8E6] bg-[#E9F0F6] text-left shrink-0 disabled:cursor-default"
                         >
-                          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Edit Event</span>
+                          <ResilientPhoto
+                            src={thumbSrc}
+                            alt={album.title}
+                            driveFileId={thumbPhoto?.driveFileId}
+                            accessToken={accessToken}
+                            fallbackTitle={album.title}
+                            className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                          />
+                          {albumPhotos.length > 0 && (
+                            <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#0F2B44]/85 text-white text-[10px] font-semibold tabular-nums">
+                              {albumPhotos.length} {albumPhotos.length === 1 ? 'photo' : 'photos'}
+                            </span>
+                          )}
                         </button>
                       )}
-                    </div>
-                    <p className="mt-2.5 text-[15px] leading-relaxed text-[#4B5E71] max-w-5xl">
-                      {album.description}
-                    </p>
-                  </div>
 
-                  {albumPhotos.length > 0 && (
-                    <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 print-photo-grid">
-                      {albumPhotos.map((photo, pIdx) => (
-                        <figure key={photo.id} className="print-avoid-break">
-                          <div className="relative aspect-[4/3] w-full bg-[#E9F0F6] rounded-lg overflow-hidden border border-[#C9D8E6] print-photo-frame">
-                            <ResilientPhoto
-                              src={photo.localPreviewUrl || photo.imageUrl}
-                              alt={photo.caption || album.title}
-                              driveFileId={photo.driveFileId}
-                              accessToken={accessToken}
-                              fallbackTitle={photo.fileName}
-                              className="absolute inset-0 w-full h-full object-cover object-center"
-                            />
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4B5E71]">
+                              <span className="font-bold text-[#B45309] tabular-nums">
+                                {String(idx + 1).padStart(2, '0')}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-semibold text-[#163A59]">{album.program}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="tabular-nums">
+                                {formatReadableDate(album.eventDate)}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{album.place}</span>
+                              {album.beneficiariesCount > 0 && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="font-medium text-[#122334] tabular-nums">
+                                    {album.beneficiariesCount.toLocaleString()} reached
+                                  </span>
+                                </>
+                              )}
+                            </div>
+
+                            <h4 className="mt-1 font-serif text-lg sm:text-xl font-semibold text-[#122334]">
+                              {onOpenAlbum ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenAlbum(album)}
+                                  className="text-left hover:text-[#B45309] transition-colors"
+                                >
+                                  {album.title}
+                                </button>
+                              ) : (
+                                album.title
+                              )}
+                            </h4>
                           </div>
-                          <figcaption className="mt-2 text-xs font-serif italic text-[#4B5E71] min-h-[2.25rem] line-clamp-2">
-                            <span className="not-italic font-sans font-bold text-[#B45309]">
-                              Fig. {idx + 1}.{pIdx + 1}
-                            </span>{' '}
-                            — {photo.caption || `${photo.place || album.place} (${photo.takenDate})`}
-                          </figcaption>
-                        </figure>
-                      ))}
+
+                          <div className="no-print flex items-center gap-1.5 shrink-0">
+                            {onOpenAlbum && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenAlbum(album)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] hover:bg-[#DCE7F2] rounded-lg transition-colors whitespace-nowrap"
+                              >
+                                <span>Open Album</span>
+                                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                            {!isViewOnly && onEditAlbum && (
+                              <button
+                                type="button"
+                                onClick={() => onEditAlbum(album)}
+                                aria-label={`Edit ${album.title}`}
+                                className="p-1.5 text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6] rounded-lg transition-colors"
+                              >
+                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="text-sm leading-relaxed text-[#122334]/90 max-w-4xl">
+                          {album.description}
+                        </p>
+
+                        {captionDigest && (
+                          <p className="text-xs text-[#4B5E71] italic line-clamp-2">
+                            Field notes: {captionDigest}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  )}
-                </article>
-              );
-            })
+                  </article>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

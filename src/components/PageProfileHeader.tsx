@@ -56,6 +56,7 @@ export function PageProfileHeader({
             accessToken={accessToken}
             className="w-full h-full object-cover"
             fallbackTitle={page.name}
+            eager
           />
           <div
             className="absolute inset-0 bg-gradient-to-t from-[#163A59]/55 via-[#163A59]/10 to-transparent pointer-events-none"

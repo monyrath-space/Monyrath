@@ -200,6 +200,7 @@ export function AlbumReportView({
                 <ResilientPhoto
                   src={page.logoUrl}
                   alt={`${page.name} logo`}
+                  accessToken={accessToken}
                   fallbackTitle={page.name}
                   className="w-full h-full object-cover object-center"
                 />

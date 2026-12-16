@@ -346,6 +346,339 @@ export function extractSpreadsheetId(input: string): string | null {
   return null;
 }
 
+export function extractDriveFileIdFromUrl(url: string | undefined): string {
+  const trimmed = (url ?? '').trim();
+  if (!trimmed) return '';
+  const fileMatch = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (fileMatch?.[1]) return fileMatch[1];
+  const lh3Match = trimmed.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+  if (lh3Match?.[1]) return lh3Match[1];
+  const genericDMatch = trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (genericDMatch?.[1] && /google\.com|googleusercontent\.com/i.test(trimmed)) {
+    return genericDMatch[1];
+  }
+  const queryMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (queryMatch?.[1] && /google\.com/i.test(trimmed)) {
+    return queryMatch[1];
+  }
+  return '';
+}
+
+export function normalizeDriveImageUrl(url: string | undefined): string {
+  const trimmed = (url ?? '').trim();
+  if (!trimmed) return '';
+  const driveId = extractDriveFileIdFromUrl(trimmed);
+  if (driveId) {
+    return `https://lh3.googleusercontent.com/d/${driveId}=w1600`;
+  }
+  return trimmed;
+}
+
+export function normalizeFirestoreId(rawId: string, prefix: string, seedSource: string): string {
+  const cleaned = String(rawId ?? '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^[_-]+|[_-]+$/g, '')
+    .slice(0, 128);
+  if (cleaned.length > 0 && /^[a-zA-Z0-9_-]+$/.test(cleaned)) {
+    return cleaned;
+  }
+  let hash = 2166136261;
+  const seed = seedSource || `${prefix}_seed`;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const hex = (hash >>> 0).toString(36);
+  return `${prefix}_${hex}`;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function formatYmd(year: number, month: number, day: number): string | null {
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    year < 1900 ||
+    year > 2100 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return null;
+  }
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+export function normalizeSheetDate(raw: string | undefined): string {
+  const fallback = new Date().toISOString().slice(0, 10);
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return fallback;
+
+  // ISO date or ISO datetime: 2026-08-22 or 2026-08-22T10:00:00Z
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
+  if (isoMatch) {
+    const parsed = formatYmd(Number(isoMatch[1]), Number(isoMatch[2]), Number(isoMatch[3]));
+    if (parsed) return parsed;
+  }
+
+  // Google Visualization Date(YYYY,M_zero_based,D)
+  const gvizDateMatch = trimmed.match(/^Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})/i);
+  if (gvizDateMatch) {
+    const parsed = formatYmd(
+      Number(gvizDateMatch[1]),
+      Number(gvizDateMatch[2]) + 1,
+      Number(gvizDateMatch[3])
+    );
+    if (parsed) return parsed;
+  }
+
+  // Slash or dash numeric dates: MM/DD/YYYY or DD/MM/YYYY (with optional time)
+  const slashMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:\s.*)?$/);
+  if (slashMatch) {
+    const first = Number(slashMatch[1]);
+    const second = Number(slashMatch[2]);
+    const year = Number(slashMatch[3]);
+    // If first > 12, it must be DD/MM/YYYY; otherwise default to MM/DD/YYYY (AppSheet US default)
+    const parsed =
+      first > 12
+        ? formatYmd(year, second, first)
+        : formatYmd(year, first, second) ?? formatYmd(year, second, first);
+    if (parsed) return parsed;
+  }
+
+  // Month name formats e.g. "June 15, 2026" or "15 June 2026"
+  const utcParsed = Date.parse(`${trimmed} UTC`);
+  if (!Number.isNaN(utcParsed)) {
+    const dt = new Date(utcParsed);
+    const parsed = formatYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+    if (parsed) return parsed;
+  }
+
+  return fallback;
+}
+
+export function parseGvizTableToRows(gvizText: string): string[][] {
+  const startIdx = gvizText.indexOf('setResponse(');
+  if (startIdx === -1) return [];
+  const jsonStart = gvizText.indexOf('{', startIdx);
+  const jsonEnd = gvizText.lastIndexOf('}');
+  if (jsonStart === -1 || jsonEnd <= jsonStart) return [];
+
+  try {
+    const payload = JSON.parse(gvizText.slice(jsonStart, jsonEnd + 1)) as {
+      table?: {
+        cols?: Array<{ label?: string; id?: string }>;
+        rows?: Array<{ c?: Array<{ v?: unknown; f?: string } | null> }>;
+      };
+    };
+    const cols = payload.table?.cols ?? [];
+    const rows = payload.table?.rows ?? [];
+    if (cols.length === 0) return [];
+
+    const headerRow = cols.map((col, idx) => (col.label || col.id || `col_${idx}`).trim());
+    const dataRows = rows.map((row) => {
+      const cells = row.c ?? [];
+      return cols.map((_, idx) => {
+        const cell = cells[idx];
+        if (!cell) return '';
+        if (typeof cell.v === 'string' && /^Date\(/i.test(cell.v)) {
+          return cell.v;
+        }
+        if (cell.v !== undefined && cell.v !== null) {
+          return String(cell.v);
+        }
+        return cell.f !== undefined && cell.f !== null ? String(cell.f) : '';
+      });
+    });
+
+    return [headerRow, ...dataRows];
+  } catch {
+    return [];
+  }
+}
+
+export interface AnnualNarrativeSummary {
+  narrativeParagraph: string;
+  dateSpanLabel: string;
+  avgBeneficiariesPerEvent: number;
+  topProgram: {
+    program: string;
+    events: number;
+    photos: number;
+    beneficiaries: number;
+    sharePct: number;
+  } | null;
+  featuredAlbum: EventAlbum | null;
+  programBars: Array<{
+    program: string;
+    events: number;
+    photos: number;
+    beneficiaries: number;
+    sharePct: number;
+  }>;
+  monthlyActivity: Array<{
+    month: string;
+    events: number;
+    beneficiaries: number;
+  }>;
+  topPlaces: Array<{
+    place: string;
+    events: number;
+    beneficiaries: number;
+  }>;
+}
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+export function computeAnnualNarrativeSummary(
+  filteredAlbums: EventAlbum[],
+  stats: AnnualSummaryStats,
+  periodLabel: string
+): AnnualNarrativeSummary {
+  const totalEvents = filteredAlbums.length;
+  const totalBeneficiaries = stats.totalBeneficiaries;
+  const avgBeneficiariesPerEvent =
+    totalEvents > 0 ? Math.round(totalBeneficiaries / totalEvents) : 0;
+
+  const programBars = stats.programBreakdown
+    .map((entry) => {
+      const sharePct =
+        totalBeneficiaries > 0
+          ? Math.round((entry.beneficiaries / totalBeneficiaries) * 100)
+          : totalEvents > 0
+            ? Math.round((entry.events / totalEvents) * 100)
+            : 0;
+      return {
+        ...entry,
+        sharePct,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.beneficiaries - a.beneficiaries ||
+        b.events - a.events ||
+        a.program.localeCompare(b.program)
+    );
+
+  const topProgram = programBars[0] ?? null;
+
+  const featuredAlbum =
+    filteredAlbums.length > 0
+      ? [...filteredAlbums].sort(
+          (a, b) =>
+            (b.beneficiariesCount ?? 0) - (a.beneficiariesCount ?? 0) ||
+            b.eventDate.localeCompare(a.eventDate)
+        )[0]
+      : null;
+
+  const monthlyActivity = MONTH_NAMES.map((month) => ({
+    month,
+    events: 0,
+    beneficiaries: 0,
+  }));
+
+  const placeAgg = new Map<string, { place: string; events: number; beneficiaries: number }>();
+  const validDates: string[] = [];
+
+  for (const album of filteredAlbums) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(album.eventDate)) {
+      validDates.push(album.eventDate);
+      const monthIdx = Number(album.eventDate.slice(5, 7)) - 1;
+      if (monthIdx >= 0 && monthIdx < 12) {
+        monthlyActivity[monthIdx].events += 1;
+        monthlyActivity[monthIdx].beneficiaries += Math.max(0, album.beneficiariesCount || 0);
+      }
+    }
+    const cleanPlace = album.place.trim();
+    if (cleanPlace) {
+      const prev = placeAgg.get(cleanPlace) ?? {
+        place: cleanPlace,
+        events: 0,
+        beneficiaries: 0,
+      };
+      prev.events += 1;
+      prev.beneficiaries += Math.max(0, album.beneficiariesCount || 0);
+      placeAgg.set(cleanPlace, prev);
+    }
+  }
+
+  validDates.sort((a, b) => a.localeCompare(b));
+  const dateSpanLabel =
+    validDates.length === 0
+      ? periodLabel
+      : validDates.length === 1
+        ? formatReadableDate(validDates[0])
+        : `${formatReadableDate(validDates[0])} – ${formatReadableDate(
+            validDates[validDates.length - 1]
+          )}`;
+
+  const topPlaces = Array.from(placeAgg.values())
+    .sort(
+      (a, b) =>
+        b.beneficiaries - a.beneficiaries ||
+        b.events - a.events ||
+        a.place.localeCompare(b.place)
+    )
+    .slice(0, 5);
+
+  let narrativeParagraph: string;
+  if (totalEvents === 0) {
+    narrativeParagraph = `No field events were documented for ${periodLabel} under the current filter. Select another year or program focus above to inspect field impact chronicles.`;
+  } else {
+    const periodPhrase =
+      periodLabel === 'Cumulative' || periodLabel === 'All Years'
+        ? 'Across all archived periods'
+        : `During ${periodLabel}`;
+    const eventNoun = totalEvents === 1 ? 'field event' : 'field events';
+    const siteNoun = stats.uniquePlacesCount === 1 ? 'community site' : 'community sites';
+    const programNoun = programBars.length === 1 ? 'program area' : 'program areas';
+    const leadDetail = topProgram
+      ? ` ${topProgram.program} led outreach efforts with ${topProgram.beneficiaries.toLocaleString()} people reached (${topProgram.sharePct}% of total impact).`
+      : '';
+    const peakDetail = featuredAlbum
+      ? ` The largest gathering took place at ${featuredAlbum.place} during "${featuredAlbum.title}" (${featuredAlbum.beneficiariesCount.toLocaleString()} reached).`
+      : '';
+    narrativeParagraph = `${periodPhrase}, field teams delivered ${totalEvents} ${eventNoun} across ${stats.uniquePlacesCount} ${siteNoun}, reaching ${totalBeneficiaries.toLocaleString()} people through ${programBars.length} active ${programNoun}.${leadDetail}${peakDetail}`;
+  }
+
+  return {
+    narrativeParagraph,
+    dateSpanLabel,
+    avgBeneficiariesPerEvent,
+    topProgram,
+    featuredAlbum,
+    programBars,
+    monthlyActivity,
+    topPlaces,
+  };
+}
+
 // Sheet Serialization / Deserialization Helpers (AppSheet-style Schema)
 export const SHEET_HEADERS = {
   Page_Info: [
@@ -398,6 +731,42 @@ export const SHEET_HEADERS = {
     'submittedBy',
   ],
 } as const;
+
+function normalizeHeaderKey(header: string): string {
+  return String(header ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function buildHeaderIndexMap(headerRow: string[]): Map<string, number> {
+  const map = new Map<string, number>();
+  headerRow.forEach((cell, idx) => {
+    const norm = normalizeHeaderKey(cell);
+    if (norm && !map.has(norm)) {
+      map.set(norm, idx);
+    }
+  });
+  return map;
+}
+
+function readMappedCell(
+  row: string[],
+  headerMap: Map<string, number>,
+  aliases: string[],
+  fallbackIndex?: number
+): string {
+  for (const alias of aliases) {
+    const idx = headerMap.get(alias);
+    if (idx !== undefined) {
+      return String(row[idx] ?? '');
+    }
+  }
+  if (fallbackIndex !== undefined && headerMap.size === 0) {
+    return String(row[fallbackIndex] ?? '');
+  }
+  return '';
+}
 
 export function pageToRows(page: NgoPage): string[][] {
   return [
@@ -472,28 +841,84 @@ export function photosToRows(photos: AlbumPhoto[]): string[][] {
   ];
 }
 
+export function rowsToPagePatch(rows: string[][], currentPage: NgoPage): Partial<NgoPage> {
+  if (rows.length <= 1) return {};
+  const headerMap = buildHeaderIndexMap(rows[0]);
+  const r = rows[1] ?? [];
+  const hasKnownHeaders =
+    headerMap.has('name') ||
+    headerMap.has('pagename') ||
+    headerMap.has('pageid') ||
+    headerMap.has('coverimageurl') ||
+    headerMap.has('tagline');
+  const activeMap = hasKnownHeaders ? headerMap : new Map<string, number>();
+
+  const name = readMappedCell(r, activeMap, ['name', 'pagename', 'organization', 'title'], 1).trim();
+  const tagline = readMappedCell(r, activeMap, ['tagline', 'subtitle'], 2).trim();
+  const mission = readMappedCell(r, activeMap, ['mission', 'about', 'description'], 3).trim();
+  const headquarters = readMappedCell(r, activeMap, ['headquarters', 'location', 'office'], 4).trim();
+  const rawCover = readMappedCell(
+    r,
+    activeMap,
+    ['coverimageurl', 'coverphoto', 'coverurl', 'cover', 'bannerurl'],
+    5
+  ).trim();
+  const driveRootFolderId = readMappedCell(r, activeMap, ['driverootfolderid', 'rootfolderid'], 6).trim();
+  const rawShareId = readMappedCell(r, activeMap, ['shareid'], 7).trim();
+  const rawPublic = readMappedCell(r, activeMap, ['ispublicshared', 'publicshared'], 8).trim().toLowerCase();
+  const rawLogo = readMappedCell(r, activeMap, ['logourl', 'logo', 'avatarurl'], 9).trim();
+
+  const patch: Partial<NgoPage> = {};
+  if (name) patch.name = name.slice(0, 120);
+  if (tagline) patch.tagline = tagline.slice(0, 200);
+  if (mission) patch.mission = mission.slice(0, 1500);
+  if (headquarters) patch.headquarters = headquarters.slice(0, 180);
+  if (rawCover) patch.coverImageUrl = normalizeDriveImageUrl(rawCover).slice(0, 1500);
+  if (rawLogo) patch.logoUrl = normalizeDriveImageUrl(rawLogo).slice(0, 1500);
+  if (driveRootFolderId) patch.driveRootFolderId = driveRootFolderId.slice(0, 200);
+  if (rawShareId && /^[a-zA-Z0-9_-]{8,64}$/.test(rawShareId)) {
+    patch.shareId = rawShareId;
+  }
+  if (rawPublic === 'true' || rawPublic === 'false') {
+    patch.isPublicShared = rawPublic === 'true';
+  }
+  if (!patch.name && currentPage.name) patch.name = currentPage.name;
+  return patch;
+}
+
 export function rowsToProjects(rows: string[][], ownerId: string): NgoProject[] {
   if (rows.length <= 1) return [];
+  const headerMap = buildHeaderIndexMap(rows[0]);
+  const hasKnownHeaders =
+    headerMap.has('name') || headerMap.has('projectname') || headerMap.has('project');
+  const activeMap = hasKnownHeaders ? headerMap : new Map<string, number>();
+
   const validStatuses = new Set<ProjectStatus>(['Active', 'Completed', 'Planned']);
   const out: NgoProject[] = [];
   for (let i = 1; i < rows.length; i += 1) {
     const r = rows[i];
-    const name = String(r[1] ?? '').trim();
+    const name = readMappedCell(r, activeMap, ['name', 'projectname', 'project', 'title'], 1).trim();
     if (!name) continue;
-    const rawId = String(r[0] ?? '').trim();
-    const id = /^[a-zA-Z0-9_-]+$/.test(rawId) ? rawId : generateSafeId('prj');
-    const rawStatus = String(r[5] ?? 'Active').trim() as ProjectStatus;
+    const rawId = readMappedCell(r, activeMap, ['id', 'projectid'], 0).trim();
+    const id = normalizeFirestoreId(rawId, 'prj', `${name}_${i}`);
+    const rawStatus = readMappedCell(r, activeMap, ['status'], 5).trim() as ProjectStatus;
     const status: ProjectStatus = validStatuses.has(rawStatus) ? rawStatus : 'Active';
+    const rawTarget = readMappedCell(
+      r,
+      activeMap,
+      ['targetbeneficiaries', 'target', 'targetpeople'],
+      6
+    );
     out.push({
       id,
       ownerId,
       name: name.slice(0, 120),
-      code: String(r[2] ?? '').trim().slice(0, 32),
-      lead: String(r[3] ?? '').trim().slice(0, 120),
-      location: String(r[4] ?? '').trim().slice(0, 180),
+      code: readMappedCell(r, activeMap, ['code', 'projectcode'], 2).trim().slice(0, 32),
+      lead: readMappedCell(r, activeMap, ['lead', 'projectlead', 'coordinator'], 3).trim().slice(0, 120),
+      location: readMappedCell(r, activeMap, ['location', 'place', 'region'], 4).trim().slice(0, 180),
       status,
-      targetBeneficiaries: Math.max(0, Number(r[6] ?? 0) || 0),
-      description: String(r[7] ?? '').trim().slice(0, 1000),
+      targetBeneficiaries: Math.max(0, Number(rawTarget || 0) || 0),
+      description: readMappedCell(r, activeMap, ['description', 'notes', 'summary'], 7).trim().slice(0, 1000),
     });
   }
   return out;
@@ -501,30 +926,62 @@ export function rowsToProjects(rows: string[][], ownerId: string): NgoProject[] 
 
 export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
   if (rows.length <= 1) return [];
+  const headerMap = buildHeaderIndexMap(rows[0]);
+  const hasKnownHeaders =
+    headerMap.has('title') ||
+    headerMap.has('eventtitle') ||
+    headerMap.has('eventname') ||
+    headerMap.has('eventdate') ||
+    headerMap.has('date');
+  const activeMap = hasKnownHeaders ? headerMap : new Map<string, number>();
+
   const out: EventAlbum[] = [];
   for (let i = 1; i < rows.length; i += 1) {
     const r = rows[i];
-    const title = String(r[1] ?? '').trim();
+    const title = readMappedCell(r, activeMap, ['title', 'eventtitle', 'eventname', 'name'], 1).trim();
     if (!title) continue;
-    const rawId = String(r[0] ?? '').trim();
-    const id = /^[a-zA-Z0-9_-]+$/.test(rawId) ? rawId : generateSafeId('alb');
-    const rawDate = String(r[2] ?? '').trim();
-    const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
-      ? rawDate
-      : new Date().toISOString().slice(0, 10);
+    const rawId = readMappedCell(r, activeMap, ['id', 'eventid', 'albumid'], 0).trim();
+    const rawDate = readMappedCell(r, activeMap, ['eventdate', 'date'], 2).trim();
+    const eventDate = normalizeSheetDate(rawDate);
+    const id = normalizeFirestoreId(rawId, 'alb', `${title}_${eventDate}_${i}`);
+    const rawBeneficiaries = readMappedCell(
+      r,
+      activeMap,
+      ['beneficiariescount', 'peoplereached', 'beneficiaries', 'reached', 'participants'],
+      5
+    );
+    const rawPhotoCount = readMappedCell(r, activeMap, ['photocount', 'photos'], 8);
+    const rawCoverUrl = readMappedCell(
+      r,
+      activeMap,
+      ['coverphotourl', 'coverurl', 'coverimageurl', 'coverphoto', 'cover', 'image'],
+      9
+    );
+
     out.push({
       id,
       ownerId,
       title: title.slice(0, 160),
       eventDate,
-      place: String(r[3] ?? 'Field Site').trim().slice(0, 180) || 'Field Site',
-      program: String(r[4] ?? 'Clean Water').trim().slice(0, 120) || 'Clean Water',
-      beneficiariesCount: Math.max(0, Number(r[5] ?? 0) || 0),
-      description: String(r[6] ?? 'Field event report').trim().slice(0, 2500) || 'Field event report',
-      driveFolderId: String(r[7] ?? '').trim().slice(0, 200),
-      photoCount: Math.max(0, Number(r[8] ?? 0) || 0),
-      coverPhotoUrl: String(r[9] ?? '').trim().slice(0, 1000),
-      submittedBy: String(r[10] ?? '').trim().toLowerCase().slice(0, 320),
+      place:
+        readMappedCell(r, activeMap, ['place', 'location', 'site', 'venue'], 3).trim().slice(0, 180) ||
+        'Field Site',
+      program:
+        readMappedCell(r, activeMap, ['program', 'project', 'category', 'focusarea'], 4)
+          .trim()
+          .slice(0, 120) || 'Clean Water',
+      beneficiariesCount: Math.max(0, Number(rawBeneficiaries || 0) || 0),
+      description:
+        readMappedCell(r, activeMap, ['description', 'notes', 'summary', 'details'], 6)
+          .trim()
+          .slice(0, 2500) || 'Field event report',
+      driveFolderId: readMappedCell(r, activeMap, ['drivefolderid', 'folderid'], 7).trim().slice(0, 200),
+      photoCount: Math.max(0, Number(rawPhotoCount || 0) || 0),
+      coverPhotoUrl: normalizeDriveImageUrl(rawCoverUrl).slice(0, 1000),
+      submittedBy: readMappedCell(r, activeMap, ['submittedby', 'author', 'createdby', 'owneremail'], 10)
+        .trim()
+        .toLowerCase()
+        .slice(0, 320),
     });
   }
   return out;
@@ -532,32 +989,67 @@ export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
 
 export function rowsToPhotos(rows: string[][], ownerId: string): AlbumPhoto[] {
   if (rows.length <= 1) return [];
+  const headerMap = buildHeaderIndexMap(rows[0]);
+  const hasKnownHeaders =
+    headerMap.has('albumid') ||
+    headerMap.has('imageurl') ||
+    headerMap.has('image') ||
+    headerMap.has('photo') ||
+    headerMap.has('filename');
+  const activeMap = hasKnownHeaders ? headerMap : new Map<string, number>();
+
   const out: AlbumPhoto[] = [];
   for (let i = 1; i < rows.length; i += 1) {
     const r = rows[i];
-    const albumId = String(r[1] ?? '').trim();
-    const imageUrl = String(r[6] ?? '').trim();
+    const albumId = readMappedCell(r, activeMap, ['albumid', 'eventid', 'event', 'album'], 1).trim();
+    const rawImageUrl = readMappedCell(
+      r,
+      activeMap,
+      ['imageurl', 'image', 'photo', 'photourl', 'url'],
+      6
+    ).trim();
+    const rawDriveFileId = readMappedCell(r, activeMap, ['drivefileid', 'fileid'], 7).trim();
+    const driveWebViewLink = readMappedCell(
+      r,
+      activeMap,
+      ['drivewebviewlink', 'webviewlink', 'drivelink'],
+      8
+    ).trim();
+    const driveFileId =
+      rawDriveFileId ||
+      extractDriveFileIdFromUrl(rawImageUrl) ||
+      extractDriveFileIdFromUrl(driveWebViewLink);
+    const imageUrl =
+      normalizeDriveImageUrl(rawImageUrl) ||
+      (driveFileId ? `https://lh3.googleusercontent.com/d/${driveFileId}=w1600` : '');
+
     if (!albumId || !imageUrl) continue;
-    const rawId = String(r[0] ?? '').trim();
-    const id = /^[a-zA-Z0-9_-]+$/.test(rawId) ? rawId : generateSafeId('pho');
-    const rawDate = String(r[4] ?? '').trim();
-    const takenDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
-      ? rawDate
-      : new Date().toISOString().slice(0, 10);
+
+    const rawId = readMappedCell(r, activeMap, ['id', 'photoid'], 0).trim();
+    const fileName =
+      readMappedCell(r, activeMap, ['filename', 'file', 'name'], 2).trim().slice(0, 240) || 'photo.jpg';
+    const rawDate = readMappedCell(r, activeMap, ['takendate', 'date'], 4).trim();
+    const takenDate = normalizeSheetDate(rawDate);
+    const id = normalizeFirestoreId(rawId, 'pho', `${albumId}_${fileName}_${takenDate}_${i}`);
+    const rawShared = readMappedCell(r, activeMap, ['issharedpublic', 'sharedpublic'], 10).trim();
+
     out.push({
       id,
       ownerId,
       albumId,
-      fileName: String(r[2] ?? 'photo.jpg').trim().slice(0, 240) || 'photo.jpg',
-      caption: String(r[3] ?? '').trim().slice(0, 500),
+      fileName,
+      caption: readMappedCell(r, activeMap, ['caption', 'notes', 'description'], 3).trim().slice(0, 500),
       takenDate,
-      place: String(r[5] ?? '').trim().slice(0, 180),
+      place: readMappedCell(r, activeMap, ['place', 'location'], 5).trim().slice(0, 180),
       imageUrl: imageUrl.slice(0, 1500),
-      driveFileId: String(r[7] ?? '').trim().slice(0, 200),
-      driveWebViewLink: String(r[8] ?? '').trim().slice(0, 1000),
-      mimeType: String(r[9] ?? 'image/jpeg').trim().slice(0, 100),
-      isSharedPublic: String(r[10] ?? 'false').toLowerCase() === 'true',
-      submittedBy: String(r[11] ?? '').trim().toLowerCase().slice(0, 320),
+      driveFileId: driveFileId.slice(0, 200),
+      driveWebViewLink: driveWebViewLink.slice(0, 1000),
+      mimeType: readMappedCell(r, activeMap, ['mimetype', 'mime'], 9).trim().slice(0, 100) || 'image/jpeg',
+      isSharedPublic: rawShared.toLowerCase() === 'true',
+      submittedBy: readMappedCell(r, activeMap, ['submittedby', 'author', 'createdby', 'owneremail'], 11)
+        .trim()
+        .toLowerCase()
+        .slice(0, 320),
     });
   }
   return out;

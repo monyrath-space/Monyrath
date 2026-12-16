@@ -103,3 +103,54 @@ test('clampMapCoord keeps dragged markers within safe presentation board boundar
   assert.equal(clampMapCoord(108, 6, 94), 94);
   assert.equal(clampMapCoord(42.34, 6, 94), 42.3);
 });
+
+test('hydrateFieldMapPins drops deleted non-custom album pins and respects hiddenPlaces', () => {
+  const staleConfig = parseFieldMapConfig(
+    serializeFieldMapConfig({
+      showRoute: true,
+      showMetrics: true,
+      hiddenPlaces: ['Lugania Rural Health Pavilion'],
+      pins: [
+        {
+          id: 'deleted_sample_pin',
+          place: 'Old Sample Village That Was Deleted',
+          label: 'Old Sample Village',
+          subtitle: 'Should vanish',
+          icon: 'water',
+          tone: 'navy',
+          x: 20,
+          y: 25,
+          order: 1,
+          isCustom: false,
+        },
+        {
+          id: 'custom_stop_kept',
+          place: 'Stung Treng Office',
+          label: 'Stung Treng Office',
+          subtitle: 'Custom stop stays',
+          icon: 'compass',
+          tone: 'amber',
+          x: 40,
+          y: 50,
+          order: 9,
+          isCustom: true,
+        },
+      ],
+    })
+  );
+
+  const pins = hydrateFieldMapPins(staleConfig, SEED_ALBUMS, SEED_PHOTOS);
+  assert.equal(pins.some((p) => p.id === 'deleted_sample_pin'), false);
+  assert.equal(pins.some((p) => p.place === 'Lugania Rural Health Pavilion'), false);
+  assert.equal(pins.some((p) => p.id === 'custom_stop_kept'), true);
+  assert.equal(pins.length, 4); // 3 visible seed albums + 1 custom stop
+});
+
+test('computeDefaultScenicPosition snakes row 2 right-to-left for 6 stops so route lines never cross', () => {
+  const pts = [0, 1, 2, 3, 4, 5].map((i) => computeDefaultScenicPosition(i, 6));
+  // Row 0 moves left -> right
+  assert.ok(pts[0].x < pts[1].x && pts[1].x < pts[2].x);
+  // Stop 3 (start of row 1) stays on the right directly below stop 2, moving right -> left
+  assert.equal(pts[3].x, pts[2].x);
+  assert.ok(pts[3].x > pts[4].x && pts[4].x > pts[5].x);
+});

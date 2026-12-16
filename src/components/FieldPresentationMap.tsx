@@ -8,6 +8,7 @@ import {
   Compass,
   Droplets,
   Eye,
+  EyeOff,
   Fish,
   GraduationCap,
   GripHorizontal,
@@ -459,6 +460,7 @@ export function FieldPresentationMap({
     return {
       showRoute: extra?.showRoute ?? config.showRoute,
       showMetrics: extra?.showMetrics ?? config.showMetrics,
+      hiddenPlaces: extra?.hiddenPlaces ?? config.hiddenPlaces ?? [],
       pins: nextPins,
     };
   };
@@ -614,11 +616,31 @@ export function FieldPresentationMap({
     setIsAddingStop(false);
   };
 
-  const handleRemoveCustomPin = (pinId: string) => {
-    const nextConfig = upsertPinsIntoConfig((pins) => pins.filter((p) => p.id !== pinId));
-    persistConfig(nextConfig);
-    if (selectedPinId === pinId) setSelectedPinId(null);
+  const handleHideOrRemovePin = (pin: HydratedFieldMapPin) => {
+    if (pin.isCustom) {
+      const nextConfig = upsertPinsIntoConfig((pins) => pins.filter((p) => p.id !== pin.id));
+      persistConfig(nextConfig);
+    } else {
+      const normalizedPlace = pin.place.trim().toLowerCase();
+      const nextHidden = Array.from(
+        new Set([...(config.hiddenPlaces ?? []), normalizedPlace].filter(Boolean))
+      );
+      const nextConfig = upsertPinsIntoConfig(
+        (pins) => pins.filter((p) => p.id !== pin.id),
+        { hiddenPlaces: nextHidden }
+      );
+      persistConfig(nextConfig);
+    }
+    if (selectedPinId === pin.id) setSelectedPinId(null);
+    setIsEditingPin(false);
   };
+
+  const handleRestoreHiddenPins = () => {
+    const nextConfig = upsertPinsIntoConfig((pins) => pins, { hiddenPlaces: [] });
+    persistConfig(nextConfig);
+  };
+
+  const hiddenCount = (config.hiddenPlaces ?? []).length;
 
   const handleResetLayout = () => {
     const nextConfig = upsertPinsIntoConfig((pins) =>
@@ -726,6 +748,17 @@ export function FieldPresentationMap({
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Reset Layout</span>
               </button>
+              {hiddenCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleRestoreHiddenPins}
+                  title="Show event locations previously hidden from this map"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors tabular-nums"
+                >
+                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Show Hidden ({hiddenCount})</span>
+                </button>
+              )}
             </>
           )}
 
@@ -1362,14 +1395,24 @@ export function FieldPresentationMap({
                   <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Customize Icon &amp; Text</span>
                 </button>
-                {selectedPin.isCustom && (
+                {selectedPin.isCustom ? (
                   <button
                     type="button"
-                    onClick={() => handleRemoveCustomPin(selectedPin.id)}
+                    onClick={() => handleHideOrRemovePin(selectedPin)}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 rounded-lg transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Remove</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleHideOrRemovePin(selectedPin)}
+                    title="Hide this location pin from the presentation map without deleting your album"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#4B5E71] hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                  >
+                    <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Hide Pin</span>
                   </button>
                 )}
               </div>

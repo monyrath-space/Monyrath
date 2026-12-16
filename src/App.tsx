@@ -2536,6 +2536,10 @@ export default function App() {
               setEditingAlbum(alb);
               setEventModalOpen(true);
             }}
+            onOpenAlbum={(alb) => {
+              setReportAlbumId(alb.id);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
       </main>

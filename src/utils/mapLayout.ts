@@ -38,6 +38,7 @@ export interface FieldMapPin {
 
 export interface FieldMapConfig {
   pins: FieldMapPin[];
+  hiddenPlaces?: string[];
   showRoute: boolean;
   showMetrics: boolean;
 }
@@ -193,12 +194,14 @@ export function computeDefaultScenicPosition(
   const rows = Math.ceil(safeTotal / cols);
   const col = index % cols;
   const row = Math.floor(index / cols);
+  // Serpentine S-curve order so row transitions drop smoothly down without diagonal cross-lines
+  const visualCol = row % 2 === 1 ? cols - 1 - col : col;
   const colStep = cols > 1 ? 66 / (cols - 1) : 0;
   const rowStep = rows > 1 ? 52 / (rows - 1) : 0;
-  const waveOffset = col % 2 === 0 ? 5 : -5;
+  const waveOffset = visualCol % 2 === 0 ? 5 : -5;
 
   return {
-    x: clampMapCoord(17 + col * colStep, 10, 90),
+    x: clampMapCoord(17 + visualCol * colStep, 10, 90),
     y: clampMapCoord(24 + row * rowStep + waveOffset, 16, 84),
   };
 }
@@ -220,6 +223,7 @@ export function shortenPlaceLabel(place: string): string {
 export function parseFieldMapConfig(rawJson?: string | null): FieldMapConfig {
   const fallback: FieldMapConfig = {
     pins: [],
+    hiddenPlaces: [],
     showRoute: true,
     showMetrics: true,
   };
@@ -250,8 +254,19 @@ export function parseFieldMapConfig(rawJson?: string | null): FieldMapConfig {
           })
       : [];
 
+    const hiddenPlaces: string[] = Array.isArray(parsed.hiddenPlaces)
+      ? Array.from(
+          new Set(
+            parsed.hiddenPlaces
+              .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+              .map((p) => p.trim().toLowerCase().slice(0, 180))
+          )
+        )
+      : [];
+
     return {
       pins,
+      hiddenPlaces,
       showRoute: parsed.showRoute !== false,
       showMetrics: parsed.showMetrics !== false,
     };
@@ -261,6 +276,13 @@ export function parseFieldMapConfig(rawJson?: string | null): FieldMapConfig {
 }
 
 export function serializeFieldMapConfig(config: FieldMapConfig): string {
+  const hiddenPlaces = Array.from(
+    new Set(
+      (config.hiddenPlaces ?? [])
+        .map((p) => p.trim().toLowerCase().slice(0, 180))
+        .filter(Boolean)
+    )
+  );
   return JSON.stringify({
     pins: config.pins.map((p, idx) => {
       const safeCustomIcon = sanitizeCustomIconUrl(p.customIconUrl);
@@ -278,6 +300,7 @@ export function serializeFieldMapConfig(config: FieldMapConfig): string {
         isCustom: Boolean(p.isCustom),
       };
     }),
+    ...(hiddenPlaces.length > 0 ? { hiddenPlaces } : {}),
     showRoute: config.showRoute,
     showMetrics: config.showMetrics,
   });
@@ -293,6 +316,10 @@ export function hydrateFieldMapPins(
     photosPerAlbum.set(ph.albumId, (photosPerAlbum.get(ph.albumId) ?? 0) + 1);
   }
 
+  const hiddenSet = new Set(
+    (savedConfig.hiddenPlaces ?? []).map((p) => p.trim().toLowerCase()).filter(Boolean)
+  );
+
   // Group albums by normalized place
   const placeGroups = new Map<string, EventAlbum[]>();
   const orderedPlaces: string[] = [];
@@ -301,6 +328,7 @@ export function hydrateFieldMapPins(
   for (const alb of sortedAlbums) {
     const placeName = alb.place.trim() || 'Field Location';
     const key = placeName.toLowerCase();
+    if (hiddenSet.has(key)) continue;
     const list = placeGroups.get(key);
     if (list) {
       list.push(alb);
@@ -366,11 +394,9 @@ export function hydrateFieldMapPins(
     }
   });
 
-  // Also include user-added custom presentation pins not tied to an event place
-  const seenKeys = new Set(orderedPlaces.map((p) => p.toLowerCase()));
+  // Only keep explicitly added custom presentation pins (never resurrect deleted album locations)
   for (const pin of savedConfig.pins) {
-    const key = pin.place.trim().toLowerCase();
-    if (pin.isCustom || (key && !seenKeys.has(key))) {
+    if (pin.isCustom) {
       hydrated.push({
         ...pin,
         eventsCount: 0,

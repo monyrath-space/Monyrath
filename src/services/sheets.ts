@@ -2,15 +2,24 @@ import type { AlbumPhoto, EventAlbum, NgoPage, NgoProject } from '../types';
 import {
   albumsToRows,
   pageToRows,
+  parseGvizTableToRows,
   photosToRows,
   projectsToRows,
   rowsToAlbums,
+  rowsToPagePatch,
   rowsToPhotos,
   rowsToProjects,
   SHEET_HEADERS,
 } from '../utils/reportLogic';
 
 const SHEETS_API = 'https://sheets.googleapis.com/v4/spreadsheets';
+
+export class SheetsAuthError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SheetsAuthError';
+  }
+}
 
 export interface SpreadsheetMetadata {
   spreadsheetId: string;
@@ -19,7 +28,64 @@ export interface SpreadsheetMetadata {
   spreadsheetUrl: string;
 }
 
+export interface PulledSpreadsheetResult {
+  pagePatch: Partial<NgoPage>;
+  projects: NgoProject[];
+  albums: EventAlbum[];
+  photos: AlbumPhoto[];
+  hasData: boolean;
+  presentTabs: {
+    pageInfo: boolean;
+    projects: boolean;
+    events: boolean;
+    photos: boolean;
+  };
+}
+
 const REQUIRED_TABS = ['Page_Info', 'Projects', 'Events', 'Photos'] as const;
+
+function findSheetTab(sheetNames: string[], candidates: string[]): string | null {
+  const lowerLookup = new Map(sheetNames.map((n) => [n.trim().toLowerCase(), n]));
+  for (const cand of candidates) {
+    const match = lowerLookup.get(cand.toLowerCase());
+    if (match) return match;
+  }
+  return null;
+}
+
+function reconcilePhotosAndAlbums(
+  rawAlbums: EventAlbum[],
+  rawPhotos: AlbumPhoto[]
+): { albums: EventAlbum[]; photos: AlbumPhoto[] } {
+  const albumIds = new Set(rawAlbums.map((a) => a.id));
+  const albumIdByTitle = new Map(
+    rawAlbums.map((a) => [a.title.trim().toLowerCase(), a.id])
+  );
+
+  const photos = rawPhotos.map((ph) => {
+    if (albumIds.has(ph.albumId)) return ph;
+    const matchedByTitle = albumIdByTitle.get(ph.albumId.trim().toLowerCase());
+    return matchedByTitle ? { ...ph, albumId: matchedByTitle } : ph;
+  });
+
+  const photosByAlbum = new Map<string, AlbumPhoto[]>();
+  for (const ph of photos) {
+    const arr = photosByAlbum.get(ph.albumId);
+    if (arr) arr.push(ph);
+    else photosByAlbum.set(ph.albumId, [ph]);
+  }
+
+  const albums = rawAlbums.map((alb) => {
+    const child = photosByAlbum.get(alb.id) ?? [];
+    return {
+      ...alb,
+      photoCount: child.length > 0 ? child.length : alb.photoCount,
+      coverPhotoUrl: alb.coverPhotoUrl || child[0]?.imageUrl || '',
+    };
+  });
+
+  return { albums, photos };
+}
 
 export async function inspectSpreadsheet(
   accessToken: string,
@@ -31,6 +97,9 @@ export async function inspectSpreadsheet(
       headers: { Authorization: `Bearer ${accessToken}` },
     }
   );
+  if (res.status === 401) {
+    throw new SheetsAuthError('Google Sheets session expired. Please reconnect Google Drive & Sheets.');
+  }
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`Could not access Google Sheet (${res.status}): ${text}`);
@@ -76,6 +145,9 @@ export async function createLinkedSpreadsheet(
     }),
   });
 
+  if (res.status === 401) {
+    throw new SheetsAuthError('Google Sheets session expired. Please reconnect Google Drive & Sheets.');
+  }
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`Could not create Google Sheet (${res.status}): ${text}`);
@@ -125,6 +197,9 @@ export async function ensureRequiredTabs(
         }),
       }
     );
+    if (batchRes.status === 401) {
+      throw new SheetsAuthError('Google Sheets session expired. Please reconnect Google Drive & Sheets.');
+    }
     if (!batchRes.ok) {
       const text = await batchRes.text();
       throw new Error(`Could not prepare sheet tabs (${batchRes.status}): ${text}`);
@@ -150,6 +225,9 @@ async function clearAndWriteTab(
       headers: { Authorization: `Bearer ${accessToken}` },
     }
   );
+  if (clearRes.status === 401) {
+    throw new SheetsAuthError('Google Sheets session expired. Please reconnect Google Drive & Sheets.');
+  }
   if (!clearRes.ok) {
     const text = await clearRes.text();
     throw new Error(`Could not clear "${tabName}" (${clearRes.status}): ${text}`);
@@ -172,6 +250,9 @@ async function clearAndWriteTab(
       }),
     }
   );
+  if (writeRes.status === 401) {
+    throw new SheetsAuthError('Google Sheets session expired. Please reconnect Google Drive & Sheets.');
+  }
   if (!writeRes.ok) {
     const text = await writeRes.text();
     throw new Error(`Could not write "${tabName}" (${writeRes.status}): ${text}`);
@@ -202,12 +283,15 @@ async function readTabValues(
 ): Promise<string[][]> {
   const res = await fetch(
     `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(
-      `${tabName}!A1:Z1000`
+      `${tabName}!A1:Z2000`
     )}`,
     {
       headers: { Authorization: `Bearer ${accessToken}` },
     }
   );
+  if (res.status === 401) {
+    throw new SheetsAuthError('Google Sheets session expired. Please reconnect Google Drive & Sheets.');
+  }
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`Could not read "${tabName}" (${res.status}): ${text}`);
@@ -221,58 +305,35 @@ export async function pullAllFromSpreadsheet(params: {
   spreadsheetId: string;
   currentPage: NgoPage;
   ownerId: string;
-}): Promise<{
-  pagePatch: Partial<NgoPage>;
-  projects: NgoProject[];
-  albums: EventAlbum[];
-  photos: AlbumPhoto[];
-  hasData: boolean;
-}> {
+}): Promise<PulledSpreadsheetResult> {
   const { accessToken, spreadsheetId, currentPage, ownerId } = params;
   const meta = await inspectSpreadsheet(accessToken, spreadsheetId);
-  const tabs = new Set(meta.sheetNames);
 
-  const pageRows = tabs.has('Page_Info')
-    ? await readTabValues(accessToken, spreadsheetId, 'Page_Info')
-    : [];
-  const projectRows = tabs.has('Projects')
-    ? await readTabValues(accessToken, spreadsheetId, 'Projects')
-    : [];
-  const eventRows = tabs.has('Events')
-    ? await readTabValues(accessToken, spreadsheetId, 'Events')
-    : [];
-  const photoRows = tabs.has('Photos')
-    ? await readTabValues(accessToken, spreadsheetId, 'Photos')
-    : [];
+  const pageTab = findSheetTab(meta.sheetNames, ['Page_Info', 'PageInfo', 'Page']);
+  const projectsTab = findSheetTab(meta.sheetNames, ['Projects', 'Project', 'Programs']);
+  const eventsTab = findSheetTab(meta.sheetNames, ['Events', 'Event', 'Albums', 'Sheet1']);
+  const photosTab = findSheetTab(meta.sheetNames, ['Photos', 'Photo', 'Images']);
 
-  let pagePatch: Partial<NgoPage> = {
+  const pageRows = pageTab ? await readTabValues(accessToken, spreadsheetId, pageTab) : [];
+  const projectRows = projectsTab ? await readTabValues(accessToken, spreadsheetId, projectsTab) : [];
+  const eventRows = eventsTab ? await readTabValues(accessToken, spreadsheetId, eventsTab) : [];
+  const photoRows = photosTab ? await readTabValues(accessToken, spreadsheetId, photosTab) : [];
+
+  const pagePatch: Partial<NgoPage> = {
     spreadsheetId: meta.spreadsheetId,
     spreadsheetTitle: meta.title,
+    ...rowsToPagePatch(pageRows, currentPage),
   };
 
-  if (pageRows.length > 1) {
-    const row = pageRows[1];
-    pagePatch = {
-      ...pagePatch,
-      name: String(row[1] ?? currentPage.name).trim() || currentPage.name,
-      tagline: String(row[2] ?? currentPage.tagline).trim(),
-      mission: String(row[3] ?? currentPage.mission).trim(),
-      headquarters: String(row[4] ?? currentPage.headquarters).trim(),
-      coverImageUrl: String(row[5] ?? currentPage.coverImageUrl).trim() || currentPage.coverImageUrl,
-      driveRootFolderId: String(row[6] ?? currentPage.driveRootFolderId).trim(),
-      logoUrl: row[9] !== undefined ? String(row[9]).trim() : currentPage.logoUrl ?? '',
-    };
-  }
-
   const projects = rowsToProjects(projectRows, ownerId);
-  const albums = rowsToAlbums(eventRows, ownerId);
-  const photos = rowsToPhotos(photoRows, ownerId);
+  const rawAlbums = rowsToAlbums(eventRows, ownerId);
+  const rawPhotos = rowsToPhotos(photoRows, ownerId);
+  const { albums, photos } = reconcilePhotosAndAlbums(rawAlbums, rawPhotos);
 
-  // If the sheet is completely empty (no headers yet), seed headers cleanly
   const hasData =
     pageRows.length > 1 || projects.length > 0 || albums.length > 0 || photos.length > 0;
 
-  if (!tabs.has('Projects') || !tabs.has('Events')) {
+  if (!projectsTab || !eventsTab) {
     await ensureRequiredTabs(accessToken, spreadsheetId);
     if (!hasData) {
       await clearAndWriteTab(accessToken, spreadsheetId, 'Projects', [[...SHEET_HEADERS.Projects]]);
@@ -281,5 +342,85 @@ export async function pullAllFromSpreadsheet(params: {
     }
   }
 
-  return { pagePatch, projects, albums, photos, hasData };
+  return {
+    pagePatch,
+    projects,
+    albums,
+    photos,
+    hasData,
+    presentTabs: {
+      pageInfo: Boolean(pageTab),
+      projects: Boolean(projectsTab),
+      events: Boolean(eventsTab),
+      photos: Boolean(photosTab),
+    },
+  };
+}
+
+async function fetchPublicGvizTab(
+  spreadsheetId: string,
+  tabName: string
+): Promise<string[][] | null> {
+  try {
+    const res = await fetch(
+      `https://docs.google.com/spreadsheets/d/${encodeURIComponent(
+        spreadsheetId
+      )}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(tabName)}`,
+      { cache: 'no-store' }
+    );
+    if (!res.ok) return null;
+    const text = await res.text();
+    if (!text.includes('setResponse(')) return null;
+    return parseGvizTableToRows(text);
+  } catch {
+    return null;
+  }
+}
+
+export async function pullPublicSpreadsheetFallback(params: {
+  spreadsheetId: string;
+  currentPage: NgoPage;
+  ownerId: string;
+}): Promise<PulledSpreadsheetResult | null> {
+  const { spreadsheetId, currentPage, ownerId } = params;
+  const [pageRows, projectRows, eventRows, photoRows] = await Promise.all([
+    fetchPublicGvizTab(spreadsheetId, 'Page_Info'),
+    fetchPublicGvizTab(spreadsheetId, 'Projects'),
+    fetchPublicGvizTab(spreadsheetId, 'Events'),
+    fetchPublicGvizTab(spreadsheetId, 'Photos'),
+  ]);
+
+  if (!pageRows && !projectRows && !eventRows && !photoRows) {
+    return null;
+  }
+
+  const pagePatch: Partial<NgoPage> = {
+    spreadsheetId,
+    ...(pageRows ? rowsToPagePatch(pageRows, currentPage) : {}),
+  };
+
+  const projects = projectRows ? rowsToProjects(projectRows, ownerId) : [];
+  const rawAlbums = eventRows ? rowsToAlbums(eventRows, ownerId) : [];
+  const rawPhotos = photoRows ? rowsToPhotos(photoRows, ownerId) : [];
+  const { albums, photos } = reconcilePhotosAndAlbums(rawAlbums, rawPhotos);
+
+  const hasData =
+    Boolean(pageRows && pageRows.length > 1) ||
+    projects.length > 0 ||
+    albums.length > 0 ||
+    photos.length > 0;
+
+  return {
+    pagePatch,
+    projects,
+    albums,
+    photos,
+    hasData,
+    presentTabs: {
+      pageInfo: Boolean(pageRows),
+      projects: Boolean(projectRows),
+      events: Boolean(eventRows),
+      photos: Boolean(photoRows),
+    },
+  };
 }

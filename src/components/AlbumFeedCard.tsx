@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Check, FolderOpen, ImagePlus, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { AlbumFormInput, AlbumPhoto, EventAlbum } from '../types';
-import { formatReadableDate, validateAlbumInput } from '../utils/reportLogic';
+import { extractDriveFileIdFromUrl, formatReadableDate, validateAlbumInput } from '../utils/reportLogic';
 import { ResilientPhoto } from './ResilientPhoto';
 
 interface AlbumFeedCardProps {
@@ -52,8 +52,20 @@ export function AlbumFeedCard({
     setDescription(album.description);
   }, [album]);
 
-  const displayPhotos = photos.slice(0, 4);
-  const extraCount = Math.max(0, photos.length - 4);
+  const coverDriveId = album.coverPhotoUrl ? extractDriveFileIdFromUrl(album.coverPhotoUrl) : '';
+  const orderedPhotos = album.coverPhotoUrl
+    ? [...photos].sort((a, b) => {
+        const aIsCover =
+          a.imageUrl === album.coverPhotoUrl ||
+          (coverDriveId && a.driveFileId === coverDriveId);
+        const bIsCover =
+          b.imageUrl === album.coverPhotoUrl ||
+          (coverDriveId && b.driveFileId === coverDriveId);
+        return Number(Boolean(bIsCover)) - Number(Boolean(aIsCover));
+      })
+    : photos;
+  const displayPhotos = orderedPhotos.slice(0, 4);
+  const extraCount = Math.max(0, orderedPhotos.length - 4);
   const availableProjects = Array.from(new Set([...projectNames, program].filter(Boolean)));
 
   const handleSaveInline = async (e: React.FormEvent) => {
@@ -340,7 +352,24 @@ export function AlbumFeedCard({
 
       {/* Facebook-style Multi-Photo Album Grid (uniform 4:3 frame across 1..4+ photos) */}
       <div className="px-4 sm:px-5 pb-3">
-        {photos.length === 0 ? (
+        {photos.length === 0 && album.coverPhotoUrl ? (
+          <button
+            type="button"
+            onClick={() => onOpenAlbumReport(album)}
+            aria-label={`Open event report for ${album.title}`}
+            className="group block w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+          >
+            <div className="relative aspect-[4/3] w-full overflow-hidden">
+              <ResilientPhoto
+                src={album.coverPhotoUrl}
+                alt={album.title}
+                accessToken={accessToken}
+                fallbackTitle={album.title}
+                className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.015] transition-transform duration-200"
+              />
+            </div>
+          </button>
+        ) : photos.length === 0 ? (
           <div className="aspect-[4/3] p-6 bg-[#F2F6FA] border border-dashed border-[#C9D8E6] rounded-lg flex flex-col items-center justify-center text-center">
             <p className="text-xs sm:text-sm text-[#4B5E71]">No photos added to this event album yet.</p>
             {!isViewOnly && (

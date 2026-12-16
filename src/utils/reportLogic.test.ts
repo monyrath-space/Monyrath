@@ -312,3 +312,93 @@ test('computeSingleAlbumReportSummary extracts album photos, locations, and mult
   assert.ok(summary.locations.includes('Kumi Village Well #2'));
   assert.equal(summary.dateRangeLabel, 'April 18, 2026 – April 20, 2026');
 });
+
+test('AppSheet row parsing normalizes MM/DD/YYYY dates and extracts Drive file IDs', async () => {
+  const { normalizeSheetDate, extractDriveFileIdFromUrl } = await import('./reportLogic');
+  assert.equal(normalizeSheetDate('4/5/2026'), '2026-04-05');
+  assert.equal(normalizeSheetDate('12/16/2026 09:30:00'), '2026-12-16');
+  assert.equal(normalizeSheetDate('2026-08-22'), '2026-08-22');
+  assert.equal(normalizeSheetDate('Date(2026,11,16)'), '2026-12-16');
+  assert.equal(
+    extractDriveFileIdFromUrl('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing'),
+    '1AbCdEfGhIjKlMnOp'
+  );
+
+  const parsedAlbum = rowsToAlbums(
+    [
+      ['id', 'title', 'event_date', 'place', 'program', 'beneficiaries_count', 'description', 'drive_folder_id', 'photo_count', 'cover_photo_url'],
+      ['a1b2c3d4', 'Stung Treng Water Filter Day', '12/16/2026', 'Stung Treng Town', 'Water Access', '120', 'Team field visit', '', '0', 'https://drive.google.com/file/d/1DriveCover99/view'],
+    ],
+    'u1'
+  );
+  assert.equal(parsedAlbum[0].eventDate, '2026-12-16');
+  assert.equal(parsedAlbum[0].coverPhotoUrl, 'https://lh3.googleusercontent.com/d/1DriveCover99=w1600');
+
+  const parsedPhoto = rowsToPhotos(
+    [
+      ['id', 'album_id', 'file_name', 'caption', 'taken_date', 'place', 'image_url', 'drive_file_id', 'drive_web_view_link', 'mime_type', 'is_shared_public'],
+      ['p9x8y7', 'a1b2c3d4', 'well.jpg', 'Community well test', '12/16/2026', 'Stung Treng Town', 'https://drive.google.com/file/d/1DrivePhoto77/view', '', '', 'image/jpeg', 'true'],
+    ],
+    'u1'
+  );
+  assert.equal(parsedPhoto[0].takenDate, '2026-12-16');
+  assert.equal(parsedPhoto[0].driveFileId, '1DrivePhoto77');
+  assert.equal(parsedPhoto[0].imageUrl, 'https://lh3.googleusercontent.com/d/1DrivePhoto77=w1600');
+});
+
+test('AppSheet shifted/renamed columns and public gviz JSON table parse accurately', async () => {
+  const { parseGvizTableToRows } = await import('./reportLogic');
+  const shiftedAlbums = rowsToAlbums(
+    [
+      ['_RowNumber', 'Event Title', 'Date', 'Location', 'Project', 'People Reached', 'id', 'Notes'],
+      ['2', 'Siem Reap Clinic Day', '12/16/2026', 'Siem Reap', 'Community Health', '280', 'evt_sr_1', 'Mobile checkup'],
+    ],
+    'u1'
+  );
+  assert.equal(shiftedAlbums.length, 1);
+  assert.equal(shiftedAlbums[0].id, 'evt_sr_1');
+  assert.equal(shiftedAlbums[0].title, 'Siem Reap Clinic Day');
+  assert.equal(shiftedAlbums[0].eventDate, '2026-12-16');
+  assert.equal(shiftedAlbums[0].place, 'Siem Reap');
+  assert.equal(shiftedAlbums[0].program, 'Community Health');
+  assert.equal(shiftedAlbums[0].beneficiariesCount, 280);
+  assert.equal(shiftedAlbums[0].description, 'Mobile checkup');
+
+  const gvizPayload = `/*O_o*/\ngoogle.visualization.Query.setResponse({"status":"ok","table":{"cols":[{"label":"id"},{"label":"title"},{"label":"eventDate"},{"label":"place"}],"rows":[{"c":[{"v":"alb_gz_1"},{"v":"Kandal Literacy Fair"},{"v":"Date(2026,11,16)","f":"12/16/2026"},{"v":"Kandal Province"}]}]}});`;
+  const gvizRows = parseGvizTableToRows(gvizPayload);
+  const gvizAlbums = rowsToAlbums(gvizRows, 'u1');
+  assert.equal(gvizAlbums.length, 1);
+  assert.equal(gvizAlbums[0].id, 'alb_gz_1');
+  assert.equal(gvizAlbums[0].title, 'Kandal Literacy Fair');
+  assert.equal(gvizAlbums[0].eventDate, '2026-12-16');
+  assert.equal(gvizAlbums[0].place, 'Kandal Province');
+});
+
+test('AppSheet ID sanitization and date fallback enforce Firestore constraints deterministically', async () => {
+  const { normalizeFirestoreId, normalizeSheetDate } = await import('./reportLogic');
+  assert.equal(normalizeFirestoreId('bad id.with spaces!', 'alb', 'seed'), 'bad_id_with_spaces');
+  const d1 = normalizeFirestoreId('', 'alb', 'Water Day_2026-06-15_1');
+  const d2 = normalizeFirestoreId('', 'alb', 'Water Day_2026-06-15_1');
+  assert.equal(d1, d2);
+  assert.match(d1, /^[a-zA-Z0-9_-]{1,128}$/);
+  assert.equal(normalizeSheetDate('25/12/2026'), '2026-12-25');
+  assert.equal(normalizeSheetDate('June 15, 2026'), '2026-06-15');
+});
+
+test('computeAnnualNarrativeSummary synthesizes narrative, program shares, and monthly cadence', async () => {
+  const { computeAnnualNarrativeSummary } = await import('./reportLogic');
+  const filtered2026 = filterAndSortAlbums(sampleAlbums, { year: '2026', program: 'all', query: '' });
+  const stats2026 = computeAnnualSummaryStats(sampleAlbums, samplePhotos, '2026');
+  const narrative = computeAnnualNarrativeSummary(filtered2026, stats2026, '2026');
+
+  assert.match(narrative.narrativeParagraph, /During 2026, field teams delivered 2 field events/);
+  assert.match(narrative.narrativeParagraph, /730 people/);
+  assert.equal(narrative.topProgram?.program, 'Clean Water');
+  assert.equal(narrative.topProgram?.sharePct, 58);
+  assert.equal(narrative.featuredAlbum?.id, 'alb_1');
+  assert.equal(narrative.monthlyActivity[3].events, 1); // April (alb_1)
+  assert.equal(narrative.monthlyActivity[7].events, 1); // August (alb_3)
+  assert.equal(narrative.topPlaces[0].place, 'Kumi District, Eastern Region');
+});
+
+

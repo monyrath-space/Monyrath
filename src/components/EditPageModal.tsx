@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { RotateCcw, Upload, X } from 'lucide-react';
 import type { NgoPage } from '../types';
+import { ResilientPhoto } from './ResilientPhoto';
 
 interface EditPageModalProps {
   isOpen: boolean;
   page: NgoPage;
   isSaving: boolean;
   hasDriveToken: boolean;
+  accessToken?: string | null;
   onClose: () => void;
   onSave: (updates: {
     name: string;
@@ -17,7 +19,7 @@ interface EditPageModalProps {
     coverFile?: File;
     logoUrl: string;
     logoFile?: File;
-  }) => Promise<void>;
+  }) => Promise<boolean | void>;
 }
 
 export function EditPageModal({
@@ -25,6 +27,7 @@ export function EditPageModal({
   page,
   isSaving,
   hasDriveToken,
+  accessToken = null,
   onClose,
   onSave,
 }: EditPageModalProps) {
@@ -97,17 +100,25 @@ export function EditPageModal({
       return;
     }
     setError(null);
-    await onSave({
-      name: name.trim(),
-      tagline: tagline.trim(),
-      mission: mission.trim(),
-      headquarters: headquarters.trim(),
-      coverImageUrl: coverImageUrl.trim() || page.coverImageUrl,
-      coverFile,
-      logoUrl: logoUrl.trim(),
-      logoFile,
-    });
-    onClose();
+    try {
+      const saved = await onSave({
+        name: name.trim(),
+        tagline: tagline.trim(),
+        mission: mission.trim(),
+        headquarters: headquarters.trim(),
+        coverImageUrl: coverImageUrl.trim() || page.coverImageUrl,
+        coverFile,
+        logoUrl: logoUrl.trim(),
+        logoFile,
+      });
+      if (saved === false) {
+        setError('Connect Google Drive & Sheets first to upload cover/logo files, or paste an image URL.');
+        return;
+      }
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save page settings.');
+    }
   };
 
   const displayedLogo = logoPreviewUrl || logoUrl;
@@ -147,9 +158,10 @@ export function EditPageModal({
               Cover Banner Image
             </span>
             <div className="relative h-28 w-full rounded-lg overflow-hidden bg-slate-100 border border-slate-200 mb-2">
-              <img
+              <ResilientPhoto
                 src={coverPreviewUrl || coverImageUrl}
                 alt="Cover preview"
+                accessToken={coverPreviewUrl ? null : accessToken}
                 className="w-full h-full object-cover"
               />
               <label className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-white/95 hover:bg-white rounded-lg shadow-sm cursor-pointer">
@@ -183,7 +195,12 @@ export function EditPageModal({
             <div className="flex items-center gap-3">
               <div className="w-16 h-16 rounded-xl border border-[#C9D8E6] bg-[#163A59] overflow-hidden flex items-center justify-center shrink-0">
                 {displayedLogo ? (
-                  <img src={displayedLogo} alt="Organization logo preview" className="w-full h-full object-cover" />
+                  <ResilientPhoto
+                    src={displayedLogo}
+                    alt="Organization logo preview"
+                    accessToken={logoPreviewUrl ? null : accessToken}
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <span className="text-xs font-semibold text-white">Default</span>
                 )}
@@ -228,9 +245,11 @@ export function EditPageModal({
                 />
               </div>
             </div>
-            {(coverFile || logoFile) && hasDriveToken && (
-              <p className="mt-1.5 text-[11px] font-medium text-[#163A59]">
-                Selected image file(s) will upload to your Google Drive folder when saved.
+            {(coverFile || logoFile) && (
+              <p className={`mt-1.5 text-[11px] font-medium ${hasDriveToken ? 'text-[#163A59]' : 'text-[#8E3D05]'}`}>
+                {hasDriveToken
+                  ? 'Selected image file(s) will upload to your Google Drive folder when saved.'
+                  : 'Connect Google Drive & Sheets first so uploaded files save permanently, or paste an image URL above.'}
               </p>
             )}
           </div>
