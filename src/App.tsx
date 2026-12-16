@@ -143,6 +143,17 @@ export default function App() {
   const [albums, setAlbums] = useState<EventAlbum[]>(SEED_ALBUMS);
   const [photos, setPhotos] = useState<AlbumPhoto[]>(SEED_PHOTOS);
 
+  // Sheet polling intentionally works from the owner's signed-in browser. Keep
+  // the latest workspace values in refs so a scheduled pull never overwrites a
+  // newer page state captured by an older render.
+  const pageRef = useRef(page);
+  const userRef = useRef<User | null>(user);
+  const cloudSyncedRef = useRef(isCloudSynced);
+  const sheetPullInProgressRef = useRef(false);
+  pageRef.current = page;
+  userRef.current = user;
+  cloudSyncedRef.current = isCloudSynced;
+
   // Google Sheets & Drive Sync State
   const [autoSyncSheet, setAutoSyncSheet] = useState(true);
   const [isSyncingSheet, setIsSyncingSheet] = useState(false);
@@ -315,6 +326,39 @@ export default function App() {
       cancelled = true;
     };
   }, [authReady, shareSlugFromUrl, user]);
+
+  // A visitor with access to the protected link receives the latest archive
+  // without needing a new link. The owner-side Sheet pull below writes these
+  // changes to Firestore; this short refresh makes an already-open shared page
+  // follow those updates too.
+  useEffect(() => {
+    if (!shareSlugFromUrl || !authReady || !user || !hasShareAccess || !sharePageId) return;
+    let cancelled = false;
+
+    const refreshSharedArchive = async () => {
+      try {
+        const bundle = await loadPageBundle(sharePageId);
+        if (!bundle || cancelled) return;
+        setPage(bundle.page);
+        setProjects(bundle.projects);
+        setAlbums(bundle.albums);
+        setPhotos(bundle.photos);
+      } catch {
+        // The access gate already communicates an access problem. Do not
+        // replace an open archive with partial data if a background refresh
+        // briefly fails.
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void refreshSharedArchive();
+    }, 30_000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [authReady, hasShareAccess, sharePageId, shareSlugFromUrl, user]);
 
   const loadOrCreateUserWorkspace = useCallback(
     async (signedInUser: User, oauthToken?: string | null) => {
@@ -1326,70 +1370,122 @@ export default function App() {
     }
   };
 
-  const pullFromSheetById = async (targetSpreadsheetId: string) => {
+  const pullFromSheetById = useCallback(async (
+    targetSpreadsheetId: string,
+    options: { silent?: boolean } = {}
+  ) => {
     const token = getAccessToken();
     if (!token) {
-      setStatusBanner({
-        type: 'error',
-        text: 'Connect / reconnect Google Drive first. Your protected share link is unchanged.',
-      });
+      if (!options.silent) {
+        setStatusBanner({
+          type: 'error',
+          text: 'Connect / reconnect Google Drive first. Your protected share link is unchanged.',
+        });
+      }
       return;
     }
+
+    if (sheetPullInProgressRef.current) return;
+    sheetPullInProgressRef.current = true;
+
+    const currentPage = pageRef.current;
+    const currentUser = userRef.current;
+    const isCurrentWorkspaceCloudSynced = cloudSyncedRef.current;
     setIsSyncingSheet(true);
     try {
       const result = await pullAllFromSpreadsheet({
         accessToken: token,
         spreadsheetId: targetSpreadsheetId,
-        currentPage: page,
-        ownerId: user?.uid ?? page.ownerId,
+        currentPage,
+        ownerId: currentUser?.uid ?? currentPage.ownerId,
       });
 
       const nextPage: NgoPage = {
-        ...page,
+        ...currentPage,
         ...result.pagePatch,
         spreadsheetId: targetSpreadsheetId,
       };
 
-      if (user && isCloudSynced) {
+      if (currentUser && isCurrentWorkspaceCloudSynced) {
         await saveNgoPageDoc(nextPage, false);
       }
       setPage(nextPage);
 
       if (result.hasData) {
-        if (user && isCloudSynced) {
+        if (currentUser && isCurrentWorkspaceCloudSynced) {
           for (const prj of result.projects) {
-            await upsertProjectDoc(user.uid, prj);
+            await upsertProjectDoc(currentUser.uid, prj);
           }
           for (const alb of result.albums) {
-            await upsertAlbumDoc(user.uid, alb);
+            await upsertAlbumDoc(currentUser.uid, alb);
           }
           for (const ph of result.photos) {
-            await upsertPhotoDoc(user.uid, ph);
+            await upsertPhotoDoc(currentUser.uid, ph);
           }
         }
         if (result.projects.length > 0) setProjects(result.projects);
         if (result.albums.length > 0) setAlbums(result.albums);
         if (result.photos.length > 0) setPhotos(result.photos);
-        setStatusBanner({
-          type: 'success',
-          text: `Linked & loaded ${result.projects.length} project(s), ${result.albums.length} event(s), and ${result.photos.length} photo(s) from Google Sheets.`,
-        });
+        if (!options.silent) {
+          setStatusBanner({
+            type: 'success',
+            text: `Linked & loaded ${result.projects.length} project(s), ${result.albums.length} event(s), and ${result.photos.length} photo(s) from Google Sheets.`,
+          });
+        }
       } else {
-        setStatusBanner({
-          type: 'info',
-          text: `Linked empty Google Sheet "${nextPage.spreadsheetTitle}". Click "Push to Sheet" to write your archive tables.`,
-        });
+        if (!options.silent) {
+          setStatusBanner({
+            type: 'info',
+            text: `Linked empty Google Sheet "${nextPage.spreadsheetTitle}". Click "Push to Sheet" to write your archive tables.`,
+          });
+        }
       }
     } catch (err) {
       if (handleGoogleApiAuthFailure(err)) return;
-      setStatusBanner({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Unable to read Google Sheet.',
-      });
+      if (!options.silent) {
+        setStatusBanner({
+          type: 'error',
+          text: err instanceof Error ? err.message : 'Unable to read Google Sheet.',
+        });
+      }
     } finally {
+      sheetPullInProgressRef.current = false;
       setIsSyncingSheet(false);
     }
-  };
+  }, [handleGoogleApiAuthFailure]);
+
+  // AppSheet writes to the linked Google Sheet. While the archive owner keeps
+  // this website open and connected to Google Drive, pull those edits every 30
+  // seconds and publish them to the protected share link via Firestore.
+  useEffect(() => {
+    if (
+      isViewOnly ||
+      !autoSyncSheet ||
+      !isCloudSynced ||
+      !user ||
+      !accessToken ||
+      !page.spreadsheetId
+    ) {
+      return;
+    }
+    const linkedSpreadsheetId = page.spreadsheetId;
+
+    const intervalId = window.setInterval(() => {
+      if (isSyncingSheet) return;
+      void pullFromSheetById(linkedSpreadsheetId, { silent: true });
+    }, 30_000);
+
+    return () => window.clearInterval(intervalId);
+  }, [
+    accessToken,
+    autoSyncSheet,
+    isCloudSynced,
+    isSyncingSheet,
+    isViewOnly,
+    page.spreadsheetId,
+    pullFromSheetById,
+    user,
+  ]);
 
   const executePushToSpreadsheet = async (targetSpreadsheetId: string) => {
     const token = getAccessToken();

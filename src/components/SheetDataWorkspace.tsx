@@ -484,15 +484,22 @@ export function SheetDataWorkspace({
             {sheetError && <p className="mt-1.5 text-xs text-red-700">{sheetError}</p>}
           </div>
 
-          <label className="inline-flex items-center gap-2.5 text-xs font-semibold text-[#163A59] cursor-pointer select-none pb-1">
-            <input
-              type="checkbox"
-              checked={autoSyncSheet}
-              onChange={(e) => onToggleAutoSyncSheet(e.target.checked)}
-              className="w-4 h-4 accent-[#B45309] rounded"
-            />
-            <span>Auto-sync edits to linked Google Sheet</span>
-          </label>
+          <div className="max-w-xs pb-1">
+            <label className="inline-flex items-center gap-2.5 text-xs font-semibold text-[#163A59] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={autoSyncSheet}
+                onChange={(e) => onToggleAutoSyncSheet(e.target.checked)}
+                className="w-4 h-4 accent-[#B45309] rounded"
+              />
+              <span>Keep website and linked Sheet in sync</span>
+            </label>
+            {page.spreadsheetId && autoSyncSheet && (
+              <p className="mt-1.5 pl-6 text-[11px] font-normal leading-relaxed text-[#4B5E71]">
+                AppSheet and Sheet edits are checked every 30 seconds while this owner session stays connected to Google Drive. Approved visitors receive the update automatically.
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
