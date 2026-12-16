@@ -26,6 +26,7 @@ import {
   grantDriveFileReader,
   removeDriveFilePublicAccess,
   removeDriveFileReader,
+  resolveAppSheetImageFile,
   uploadPhotoToDrive,
 } from './services/drive';
 import {
@@ -1400,6 +1401,40 @@ export default function App() {
         ownerId: currentUser?.uid ?? currentPage.ownerId,
       });
 
+      // An AppSheet Image field writes a relative filename (rather than a web
+      // URL) to the sheet. Look it up in Drive, then retain the Drive metadata
+      // required by the protected website photo gallery.
+      const resolvedPhotos = await Promise.all(
+        result.photos.map(async (photo) => {
+          if (photo.driveFileId || /^(https?:|data:|blob:)/i.test(photo.imageUrl)) {
+            return photo;
+          }
+          try {
+            const driveImage = await resolveAppSheetImageFile(token, photo.imageUrl);
+            if (!driveImage) return photo;
+            await grantNewDriveFileToApprovedViewers(
+              token,
+              driveImage.driveFileId,
+              currentPage.isPublicShared
+            );
+            return {
+              ...photo,
+              imageUrl: driveImage.imageUrl,
+              driveFileId: driveImage.driveFileId,
+              driveWebViewLink: driveImage.driveWebViewLink,
+              fileName: driveImage.fileName,
+              mimeType: driveImage.mimeType,
+            };
+          } catch (err) {
+            // Drive can take a moment to expose a newly-uploaded AppSheet
+            // image. Keep the row for the next automatic sync instead of
+            // failing the contributor's whole sheet submission.
+            console.warn('Could not resolve AppSheet image yet.', err);
+            return photo;
+          }
+        })
+      );
+
       const nextPage: NgoPage = {
         ...currentPage,
         ...result.pagePatch,
@@ -1419,17 +1454,17 @@ export default function App() {
           for (const alb of result.albums) {
             await upsertAlbumDoc(currentUser.uid, alb);
           }
-          for (const ph of result.photos) {
+          for (const ph of resolvedPhotos) {
             await upsertPhotoDoc(currentUser.uid, ph);
           }
         }
         if (result.projects.length > 0) setProjects(result.projects);
         if (result.albums.length > 0) setAlbums(result.albums);
-        if (result.photos.length > 0) setPhotos(result.photos);
+        if (resolvedPhotos.length > 0) setPhotos(resolvedPhotos);
         if (!options.silent) {
           setStatusBanner({
             type: 'success',
-            text: `Linked & loaded ${result.projects.length} project(s), ${result.albums.length} event(s), and ${result.photos.length} photo(s) from Google Sheets.`,
+            text: `Linked & loaded ${result.projects.length} project(s), ${result.albums.length} event(s), and ${resolvedPhotos.length} photo(s) from Google Sheets.`,
           });
         }
       } else {
@@ -1452,7 +1487,7 @@ export default function App() {
       sheetPullInProgressRef.current = false;
       setIsSyncingSheet(false);
     }
-  }, [handleGoogleApiAuthFailure]);
+  }, [grantNewDriveFileToApprovedViewers, handleGoogleApiAuthFailure]);
 
   // AppSheet writes to the linked Google Sheet. While the archive owner keeps
   // this website open and connected to Google Drive, pull those edits every 30

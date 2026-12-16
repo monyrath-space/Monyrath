@@ -152,6 +152,50 @@ export function extractDriveFileIdFromUrl(value: string | undefined): string {
   return queryMatch?.[1] ? decodeURIComponent(queryMatch[1]) : '';
 }
 
+/**
+ * AppSheet Image columns store the file's relative path in the linked Sheet,
+ * such as "Photos_Images/abc-photo.jpg". Resolve that path to the Drive file
+ * so the website can use the same protected-image flow as its own uploads.
+ */
+export async function resolveAppSheetImageFile(
+  accessToken: string,
+  imageReference: string
+): Promise<DriveUploadResult | null> {
+  const normalizedReference = imageReference.trim();
+  if (!normalizedReference || /^(https?:|data:|blob:)/i.test(normalizedReference)) {
+    return null;
+  }
+
+  const finalPathPart = normalizedReference.replace(/\\/g, '/').split('/').pop() ?? '';
+  const fileName = decodeURIComponent(finalPathPart.split('?')[0]).trim();
+  if (!fileName) return null;
+
+  const q = `name = '${escapeDriveQuery(fileName)}' and trashed = false`;
+  const res = await fetch(
+    `${DRIVE_FILES_API}?q=${encodeURIComponent(q)}&fields=files(id,name,mimeType,webViewLink,createdTime)&orderBy=createdTime desc&pageSize=10`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Google Drive image lookup failed (${res.status}): ${errText}`);
+  }
+
+  const data = (await res.json()) as {
+    files?: Array<{ id: string; name: string; mimeType?: string; webViewLink?: string }>;
+  };
+  const imageFile = data.files?.find((file) => file.mimeType?.startsWith('image/'));
+  if (!imageFile) return null;
+
+  return {
+    driveFileId: imageFile.id,
+    driveWebViewLink:
+      imageFile.webViewLink || `https://drive.google.com/file/d/${imageFile.id}/view`,
+    imageUrl: `https://lh3.googleusercontent.com/d/${imageFile.id}=w1600`,
+    fileName: imageFile.name || fileName,
+    mimeType: imageFile.mimeType || 'image/jpeg',
+  };
+}
+
 async function listDrivePermissions(
   accessToken: string,
   driveFileId: string
