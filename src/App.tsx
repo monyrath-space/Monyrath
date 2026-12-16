@@ -421,8 +421,8 @@ export default function App() {
         }
 
         const displayOrg = signedInUser.displayName
-          ? `${signedInUser.displayName}'s NGO Field Archive`
-          : 'My NGO Field Archive';
+          ? `${signedInUser.displayName}'s NGO Field Work Update`
+          : 'NGO Field Work Update';
         const freshPage: NgoPage = {
           id: signedInUser.uid,
           ownerId: signedInUser.uid,

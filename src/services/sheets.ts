@@ -127,7 +127,7 @@ export async function createLinkedSpreadsheet(
   accessToken: string,
   orgName: string
 ): Promise<SpreadsheetMetadata> {
-  const title = `${orgName.trim() || 'NGO Field Archive'} — AppSheet Database`;
+  const title = `${orgName.trim() || 'NGO Field Work Update'} — AppSheet Database`;
   const res = await fetch(SHEETS_API, {
     method: 'POST',
     headers: {

@@ -27,7 +27,7 @@ const samplePage: NgoPage = {
   id: 'page_1',
   ownerId: 'u1',
   name: 'Horizon NGO',
-  tagline: 'Field Archive',
+  tagline: 'Field Work Update',
   mission: 'Clean water and literacy',
   headquarters: 'Phnom Penh',
   coverImageUrl: 'https://example.org/cover.jpg',
@@ -279,7 +279,7 @@ test('sanitizeDriveFolderName, buildCsvReport, share URLs, and dates work', () =
     sanitizeDriveFolderName('2026-04-18', 'Clean Water: Phase 1 / Sector 4?'),
     '2026-04-18 - Clean Water Phase 1 Sector 4'
   );
-  const csv = buildCsvReport(sampleAlbums.slice(0, 1), samplePhotos, 'Horizon Field Archive', '2026');
+  const csv = buildCsvReport(sampleAlbums.slice(0, 1), samplePhotos, 'NGO Field Work Update', '2026');
   assert.match(csv, /"Kumi District, Eastern Region"/);
   const url = buildShareUrl('https://example.org/', '/', 'shr_abc12345');
   assert.equal(url, 'https://example.org/?share=shr_abc12345');
