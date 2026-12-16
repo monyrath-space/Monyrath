@@ -34,6 +34,10 @@ export interface NgoProject {
 export interface EventAlbum {
   id: string;
   ownerId: string;
+  // The Gmail account that submitted this record through AppSheet. It is used
+  // by AppSheet security filters; the archive owner remains able to see all
+  // records.
+  submittedBy?: string;
   title: string;
   description: string;
   eventDate: string; // YYYY-MM-DD
@@ -49,6 +53,8 @@ export interface EventAlbum {
 export interface AlbumPhoto {
   id: string;
   ownerId: string;
+  // The Gmail account that submitted this record through AppSheet.
+  submittedBy?: string;
   albumId: string;
   caption: string;
   takenDate: string; // YYYY-MM-DD

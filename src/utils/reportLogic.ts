@@ -381,6 +381,7 @@ export const SHEET_HEADERS = {
     'driveFolderId',
     'photoCount',
     'coverPhotoUrl',
+    'submittedBy',
   ],
   Photos: [
     'id',
@@ -394,6 +395,7 @@ export const SHEET_HEADERS = {
     'driveWebViewLink',
     'mimeType',
     'isSharedPublic',
+    'submittedBy',
   ],
 } as const;
 
@@ -445,6 +447,7 @@ export function albumsToRows(albums: EventAlbum[]): string[][] {
       a.driveFolderId,
       String(a.photoCount ?? 0),
       a.coverPhotoUrl,
+      a.submittedBy ?? '',
     ]),
   ];
 }
@@ -464,6 +467,7 @@ export function photosToRows(photos: AlbumPhoto[]): string[][] {
       p.driveWebViewLink,
       p.mimeType,
       String(p.isSharedPublic),
+      p.submittedBy ?? '',
     ]),
   ];
 }
@@ -520,6 +524,7 @@ export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
       driveFolderId: String(r[7] ?? '').trim().slice(0, 200),
       photoCount: Math.max(0, Number(r[8] ?? 0) || 0),
       coverPhotoUrl: String(r[9] ?? '').trim().slice(0, 1000),
+      submittedBy: String(r[10] ?? '').trim().toLowerCase().slice(0, 320),
     });
   }
   return out;
@@ -552,6 +557,7 @@ export function rowsToPhotos(rows: string[][], ownerId: string): AlbumPhoto[] {
       driveWebViewLink: String(r[8] ?? '').trim().slice(0, 1000),
       mimeType: String(r[9] ?? 'image/jpeg').trim().slice(0, 100),
       isSharedPublic: String(r[10] ?? 'false').toLowerCase() === 'true',
+      submittedBy: String(r[11] ?? '').trim().toLowerCase().slice(0, 320),
     });
   }
   return out;

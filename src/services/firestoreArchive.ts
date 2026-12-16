@@ -249,6 +249,7 @@ export async function loadPageBundle(pageId: string): Promise<{
         driveFolderId: String(a.driveFolderId ?? ''),
         photoCount: Number(a.photoCount ?? 0),
         coverPhotoUrl: String(a.coverPhotoUrl ?? ''),
+        submittedBy: String(a.submittedBy ?? ''),
       };
     });
 
@@ -267,6 +268,7 @@ export async function loadPageBundle(pageId: string): Promise<{
         fileName: String(p.fileName),
         mimeType: String(p.mimeType ?? 'image/jpeg'),
         isSharedPublic: Boolean(p.isSharedPublic),
+        submittedBy: String(p.submittedBy ?? ''),
       };
     });
 
@@ -396,6 +398,7 @@ export async function saveAlbumDoc(
     if (isNew) {
       await setDoc(doc(db, 'pages', pageId, 'albums', album.id), {
         ownerId: album.ownerId,
+        submittedBy: (album.submittedBy ?? '').slice(0, 320).toLowerCase(),
         title: album.title.slice(0, 160),
         description: album.description.slice(0, 2500),
         eventDate: album.eventDate,
@@ -410,6 +413,7 @@ export async function saveAlbumDoc(
       });
     } else {
       await updateDoc(doc(db, 'pages', pageId, 'albums', album.id), {
+        submittedBy: (album.submittedBy ?? '').slice(0, 320).toLowerCase(),
         title: album.title.slice(0, 160),
         description: album.description.slice(0, 2500),
         eventDate: album.eventDate,
@@ -465,6 +469,7 @@ export async function savePhotoDoc(
     if (isNew) {
       await setDoc(doc(db, 'pages', pageId, 'photos', photo.id), {
         ownerId: photo.ownerId,
+        submittedBy: (photo.submittedBy ?? '').slice(0, 320).toLowerCase(),
         albumId: photo.albumId,
         caption: photo.caption.slice(0, 500),
         takenDate: photo.takenDate,
@@ -480,6 +485,7 @@ export async function savePhotoDoc(
       });
     } else {
       await updateDoc(doc(db, 'pages', pageId, 'photos', photo.id), {
+        submittedBy: (photo.submittedBy ?? '').slice(0, 320).toLowerCase(),
         albumId: photo.albumId,
         caption: photo.caption.slice(0, 500),
         takenDate: photo.takenDate,
