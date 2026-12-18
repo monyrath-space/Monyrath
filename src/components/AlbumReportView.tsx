@@ -14,7 +14,11 @@ import {
   Users,
 } from 'lucide-react';
 import type { AlbumPhoto, EventAlbum, NgoPage } from '../types';
-import { computeSingleAlbumReportSummary, formatReadableDate } from '../utils/reportLogic';
+import {
+  computeSingleAlbumReportSummary,
+  formatEventReachLabel,
+  formatReadableDate,
+} from '../utils/reportLogic';
 import { exportSingleAlbumPdf } from '../utils/pdfExport';
 import { ResilientPhoto } from './ResilientPhoto';
 
@@ -218,12 +222,12 @@ export function AlbumReportView({
               <MapPin className="w-3.5 h-3.5 text-[#163A59] shrink-0" aria-hidden="true" />
               {album.place}
             </span>
-            {album.beneficiariesCount > 0 && (
+            {(album.beneficiariesCount > 0 || (album.returningParticipants ?? 0) > 0) && (
               <>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1.5 tabular-nums font-medium text-[#163A59]">
                   <Users className="w-3.5 h-3.5 text-[#B45309] shrink-0" aria-hidden="true" />
-                  {album.beneficiariesCount.toLocaleString()} people reached
+                  {formatEventReachLabel(album)}
                 </span>
               </>
             )}
@@ -259,10 +263,16 @@ export function AlbumReportView({
             </p>
           </div>
           <div className="p-4 bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg">
-            <p className="text-xs font-semibold text-[#8E3D05]">People Reached</p>
+            <p className="text-xs font-semibold text-[#8E3D05]">New / Unique Reached</p>
             <p className="mt-1 font-serif text-lg sm:text-xl font-semibold text-[#122334] tabular-nums">
               {album.beneficiariesCount.toLocaleString()}
             </p>
+            {(album.returningParticipants ?? 0) > 0 && (
+              <p className="mt-0.5 text-[11px] text-[#8E3D05] tabular-nums">
+                +{album.returningParticipants!.toLocaleString()} returning (
+                {(album.beneficiariesCount + album.returningParticipants!).toLocaleString()} total)
+              </p>
+            )}
           </div>
           <div className="p-4 bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg">
             <p className="text-xs font-semibold text-[#163A59]">Field Photographs</p>

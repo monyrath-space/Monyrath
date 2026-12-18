@@ -29,6 +29,7 @@ interface UploadPhotosModalProps {
       place: string;
       program: string;
       beneficiariesCount: number;
+      returningParticipants?: number;
     };
     stagedPhotos: StagedPhotoFile[];
   }) => Promise<void>;
@@ -56,6 +57,7 @@ export function UploadPhotosModal({
   const [customProjectName, setCustomProjectName] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [newBeneficiaries, setNewBeneficiaries] = useState('0');
+  const [newReturning, setNewReturning] = useState('0');
   const [staged, setStaged] = useState<StagedPhotoFile[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -82,6 +84,7 @@ export function UploadPhotosModal({
     setCustomProjectName('');
     setNewDescription('');
     setNewBeneficiaries('0');
+    setNewReturning('0');
   }, [isOpen, albums, initialAlbumId, projectNames]);
 
   if (!isOpen) return null;
@@ -175,6 +178,7 @@ export function UploadPhotosModal({
                 place: newPlace.trim(),
                 program: chosenProject,
                 beneficiariesCount: Math.max(0, Number(newBeneficiaries || 0)),
+                returningParticipants: Math.max(0, Number(newReturning || 0)),
               }
             : undefined,
         stagedPhotos: staged,
@@ -317,7 +321,7 @@ export function UploadPhotosModal({
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label
                       htmlFor="quick-event-place"
@@ -379,7 +383,7 @@ export function UploadPhotosModal({
                       htmlFor="quick-event-ben"
                       className="block text-xs font-semibold text-slate-700 mb-1"
                     >
-                      People Reached
+                      New / Unique Reached
                     </label>
                     <input
                       id="quick-event-ben"
@@ -387,7 +391,23 @@ export function UploadPhotosModal({
                       min={0}
                       value={newBeneficiaries}
                       onChange={(e) => setNewBeneficiaries(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="quick-event-ret"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      Returning
+                    </label>
+                    <input
+                      id="quick-event-ret"
+                      type="number"
+                      min={0}
+                      value={newReturning}
+                      onChange={(e) => setNewReturning(e.target.value)}
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
                     />
                   </div>
                 </div>

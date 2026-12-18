@@ -15,6 +15,7 @@ import {
   computeOverallTargetSummary,
   computeProjectImpactProgress,
   filterAndSortAlbums,
+  formatEventReachLabel,
   formatReadableDate,
   getAvailableYears,
   PROGRAM_OPTIONS,
@@ -154,17 +155,18 @@ export function AnnualSummaryView({
 </head>
 <body>
 <h1>${page.name} — ${periodTitle} Annual Field Narrative</h1>
-<p class="meta">${page.headquarters} · ${stats.totalEvents} Events · ${stats.totalPhotos} Photos · ${stats.totalBeneficiaries.toLocaleString()} People Reached</p>
+<p class="meta">${page.headquarters} · ${stats.totalEvents} Events · ${stats.totalPhotos} Photos · ${stats.totalBeneficiaries.toLocaleString()} Unique Reached${stats.totalReturningParticipants > 0 ? ` · ${stats.totalReturningParticipants.toLocaleString()} Returning` : ''}</p>
 <p class="lead">${narrative.narrativeParagraph}</p>
 <p>${page.mission}</p>
 ${reportAlbums
-  .map(
-    (alb, idx) => `<div class="chapter">
-  <p class="meta">EVENT ${String(idx + 1).padStart(2, '0')} · ${alb.program} · ${formatReadableDate(alb.eventDate)} · ${alb.place} · ${alb.beneficiariesCount.toLocaleString()} reached</p>
+  .map((alb, idx) => {
+    const reach = formatEventReachLabel(alb);
+    return `<div class="chapter">
+  <p class="meta">EVENT ${String(idx + 1).padStart(2, '0')} · ${alb.program} · ${formatReadableDate(alb.eventDate)} · ${alb.place}${reach ? ` · ${reach}` : ''}</p>
   <h2>${alb.title}</h2>
   <p>${alb.description}</p>
-</div>`
-  )
+</div>`;
+  })
   .join('\n')}
 </body>
 </html>`;
@@ -373,7 +375,7 @@ ${reportAlbums
                     )}
                     <p className="text-[11px] text-[#4B5E71] mt-0.5 tabular-nums">
                       {narrative.featuredAlbum.place} ·{' '}
-                      {narrative.featuredAlbum.beneficiariesCount.toLocaleString()} reached
+                      {formatEventReachLabel(narrative.featuredAlbum) || '0 reached'}
                     </p>
                   </dd>
                 </div>
@@ -395,12 +397,14 @@ ${reportAlbums
           </div>
 
           <div className="px-4 py-3.5 bg-[#FEF7EE] rounded-xl">
-            <p className="text-xs font-medium text-[#8E3D05]">People Reached</p>
+            <p className="text-xs font-medium text-[#8E3D05]">New / Unique Reached</p>
             <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#122334] tabular-nums">
               {stats.totalBeneficiaries.toLocaleString()}
             </p>
             <p className="mt-0.5 text-[11px] text-[#8E3D05] tabular-nums">
-              ~{narrative.avgBeneficiariesPerEvent.toLocaleString()} per event
+              {stats.totalReturningParticipants > 0
+                ? `+${stats.totalReturningParticipants.toLocaleString()} returning · ${stats.totalAttendance.toLocaleString()} total`
+                : `~${narrative.avgBeneficiariesPerEvent.toLocaleString()} per event`}
             </p>
           </div>
 
@@ -511,7 +515,13 @@ ${reportAlbums
                     <div className="mt-3 space-y-1.5">
                       <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
                         <span className="font-semibold text-[#122334]">
-                          {row.actualBeneficiaries.toLocaleString()} reached
+                          {row.actualBeneficiaries.toLocaleString()} unique reached
+                          {row.returningParticipants > 0 && (
+                            <span className="font-normal text-[#4B5E71]">
+                              {' '}
+                              · +{row.returningParticipants.toLocaleString()} returning
+                            </span>
+                          )}
                         </span>
                         <span className="text-[#4B5E71]">
                           {row.targetBeneficiaries > 0
@@ -727,11 +737,11 @@ ${reportAlbums
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{album.place}</span>
-                              {album.beneficiariesCount > 0 && (
+                              {(album.beneficiariesCount > 0 || (album.returningParticipants ?? 0) > 0) && (
                                 <>
                                   <span aria-hidden="true">·</span>
                                   <span className="font-medium text-[#122334] tabular-nums">
-                                    {album.beneficiariesCount.toLocaleString()} reached
+                                    {formatEventReachLabel(album)}
                                   </span>
                                 </>
                               )}

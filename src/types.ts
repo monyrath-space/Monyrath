@@ -44,6 +44,7 @@ export interface EventAlbum {
   place: string;
   program: string;
   beneficiariesCount: number;
+  returningParticipants?: number;
   driveFolderId: string;
   photoCount: number;
   coverPhotoUrl: string;
@@ -79,12 +80,15 @@ export interface AnnualSummaryStats {
   totalPhotos: number;
   uniquePlacesCount: number;
   totalBeneficiaries: number;
+  totalReturningParticipants: number;
+  totalAttendance: number;
   places: string[];
   programBreakdown: Array<{
     program: string;
     events: number;
     photos: number;
     beneficiaries: number;
+    returningParticipants: number;
   }>;
 }
 
@@ -95,6 +99,7 @@ export interface AlbumFormInput {
   place: string;
   program: string;
   beneficiariesCount: number;
+  returningParticipants?: number;
 }
 
 export interface ProjectFormInput {

@@ -85,10 +85,17 @@ export function computeAnnualSummaryStats(
   const placeSet = new Set<string>();
   const programMap = new Map<
     string,
-    { program: string; events: number; photos: number; beneficiaries: number }
+    {
+      program: string;
+      events: number;
+      photos: number;
+      beneficiaries: number;
+      returningParticipants: number;
+    }
   >();
 
   let totalBeneficiaries = 0;
+  let totalReturningParticipants = 0;
 
   for (const album of filteredAlbums) {
     const cleanPlace = album.place.trim();
@@ -98,16 +105,22 @@ export function computeAnnualSummaryStats(
     const ben = Number.isFinite(album.beneficiariesCount)
       ? Math.max(0, Math.round(album.beneficiariesCount))
       : 0;
+    const ret = Number.isFinite(album.returningParticipants)
+      ? Math.max(0, Math.round(album.returningParticipants!))
+      : 0;
     totalBeneficiaries += ben;
+    totalReturningParticipants += ret;
 
     const existing = programMap.get(album.program) ?? {
       program: album.program,
       events: 0,
       photos: 0,
       beneficiaries: 0,
+      returningParticipants: 0,
     };
     existing.events += 1;
     existing.beneficiaries += ben;
+    existing.returningParticipants += ret;
     programMap.set(album.program, existing);
   }
 
@@ -135,6 +148,8 @@ export function computeAnnualSummaryStats(
     totalPhotos: filteredPhotos.length,
     uniquePlacesCount: placeSet.size,
     totalBeneficiaries,
+    totalReturningParticipants,
+    totalAttendance: totalBeneficiaries + totalReturningParticipants,
     places: Array.from(placeSet).sort((a, b) => a.localeCompare(b)),
     programBreakdown,
   };
@@ -208,7 +223,13 @@ export function validateAlbumInput(input: AlbumFormInput): string | null {
     return 'Project name is required (max 120 characters).';
   }
   if (!Number.isFinite(input.beneficiariesCount) || input.beneficiariesCount < 0) {
-    return 'People reached must be zero or a positive number.';
+    return 'New / unique people reached must be zero or a positive number.';
+  }
+  if (
+    input.returningParticipants !== undefined &&
+    (!Number.isFinite(input.returningParticipants) || input.returningParticipants < 0)
+  ) {
+    return 'Returning participants must be zero or a positive number.';
   }
   return null;
 }
@@ -271,6 +292,20 @@ export function escapeCsvCell(value: string | number): string {
   return str;
 }
 
+export function formatEventReachLabel(
+  album: Pick<EventAlbum, 'beneficiariesCount' | 'returningParticipants'>
+): string {
+  const unique = Number.isFinite(album.beneficiariesCount)
+    ? Math.max(0, Math.round(album.beneficiariesCount))
+    : 0;
+  const returning = Number.isFinite(album.returningParticipants)
+    ? Math.max(0, Math.round(album.returningParticipants!))
+    : 0;
+  if (unique === 0 && returning === 0) return '';
+  if (returning === 0) return `${unique.toLocaleString()} reached`;
+  return `${unique.toLocaleString()} new · ${returning.toLocaleString()} returning`;
+}
+
 export function buildCsvReport(
   albums: EventAlbum[],
   photos: AlbumPhoto[],
@@ -284,7 +319,9 @@ export function buildCsvReport(
     'Event Title',
     'Project',
     'Place',
-    'People Reached',
+    'New / Unique People Reached',
+    'Returning Participants',
+    'Total Attendance',
     'Photo Count',
     'Description',
     'Google Drive Folder ID',
@@ -294,6 +331,8 @@ export function buildCsvReport(
 
   for (const album of albums) {
     const albumPhotoCount = photos.filter((p) => p.albumId === album.id).length;
+    const uniqueReached = Math.max(0, Math.round(album.beneficiariesCount || 0));
+    const returningCount = Math.max(0, Math.round(album.returningParticipants || 0));
     rows.push(
       [
         orgName,
@@ -302,7 +341,9 @@ export function buildCsvReport(
         album.title,
         album.program,
         album.place,
-        album.beneficiariesCount,
+        uniqueReached,
+        returningCount,
+        uniqueReached + returningCount,
         albumPhotoCount,
         album.description,
         album.driveFolderId || 'Local Archive',
@@ -664,7 +705,11 @@ export function computeAnnualNarrativeSummary(
     const peakDetail = featuredAlbum
       ? ` The largest gathering took place at ${featuredAlbum.place} during "${featuredAlbum.title}" (${featuredAlbum.beneficiariesCount.toLocaleString()} reached).`
       : '';
-    narrativeParagraph = `${periodPhrase}, field teams delivered ${totalEvents} ${eventNoun} across ${stats.uniquePlacesCount} ${siteNoun}, reaching ${totalBeneficiaries.toLocaleString()} people through ${programBars.length} active ${programNoun}.${leadDetail}${peakDetail}`;
+    const returningDetail =
+      stats.totalReturningParticipants > 0
+        ? ` (plus ${stats.totalReturningParticipants.toLocaleString()} returning participant visits)`
+        : '';
+    narrativeParagraph = `${periodPhrase}, field teams delivered ${totalEvents} ${eventNoun} across ${stats.uniquePlacesCount} ${siteNoun}, reaching ${totalBeneficiaries.toLocaleString()} people${returningDetail} through ${programBars.length} active ${programNoun}.${leadDetail}${peakDetail}`;
   }
 
   return {
@@ -715,6 +760,7 @@ export const SHEET_HEADERS = {
     'photoCount',
     'coverPhotoUrl',
     'submittedBy',
+    'returningParticipants',
   ],
   Photos: [
     'id',
@@ -817,6 +863,7 @@ export function albumsToRows(albums: EventAlbum[]): string[][] {
       String(a.photoCount ?? 0),
       a.coverPhotoUrl,
       a.submittedBy ?? '',
+      String(a.returningParticipants ?? 0),
     ]),
   ];
 }
@@ -947,8 +994,28 @@ export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
     const rawBeneficiaries = readMappedCell(
       r,
       activeMap,
-      ['beneficiariescount', 'peoplereached', 'beneficiaries', 'reached', 'participants'],
+      [
+        'beneficiariescount',
+        'newpeoplereached',
+        'uniquepeoplereached',
+        'peoplereached',
+        'beneficiaries',
+        'reached',
+        'participants',
+      ],
       5
+    );
+    const rawReturning = readMappedCell(
+      r,
+      activeMap,
+      [
+        'returningparticipants',
+        'returning',
+        'repeatparticipants',
+        'repeat',
+        'existingparticipants',
+      ],
+      11
     );
     const rawPhotoCount = readMappedCell(r, activeMap, ['photocount', 'photos'], 8);
     const rawCoverUrl = readMappedCell(
@@ -971,6 +1038,7 @@ export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
           .trim()
           .slice(0, 120) || 'Clean Water',
       beneficiariesCount: Math.max(0, Number(rawBeneficiaries || 0) || 0),
+      returningParticipants: Math.max(0, Number(rawReturning || 0) || 0),
       description:
         readMappedCell(r, activeMap, ['description', 'notes', 'summary', 'details'], 6)
           .trim()
@@ -1068,6 +1136,8 @@ export interface ProjectImpactProgress {
   location: string;
   status: ProjectStatus;
   actualBeneficiaries: number;
+  returningParticipants: number;
+  totalAttendance: number;
   targetBeneficiaries: number;
   progressPct: number | null;
   barFillPct: number;
@@ -1117,6 +1187,7 @@ export function computeProjectImpactProgress(
     displayName: string;
     albums: EventAlbum[];
     actualBeneficiaries: number;
+    returningParticipants: number;
     photosCount: number;
   }
 
@@ -1133,6 +1204,7 @@ export function computeProjectImpactProgress(
         displayName: proj.name.trim(),
         albums: [],
         actualBeneficiaries: 0,
+        returningParticipants: 0,
         photosCount: 0,
       });
     }
@@ -1146,14 +1218,19 @@ export function computeProjectImpactProgress(
       displayName: projectByKey.get(key)?.name.trim() || cleanProgram,
       albums: [],
       actualBeneficiaries: 0,
+      returningParticipants: 0,
       photosCount: 0,
     };
 
     const reached = Number.isFinite(album.beneficiariesCount)
       ? Math.max(0, Math.round(album.beneficiariesCount))
       : 0;
+    const returning = Number.isFinite(album.returningParticipants)
+      ? Math.max(0, Math.round(album.returningParticipants!))
+      : 0;
     bucket.albums.push(album);
     bucket.actualBeneficiaries += reached;
+    bucket.returningParticipants += returning;
     bucket.photosCount += (photosByAlbum.get(album.id) ?? []).length;
     buckets.set(key, bucket);
   }
@@ -1167,6 +1244,7 @@ export function computeProjectImpactProgress(
         ? Math.max(0, Math.round(proj.targetBeneficiaries))
         : 0;
     const actualBeneficiaries = bucket.actualBeneficiaries;
+    const returningParticipants = bucket.returningParticipants;
     const progressPct =
       targetBeneficiaries > 0
         ? Math.round((actualBeneficiaries / targetBeneficiaries) * 100)
@@ -1216,6 +1294,8 @@ export function computeProjectImpactProgress(
       location: proj?.location ?? '',
       status: proj?.status ?? 'Active',
       actualBeneficiaries,
+      returningParticipants,
+      totalAttendance: actualBeneficiaries + returningParticipants,
       targetBeneficiaries,
       progressPct,
       barFillPct,

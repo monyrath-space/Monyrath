@@ -2,7 +2,11 @@ import { jsPDF } from 'jspdf';
 import { fetchDriveImageObjectUrl } from '../services/drive';
 import type { AlbumPhoto, AnnualSummaryStats, EventAlbum, NgoPage, NgoProject } from '../types';
 import { computeCoverCropRect, computePdfPhotoGridRowGeometry } from './pdfLayout';
-import { computeProjectImpactProgress, formatReadableDate } from './reportLogic';
+import {
+  computeProjectImpactProgress,
+  formatEventReachLabel,
+  formatReadableDate,
+} from './reportLogic';
 
 const SLOT_CANVAS_W = 960;
 const SLOT_CANVAS_H = 720; // Exact 4:3 frame
@@ -380,6 +384,21 @@ export async function exportAnnualSummaryPdf(params: {
   });
   y += 66;
 
+  if (stats.totalReturningParticipants > 0) {
+    const retSpec: TextStyleSpec = {
+      fontSize: 9,
+      lineHeight: 13,
+      fontWeight: 'bold',
+      fontFamily: 'sans',
+      colorRgb: [142, 61, 5],
+    };
+    const retLine = `Unique Reached: ${stats.totalBeneficiaries.toLocaleString()}  ·  Returning Participants: +${stats.totalReturningParticipants.toLocaleString()}  ·  Total Attendance: ${stats.totalAttendance.toLocaleString()}`;
+    const retPrep = preparePdfTextLines(pdf, retLine, contentWidth, retSpec);
+    ensureSpace(retPrep.lines.length * 13 + 8);
+    drawPdfTextLines(pdf, retPrep.lines, margin, y, contentWidth, retSpec, retPrep.usesKhmer);
+    y += retPrep.lines.length * 13 + 8;
+  }
+
   const targetedProjects = computeProjectImpactProgress(projects, albums, photos).filter(
     (p) => p.targetBeneficiaries > 0 && (p.eventsCount > 0 || yearLabel === 'all')
   );
@@ -490,7 +509,8 @@ export async function exportAnnualSummaryPdf(params: {
       fontFamily: 'sans',
       colorRgb: [71, 85, 105],
     };
-    const albumMetaText = `${formatReadableDate(album.eventDate)}  ·  ${album.place}  ·  ${album.beneficiariesCount.toLocaleString()} people reached`;
+    const reachLabel = formatEventReachLabel(album) || '0 reached';
+    const albumMetaText = `${formatReadableDate(album.eventDate)}  ·  ${album.place}  ·  ${reachLabel}`;
     const albumMetaPrep = preparePdfTextLines(pdf, albumMetaText, contentWidth, albumMetaSpec);
     drawPdfTextLines(
       pdf,
@@ -684,7 +704,8 @@ export async function exportSingleAlbumPdf(params: {
     fontFamily: 'sans',
     colorRgb: [75, 94, 113],
   };
-  const singleMetaText = `${dateRangeLabel}  ·  ${album.place}  ·  ${album.beneficiariesCount.toLocaleString()} people reached  ·  ${albumPhotos.length} photos`;
+  const singleReachLabel = formatEventReachLabel(album) || '0 reached';
+  const singleMetaText = `${dateRangeLabel}  ·  ${album.place}  ·  ${singleReachLabel}  ·  ${albumPhotos.length} photos`;
   const singleMetaPrep = preparePdfTextLines(pdf, singleMetaText, contentWidth, singleMetaSpec);
   drawPdfTextLines(
     pdf,

@@ -487,5 +487,94 @@ test('isUnresolvedAppSheetPhoto and diffSyncedRecords detect pending Drive paths
   assert.equal(diff.addedPhotosCount, 1);
 });
 
+test('returning participants track repeat trainings without inflating project target progress', async () => {
+  const {
+    computeProjectImpactProgress,
+    formatEventReachLabel,
+    SHEET_HEADERS,
+  } = await import('./reportLogic');
+
+  const followUpAlbums: EventAlbum[] = [
+    ...sampleAlbums,
+    {
+      id: 'alb_followup',
+      ownerId: 'u1',
+      title: 'Clean Water Maintenance Refresher Training',
+      description: 'Refresher session with existing village committee members.',
+      eventDate: '2026-09-12',
+      place: 'Kumi District, Eastern Region',
+      program: 'Clean Water',
+      beneficiariesCount: 0,
+      returningParticipants: 45,
+      driveFolderId: 'fld_4',
+      photoCount: 0,
+      coverPhotoUrl: '',
+    },
+  ];
+
+  const stats2026 = computeAnnualSummaryStats(followUpAlbums, samplePhotos, '2026');
+  assert.equal(stats2026.totalBeneficiaries, 730);
+  assert.equal(stats2026.totalReturningParticipants, 45);
+  assert.equal(stats2026.totalAttendance, 775);
+
+  const progress = computeProjectImpactProgress(sampleProjects, followUpAlbums, samplePhotos);
+  const cleanWater = progress.find((p) => p.projectName === 'Clean Water');
+  assert.ok(cleanWater);
+  assert.equal(cleanWater.actualBeneficiaries, 420);
+  assert.equal(cleanWater.returningParticipants, 45);
+  assert.equal(cleanWater.totalAttendance, 465);
+  assert.equal(cleanWater.progressPct, 35);
+
+  assert.equal(
+    formatEventReachLabel({ beneficiariesCount: 15, returningParticipants: 30 }),
+    '15 new · 30 returning'
+  );
+  assert.equal(
+    formatEventReachLabel({ beneficiariesCount: 120, returningParticipants: 0 }),
+    '120 reached'
+  );
+  assert.equal(
+    formatEventReachLabel({ beneficiariesCount: 0, returningParticipants: 45 }),
+    '0 new · 45 returning'
+  );
+  assert.equal(
+    formatEventReachLabel({ beneficiariesCount: 0, returningParticipants: 0 }),
+    ''
+  );
+
+  assert.equal(
+    validateAlbumInput({
+      title: 'Valid',
+      description: 'Valid desc',
+      eventDate: '2026-09-12',
+      place: 'Kumi',
+      program: 'Clean Water',
+      beneficiariesCount: 0,
+      returningParticipants: -5,
+    }) !== null,
+    true
+  );
+
+  assert.equal(SHEET_HEADERS.Events[11], 'returningParticipants');
+  const serialized = albumsToRows(followUpAlbums);
+  const parsed = rowsToAlbums(serialized, 'u1');
+  const parsedFollowUp = parsed.find((a) => a.id === 'alb_followup');
+  assert.ok(parsedFollowUp);
+  assert.equal(parsedFollowUp.beneficiariesCount, 0);
+  assert.equal(parsedFollowUp.returningParticipants, 45);
+
+  // Legacy/AppSheet Event sheet without returningParticipants column defaults cleanly to 0
+  const legacyParsed = rowsToAlbums(
+    [
+      ['id', 'title', 'eventDate', 'place', 'project', 'beneficiariesCount', 'description'],
+      ['alb_leg', 'Legacy Event', '2026-02-01', 'Kumi', 'Clean Water', '80', 'Old format'],
+    ],
+    'u1'
+  );
+  assert.equal(legacyParsed[0].beneficiariesCount, 80);
+  assert.equal(legacyParsed[0].returningParticipants, 0);
+});
+
+
 
 

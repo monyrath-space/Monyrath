@@ -2463,10 +2463,15 @@ export default function App() {
                     </p>
                   </div>
                   <div className="p-3 bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg">
-                    <p className="text-xs font-semibold text-[#8E3D05]">People Reached</p>
+                    <p className="text-xs font-semibold text-[#8E3D05]">Unique Reached</p>
                     <p className="mt-0.5 font-serif text-xl font-semibold text-[#122334]">
                       {summaryStats.totalBeneficiaries.toLocaleString()}
                     </p>
+                    {summaryStats.totalReturningParticipants > 0 && (
+                      <p className="mt-0.5 text-[11px] text-[#8E3D05]">
+                        +{summaryStats.totalReturningParticipants.toLocaleString()} returning
+                      </p>
+                    )}
                   </div>
                 </div>
                 {sidebarTargetSummary.totalTargetBeneficiaries > 0 && (

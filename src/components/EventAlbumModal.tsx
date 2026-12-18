@@ -32,6 +32,7 @@ export function EventAlbumModal({
   const [isAddingProject, setIsAddingProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [beneficiariesCount, setBeneficiariesCount] = useState('0');
+  const [returningParticipants, setReturningParticipants] = useState('0');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export function EventAlbumModal({
       setPlace(editingAlbum.place);
       setProgram(editingAlbum.program);
       setBeneficiariesCount(String(editingAlbum.beneficiariesCount ?? 0));
+      setReturningParticipants(String(editingAlbum.returningParticipants ?? 0));
     } else {
       setTitle('');
       setDescription('');
@@ -51,6 +53,7 @@ export function EventAlbumModal({
       setPlace('');
       setProgram(defaultProj);
       setBeneficiariesCount('0');
+      setReturningParticipants('0');
     }
     setIsAddingProject(false);
     setNewProjectName('');
@@ -76,6 +79,7 @@ export function EventAlbumModal({
     }
 
     const parsedBeneficiaries = Number(beneficiariesCount || 0);
+    const parsedReturning = Number(returningParticipants || 0);
     const input: AlbumFormInput = {
       title: title.trim(),
       description: description.trim(),
@@ -83,6 +87,7 @@ export function EventAlbumModal({
       place: place.trim(),
       program: finalProject,
       beneficiariesCount: Number.isNaN(parsedBeneficiaries) ? -1 : parsedBeneficiaries,
+      returningParticipants: Number.isNaN(parsedReturning) ? -1 : parsedReturning,
     };
 
     const validationError = validateAlbumInput(input);
@@ -201,28 +206,28 @@ export function EventAlbumModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="event-place" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Place / Location *
-              </label>
-              <input
-                id="event-place"
-                type="text"
-                value={place}
-                onChange={(e) => setPlace(e.target.value)}
-                placeholder="e.g., Kumi District, Sector 4"
-                maxLength={180}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
-              />
-            </div>
+          <div>
+            <label htmlFor="event-place" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Place / Location *
+            </label>
+            <input
+              id="event-place"
+              type="text"
+              value={place}
+              onChange={(e) => setPlace(e.target.value)}
+              placeholder="e.g., Kumi District, Sector 4"
+              maxLength={180}
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+            />
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label
                 htmlFor="event-beneficiaries"
                 className="block text-xs font-semibold text-slate-700 mb-1.5"
               >
-                People Reached
+                New / Unique People Reached
               </label>
               <input
                 id="event-beneficiaries"
@@ -232,6 +237,29 @@ export function EventAlbumModal({
                 onChange={(e) => setBeneficiariesCount(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Counts toward the project&apos;s target goal.
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="event-returning"
+                className="block text-xs font-semibold text-slate-700 mb-1.5"
+              >
+                Returning Participants
+              </label>
+              <input
+                id="event-returning"
+                type="number"
+                min={0}
+                value={returningParticipants}
+                onChange={(e) => setReturningParticipants(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Repeat attendees (recorded without inflating unique target).
+              </p>
             </div>
           </div>
 

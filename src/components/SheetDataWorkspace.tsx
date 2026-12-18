@@ -29,6 +29,7 @@ import type {
 import {
   computeProjectImpactProgress,
   extractSpreadsheetId,
+  formatEventReachLabel,
   formatReadableDate,
   validateAlbumInput,
   validateProjectInput,
@@ -244,6 +245,7 @@ export function SheetDataWorkspace({
       place: a.place,
       program: a.program,
       beneficiariesCount: a.beneficiariesCount,
+      returningParticipants: a.returningParticipants ?? 0,
       description: a.description,
       coverPhotoUrl: a.coverPhotoUrl,
     });
@@ -622,7 +624,7 @@ export function SheetDataWorkspace({
                               alb.program,
                               formatReadableDate(alb.eventDate),
                               alb.place,
-                              `${alb.beneficiariesCount.toLocaleString()} reached`,
+                              formatEventReachLabel(alb),
                               alb.submittedBy ? `By ${alb.submittedBy}` : '',
                             ]
                               .filter(Boolean)
@@ -990,7 +992,8 @@ export function SheetDataWorkspace({
                     <th className="py-3 px-3">Event Title</th>
                     <th className="py-3 px-3">Project</th>
                     <th className="py-3 px-3">Place</th>
-                    <th className="py-3 px-3 text-right">People</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">New / Unique</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">Returning</th>
                     <th className="py-3 px-3">Description</th>
                     <th className="py-3 px-3">Cover URL</th>
                     <th className="sticky right-0 bg-[#163A59] border-l border-[#0F2B44] py-3 px-4 text-right">Actions</th>
@@ -1056,12 +1059,27 @@ export function SheetDataWorkspace({
                               <input
                                 type="number"
                                 min={0}
-                                aria-label="Edit people reached"
+                                aria-label="Edit new or unique people reached"
                                 value={albumDraft.beneficiariesCount}
                                 onChange={(e) =>
                                   setAlbumDraft({
                                     ...albumDraft,
                                     beneficiariesCount: Math.max(0, Number(e.target.value || 0)),
+                                  })
+                                }
+                                className="w-20 px-2 py-1.5 text-xs text-right tabular-nums border border-slate-300 rounded focus:outline-none focus:border-[#163A59]"
+                              />
+                            </td>
+                            <td className="p-2.5">
+                              <input
+                                type="number"
+                                min={0}
+                                aria-label="Edit returning participants"
+                                value={albumDraft.returningParticipants ?? 0}
+                                onChange={(e) =>
+                                  setAlbumDraft({
+                                    ...albumDraft,
+                                    returningParticipants: Math.max(0, Number(e.target.value || 0)),
                                   })
                                 }
                                 className="w-20 px-2 py-1.5 text-xs text-right tabular-nums border border-slate-300 rounded focus:outline-none focus:border-[#163A59]"
@@ -1124,6 +1142,9 @@ export function SheetDataWorkspace({
                             <td className="py-3 px-3 text-slate-700">{alb.place}</td>
                             <td className="py-3 px-3 text-right tabular-nums text-slate-700">
                               {alb.beneficiariesCount.toLocaleString()}
+                            </td>
+                            <td className="py-3 px-3 text-right tabular-nums text-slate-600">
+                              {(alb.returningParticipants ?? 0).toLocaleString()}
                             </td>
                             <td className="py-3 px-3 text-slate-600 max-w-xs truncate">
                               {alb.description}

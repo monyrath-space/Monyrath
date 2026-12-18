@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Check, FolderOpen, ImagePlus, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { AlbumFormInput, AlbumPhoto, EventAlbum } from '../types';
-import { extractDriveFileIdFromUrl, formatReadableDate, validateAlbumInput } from '../utils/reportLogic';
+import {
+  extractDriveFileIdFromUrl,
+  formatEventReachLabel,
+  formatReadableDate,
+  validateAlbumInput,
+} from '../utils/reportLogic';
 import { ResilientPhoto } from './ResilientPhoto';
 
 interface AlbumFeedCardProps {
@@ -37,6 +42,9 @@ export function AlbumFeedCard({
   const [place, setPlace] = useState(album.place);
   const [program, setProgram] = useState(album.program);
   const [beneficiariesCount, setBeneficiariesCount] = useState(String(album.beneficiariesCount ?? 0));
+  const [returningParticipants, setReturningParticipants] = useState(
+    String(album.returningParticipants ?? 0)
+  );
   const [description, setDescription] = useState(album.description);
   const [isAddingProject, setIsAddingProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
@@ -49,6 +57,7 @@ export function AlbumFeedCard({
     setPlace(album.place);
     setProgram(album.program);
     setBeneficiariesCount(String(album.beneficiariesCount ?? 0));
+    setReturningParticipants(String(album.returningParticipants ?? 0));
     setDescription(album.description);
   }, [album]);
 
@@ -80,6 +89,7 @@ export function AlbumFeedCard({
     }
 
     const parsedBeneficiaries = Number(beneficiariesCount || 0);
+    const parsedReturning = Number(returningParticipants || 0);
     const input: AlbumFormInput = {
       title: title.trim(),
       description: description.trim(),
@@ -87,6 +97,7 @@ export function AlbumFeedCard({
       place: place.trim(),
       program: finalProject,
       beneficiariesCount: Number.isNaN(parsedBeneficiaries) ? -1 : parsedBeneficiaries,
+      returningParticipants: Number.isNaN(parsedReturning) ? -1 : parsedReturning,
     };
 
     const validationErr = validateAlbumInput(input);
@@ -214,23 +225,24 @@ export function AlbumFeedCard({
               </div>
             </div>
 
+            <div>
+              <label htmlFor={`inline-place-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+                Place / Location
+              </label>
+              <input
+                id={`inline-place-${album.id}`}
+                type="text"
+                value={place}
+                onChange={(e) => setPlace(e.target.value)}
+                maxLength={180}
+                className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+              />
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor={`inline-place-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
-                  Place / Location
-                </label>
-                <input
-                  id={`inline-place-${album.id}`}
-                  type="text"
-                  value={place}
-                  onChange={(e) => setPlace(e.target.value)}
-                  maxLength={180}
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
-                />
-              </div>
-              <div>
                 <label htmlFor={`inline-people-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
-                  People Reached
+                  New / Unique Reached
                 </label>
                 <input
                   id={`inline-people-${album.id}`}
@@ -238,6 +250,19 @@ export function AlbumFeedCard({
                   min={0}
                   value={beneficiariesCount}
                   onChange={(e) => setBeneficiariesCount(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+                />
+              </div>
+              <div>
+                <label htmlFor={`inline-returning-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+                  Returning Participants
+                </label>
+                <input
+                  id={`inline-returning-${album.id}`}
+                  type="number"
+                  min={0}
+                  value={returningParticipants}
+                  onChange={(e) => setReturningParticipants(e.target.value)}
                   className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
                 />
               </div>
@@ -336,9 +361,9 @@ export function AlbumFeedCard({
                 <MapPin className="w-3.5 h-3.5 text-[#163A59]/70 shrink-0" aria-hidden="true" />
                 {album.place}
               </span>
-              {album.beneficiariesCount > 0 && (
+              {(album.beneficiariesCount > 0 || (album.returningParticipants ?? 0) > 0) && (
                 <span className="tabular-nums text-[#163A59] font-semibold">
-                  {album.beneficiariesCount.toLocaleString()} reached
+                  {formatEventReachLabel(album)}
                 </span>
               )}
             </div>
