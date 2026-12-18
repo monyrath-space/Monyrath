@@ -489,11 +489,13 @@ export default function App() {
     const unsubscribe = initAuth(({ user: authUser, accessToken: token, ready }) => {
       setUser(authUser);
       setAccessToken(token);
-      setAuthReady(ready);
       if (authUser && !shareSlugFromUrl) {
+        setIsLoadingPage(true);
+        setAuthReady(ready);
         void loadOrCreateUserWorkspace(authUser, token);
       } else {
         setIsCloudSynced(false);
+        setAuthReady(ready);
       }
     });
     return unsubscribe;
@@ -1938,6 +1940,35 @@ export default function App() {
           void handleRequestViewerAccess();
         }}
       />
+    );
+  }
+
+  if (!authReady || isLoadingPage) {
+    return (
+      <div className="min-h-screen bg-[#F3F6F8] text-[#122334] flex flex-col">
+        <header className="bg-[#163A59] border-b border-[#0F2B44] h-14 px-4 sm:px-6 lg:px-10 flex items-center">
+          <div className="h-4 w-44 rounded bg-white/20 animate-pulse" />
+        </header>
+        <div className="bg-white border-b border-[#DCE4EC]">
+          <div className="w-full max-w-[1920px] mx-auto lg:px-10">
+            <div className="h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-[#DCE4EC]/60 lg:rounded-b-xl animate-pulse" />
+            <div className="px-4 sm:px-6 lg:px-2 py-5 flex items-center gap-4">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 -mt-12 rounded-2xl bg-white border border-[#C9D8E6] p-1.5 shrink-0">
+                <div className="w-full h-full rounded-xl bg-[#E9F0F6] animate-pulse" />
+              </div>
+              <div className="space-y-2 flex-1">
+                <div className="h-6 w-56 rounded bg-[#DCE4EC] animate-pulse" />
+                <div className="h-3.5 w-80 max-w-full rounded bg-[#E9F0F6] animate-pulse" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <main className="flex-1 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 py-6">
+          <div className="bg-white border border-[#DCE4EC] rounded-xl p-12 text-center">
+            <p className="text-sm font-medium text-[#4B5E71]">Loading your archive...</p>
+          </div>
+        </main>
+      </div>
     );
   }
 
