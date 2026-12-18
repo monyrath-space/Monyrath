@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowUpRight,
   Check,
+  Clock,
   ExternalLink,
   FileSpreadsheet,
   FolderOpen,
@@ -24,7 +26,13 @@ import type {
   ProjectFormInput,
   ProjectStatus,
 } from '../types';
-import { extractSpreadsheetId, validateAlbumInput, validateProjectInput } from '../utils/reportLogic';
+import {
+  computeProjectImpactProgress,
+  extractSpreadsheetId,
+  formatReadableDate,
+  validateAlbumInput,
+  validateProjectInput,
+} from '../utils/reportLogic';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 type SheetTableTab = 'projects' | 'events' | 'photos' | 'page';
@@ -80,6 +88,16 @@ interface SheetDataWorkspaceProps {
     logoUrl: string;
     logoFile?: File;
   }) => Promise<void>;
+  lastSyncedAt?: string | null;
+  recentTeamUpdates?: {
+    albums: EventAlbum[];
+    photosAdded: number;
+    syncedAt: string;
+  } | null;
+  unresolvedDrivePhotosCount?: number;
+  onClearRecentUpdates?: () => void;
+  onOpenAlbumFromSync?: (album: EventAlbum) => void;
+  onEditAlbumFromSync?: (album: EventAlbum) => void;
 }
 
 export function SheetDataWorkspace({
@@ -111,6 +129,12 @@ export function SheetDataWorkspace({
   onReplacePhotoFile,
   onDeletePhoto,
   onSavePage,
+  lastSyncedAt = null,
+  recentTeamUpdates = null,
+  unresolvedDrivePhotosCount = 0,
+  onClearRecentUpdates,
+  onOpenAlbumFromSync,
+  onEditAlbumFromSync,
 }: SheetDataWorkspaceProps) {
   const [tableTab, setTableTab] = useState<SheetTableTab>('projects');
   const [sheetUrlInput, setSheetUrlInput] = useState(page.spreadsheetId || '');
@@ -315,6 +339,19 @@ export function SheetDataWorkspace({
   };
 
   const albumTitleLookup = new Map(albums.map((a) => [a.id, a.title]));
+  const projectProgressLookup = new Map(
+    computeProjectImpactProgress(projects, albums, photos).map((p) => [
+      p.projectName.trim().toLowerCase(),
+      p,
+    ])
+  );
+  const formattedLastSynced = lastSyncedAt
+    ? new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+      }).format(new Date(lastSyncedAt))
+    : null;
 
   return (
     <section className="space-y-6">
@@ -501,6 +538,127 @@ export function SheetDataWorkspace({
             )}
           </div>
         </div>
+
+        {/* Team Sync & AppSheet Activity Status Strip */}
+        {(page.spreadsheetId || recentTeamUpdates || unresolvedDrivePhotosCount > 0) && (
+          <div className="mt-5 pt-5 border-t border-[#DCE4EC] space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#4B5E71]">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#163A59]">
+                  <Clock className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                  <span>
+                    {formattedLastSynced
+                      ? `Last checked at ${formattedLastSynced}`
+                      : 'Not synced in this session yet'}
+                  </span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {autoSyncSheet
+                    ? hasGoogleToken
+                      ? 'Auto-sync active (30s interval)'
+                      : 'Reconnect Google Drive to resume auto-sync'
+                    : 'Auto-sync paused'}
+                </span>
+              </div>
+
+              {unresolvedDrivePhotosCount > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[#8E3D05] font-semibold tabular-nums">
+                    {unresolvedDrivePhotosCount} AppSheet{' '}
+                    {unresolvedDrivePhotosCount === 1 ? 'photo' : 'photos'} waiting on Drive
+                  </span>
+                  {page.spreadsheetId && hasGoogleToken && (
+                    <button
+                      type="button"
+                      disabled={isSyncingSheet}
+                      onClick={() => {
+                        void onPullSpreadsheet();
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] disabled:opacity-50"
+                    >
+                      <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                      <span>{isSyncingSheet ? 'Syncing...' : 'Retry Photo Sync'}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {recentTeamUpdates && (
+              <div className="rounded-xl border border-[#C9D8E6] bg-[#F8FAFC] p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs font-semibold text-[#163A59]">
+                    Recent Team Updates from Google Sheets / AppSheet{' '}
+                    <span className="font-normal text-[#4B5E71] tabular-nums">
+                      ({recentTeamUpdates.albums.length} new{' '}
+                      {recentTeamUpdates.albums.length === 1 ? 'event' : 'events'} ·{' '}
+                      {recentTeamUpdates.photosAdded} new{' '}
+                      {recentTeamUpdates.photosAdded === 1 ? 'photo' : 'photos'})
+                    </span>
+                  </p>
+                  {onClearRecentUpdates && (
+                    <button
+                      type="button"
+                      onClick={onClearRecentUpdates}
+                      className="text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                    >
+                      Dismiss
+                    </button>
+                  )}
+                </div>
+
+                {recentTeamUpdates.albums.length > 0 && (
+                  <div className="divide-y divide-[#DCE4EC]">
+                    {recentTeamUpdates.albums.map((alb) => (
+                      <div
+                        key={alb.id}
+                        className="py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#122334] truncate">{alb.title}</p>
+                          <p className="text-[11px] text-[#4B5E71] truncate tabular-nums">
+                            {[
+                              alb.program,
+                              formatReadableDate(alb.eventDate),
+                              alb.place,
+                              `${alb.beneficiariesCount.toLocaleString()} reached`,
+                              alb.submittedBy ? `By ${alb.submittedBy}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {onOpenAlbumFromSync && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenAlbumFromSync(alb)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6]"
+                            >
+                              <span>Open Album</span>
+                              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                            </button>
+                          )}
+                          {onEditAlbumFromSync && (
+                            <button
+                              type="button"
+                              onClick={() => onEditAlbumFromSync(alb)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2]"
+                            >
+                              <Pencil className="w-3 h-3" aria-hidden="true" />
+                              <span>Edit</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* AppSheet-Style Editable Data Tables */}
@@ -637,6 +795,7 @@ export function SheetDataWorkspace({
                     <th className="py-3 px-3">Coordinator</th>
                     <th className="py-3 px-3">Location</th>
                     <th className="py-3 px-3">Status</th>
+                    <th className="py-3 px-3 text-right">Actual / Target</th>
                     <th className="py-3 px-3 text-right">Target People</th>
                     <th className="py-3 px-4">Description</th>
                     <th className="sticky right-0 bg-[#163A59] border-l border-[#0F2B44] py-3 px-4 text-right">Actions</th>
@@ -645,6 +804,7 @@ export function SheetDataWorkspace({
                 <tbody className="divide-y divide-[#DCE4EC]">
                   {projects.map((proj) => {
                     const isEditing = editingProjectId === proj.id && projDraft;
+                    const prog = projectProgressLookup.get(proj.name.trim().toLowerCase());
                     return (
                       <tr key={proj.id} className="hover:bg-slate-50/70 align-top">
                         {isEditing ? (
@@ -698,6 +858,9 @@ export function SheetDataWorkspace({
                                 <option value="Planned">Planned</option>
                                 <option value="Completed">Completed</option>
                               </select>
+                            </td>
+                            <td className="p-2.5 text-right tabular-nums text-xs text-slate-500">
+                              {(prog?.actualBeneficiaries ?? 0).toLocaleString()} reached
                             </td>
                             <td className="p-2.5">
                               <input
@@ -759,6 +922,17 @@ export function SheetDataWorkspace({
                             <td className="py-3 px-3 text-slate-700">{proj.lead || '—'}</td>
                             <td className="py-3 px-3 text-slate-700">{proj.location || '—'}</td>
                             <td className="py-3 px-3 text-slate-700">{proj.status}</td>
+                            <td className="py-3 px-3 text-right tabular-nums text-xs text-slate-700 whitespace-nowrap">
+                              <span className="font-semibold text-[#163A59]">
+                                {(prog?.actualBeneficiaries ?? 0).toLocaleString()}
+                              </span>
+                              {proj.targetBeneficiaries > 0 && prog?.progressPct !== null ? (
+                                <span className="text-slate-500">
+                                  {' '}
+                                  ({prog?.progressPct}%)
+                                </span>
+                              ) : null}
+                            </td>
                             <td className="py-3 px-3 text-right tabular-nums text-slate-700">
                               {proj.targetBeneficiaries.toLocaleString()}
                             </td>

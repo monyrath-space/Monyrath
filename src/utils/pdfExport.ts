@@ -1,11 +1,154 @@
 import { jsPDF } from 'jspdf';
 import { fetchDriveImageObjectUrl } from '../services/drive';
-import type { AlbumPhoto, AnnualSummaryStats, EventAlbum, NgoPage } from '../types';
+import type { AlbumPhoto, AnnualSummaryStats, EventAlbum, NgoPage, NgoProject } from '../types';
 import { computeCoverCropRect, computePdfPhotoGridRowGeometry } from './pdfLayout';
-import { formatReadableDate } from './reportLogic';
+import { computeProjectImpactProgress, formatReadableDate } from './reportLogic';
 
 const SLOT_CANVAS_W = 960;
 const SLOT_CANVAS_H = 720; // Exact 4:3 frame
+const KHMER_REGEX = /[\u1780-\u17FF\u19E0-\u19FF]/;
+
+function hasKhmerChars(text: string): boolean {
+  return KHMER_REGEX.test(text);
+}
+
+interface TextStyleSpec {
+  fontSize: number;
+  lineHeight: number;
+  fontWeight?: 'normal' | 'bold';
+  fontStyle?: 'normal' | 'italic';
+  fontFamily?: 'sans' | 'serif';
+  colorRgb: [number, number, number];
+}
+
+function wrapCanvasTextLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const paragraphs = text.split(/\r?\n/);
+  const out: string[] = [];
+
+  for (const para of paragraphs) {
+    const tokens = para.trim().split(/(\s+)/).filter(Boolean);
+    if (tokens.length === 0) {
+      out.push('');
+      continue;
+    }
+    let current = '';
+    for (const token of tokens) {
+      const candidate = current + token;
+      if (ctx.measureText(candidate).width <= maxWidth || current.length === 0) {
+        current = candidate;
+      } else {
+        out.push(current.trimEnd());
+        current = token.trimStart();
+      }
+    }
+    if (current.trim().length > 0) {
+      out.push(current.trimEnd());
+    }
+  }
+  return out.length > 0 ? out : [''];
+}
+
+function getCanvasFontString(spec: TextStyleSpec): string {
+  const weight = spec.fontWeight === 'bold' ? '600' : '400';
+  const italic = spec.fontStyle === 'italic' ? 'italic ' : '';
+  const family =
+    spec.fontFamily === 'serif'
+      ? '"Fraunces", "KantumruyPro-Regular", "Kantumruy Pro", Georgia, serif'
+      : '"Plus Jakarta Sans", "KantumruyPro-Regular", "Kantumruy Pro", sans-serif';
+  return `${italic}${weight} ${spec.fontSize}px ${family}`;
+}
+
+function preparePdfTextLines(
+  pdf: jsPDF,
+  text: string,
+  maxWidth: number,
+  spec: TextStyleSpec
+): { lines: string[]; usesKhmer: boolean } {
+  if (!hasKhmerChars(text) || typeof document === 'undefined') {
+    const pdfFamily = spec.fontFamily === 'serif' ? 'times' : 'helvetica';
+    const pdfStyle =
+      spec.fontWeight === 'bold' && spec.fontStyle === 'italic'
+        ? 'bolditalic'
+        : spec.fontWeight === 'bold'
+          ? 'bold'
+          : spec.fontStyle === 'italic'
+            ? 'italic'
+            : 'normal';
+    pdf.setFont(pdfFamily, pdfStyle);
+    pdf.setFontSize(spec.fontSize);
+    return {
+      lines: pdf.splitTextToSize(text, maxWidth) as string[],
+      usesKhmer: false,
+    };
+  }
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    return { lines: [text], usesKhmer: false };
+  }
+  ctx.font = getCanvasFontString(spec);
+  return {
+    lines: wrapCanvasTextLines(ctx, text, maxWidth),
+    usesKhmer: true,
+  };
+}
+
+function drawPdfTextLines(
+  pdf: jsPDF,
+  lines: string[],
+  x: number,
+  y: number,
+  maxWidth: number,
+  spec: TextStyleSpec,
+  usesKhmer: boolean
+): void {
+  if (!usesKhmer || typeof document === 'undefined') {
+    const pdfFamily = spec.fontFamily === 'serif' ? 'times' : 'helvetica';
+    const pdfStyle =
+      spec.fontWeight === 'bold' && spec.fontStyle === 'italic'
+        ? 'bolditalic'
+        : spec.fontWeight === 'bold'
+          ? 'bold'
+          : spec.fontStyle === 'italic'
+            ? 'italic'
+            : 'normal';
+    pdf.setFont(pdfFamily, pdfStyle);
+    pdf.setFontSize(spec.fontSize);
+    pdf.setTextColor(spec.colorRgb[0], spec.colorRgb[1], spec.colorRgb[2]);
+    pdf.text(lines, x, y);
+    return;
+  }
+
+  const scale = 3;
+  const padTop = Math.ceil(spec.fontSize * 0.35);
+  const blockHeight = Math.max(
+    spec.lineHeight,
+    lines.length * spec.lineHeight + padTop
+  );
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.ceil(maxWidth * scale));
+  canvas.height = Math.max(1, Math.ceil(blockHeight * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.scale(scale, scale);
+  ctx.clearRect(0, 0, maxWidth, blockHeight);
+  ctx.font = getCanvasFontString(spec);
+  ctx.fillStyle = `rgb(${spec.colorRgb[0]}, ${spec.colorRgb[1]}, ${spec.colorRgb[2]})`;
+  ctx.textBaseline = 'alphabetic';
+
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, 0, spec.fontSize + idx * spec.lineHeight);
+  });
+
+  const dataUrl = canvas.toDataURL('image/png');
+  pdf.addImage(dataUrl, 'PNG', x, y - spec.fontSize, maxWidth, blockHeight, undefined, 'FAST');
+}
 
 function drawCroppedToCanvas(
   img: HTMLImageElement,
@@ -84,13 +227,17 @@ async function loadImageIntoFixedSlotDataUrl(params: {
 
 export async function exportAnnualSummaryPdf(params: {
   page: NgoPage;
+  projects?: NgoProject[];
   albums: EventAlbum[];
   photos: AlbumPhoto[];
   stats: AnnualSummaryStats;
   yearLabel: string;
   accessToken?: string | null;
 }): Promise<void> {
-  const { page, albums, photos, stats, yearLabel, accessToken } = params;
+  const { page, projects = [], albums, photos, stats, yearLabel, accessToken } = params;
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
@@ -123,15 +270,29 @@ export async function exportAnnualSummaryPdf(params: {
     }
   }
 
-  pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(9);
-  pdf.setTextColor(180, 83, 9);
-  pdf.text(
+  const kickerSpec: TextStyleSpec = {
+    fontSize: 9,
+    lineHeight: 13,
+    fontWeight: 'bold',
+    fontFamily: 'sans',
+    colorRgb: [180, 83, 9],
+  };
+  const kickerPrep = preparePdfTextLines(
+    pdf,
     `${page.name.toUpperCase()}  ·  ANNUAL FIELD ACTIVITY & PHOTO REPORT`,
-    headerTextX,
-    y
+    contentWidth - (headerTextX - margin),
+    kickerSpec
   );
-  y += 22;
+  drawPdfTextLines(
+    pdf,
+    kickerPrep.lines,
+    headerTextX,
+    y,
+    contentWidth - (headerTextX - margin),
+    kickerSpec,
+    kickerPrep.usesKhmer
+  );
+  y += kickerPrep.lines.length * 13 + 9;
 
   pdf.setFont('times', 'bold');
   pdf.setFontSize(22);
@@ -140,16 +301,21 @@ export async function exportAnnualSummaryPdf(params: {
   pdf.text(titleText, headerTextX, y);
   y += 18;
 
-  pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(10);
-  pdf.setTextColor(75, 94, 113);
+  const metaSpec: TextStyleSpec = {
+    fontSize: 10,
+    lineHeight: 14,
+    fontWeight: 'normal',
+    fontFamily: 'sans',
+    colorRgb: [75, 94, 113],
+  };
   const metaLine = `${page.headquarters || 'Field Operations'}  ·  Generated ${new Date().toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   })}`;
-  pdf.text(metaLine, margin, y);
-  y += 14;
+  const metaPrep = preparePdfTextLines(pdf, metaLine, contentWidth, metaSpec);
+  drawPdfTextLines(pdf, metaPrep.lines, margin, y, contentWidth, metaSpec, metaPrep.usesKhmer);
+  y += metaPrep.lines.length * 14;
 
   pdf.setDrawColor(22, 58, 89);
   pdf.setLineWidth(1.2);
@@ -159,12 +325,24 @@ export async function exportAnnualSummaryPdf(params: {
 
   // Mission
   if (page.mission.trim()) {
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(10);
-    pdf.setTextColor(18, 35, 52);
-    const missionLines = pdf.splitTextToSize(page.mission, contentWidth) as string[];
-    pdf.text(missionLines, margin, y);
-    y += missionLines.length * 14 + 14;
+    const missionSpec: TextStyleSpec = {
+      fontSize: 10,
+      lineHeight: 14,
+      fontWeight: 'normal',
+      fontFamily: 'sans',
+      colorRgb: [18, 35, 52],
+    };
+    const missionPrep = preparePdfTextLines(pdf, page.mission, contentWidth, missionSpec);
+    drawPdfTextLines(
+      pdf,
+      missionPrep.lines,
+      margin,
+      y,
+      contentWidth,
+      missionSpec,
+      missionPrep.usesKhmer
+    );
+    y += missionPrep.lines.length * 14 + 14;
   }
 
   // Executive Metrics Grid
@@ -200,7 +378,40 @@ export async function exportAnnualSummaryPdf(params: {
     pdf.setTextColor(18, 35, 52);
     pdf.text(m.value, x + 10, y + 38);
   });
-  y += 72;
+  y += 66;
+
+  const targetedProjects = computeProjectImpactProgress(projects, albums, photos).filter(
+    (p) => p.targetBeneficiaries > 0 && (p.eventsCount > 0 || yearLabel === 'all')
+  );
+  if (targetedProjects.length > 0) {
+    const progSummarySpec: TextStyleSpec = {
+      fontSize: 9,
+      lineHeight: 13,
+      fontWeight: 'normal',
+      fontFamily: 'sans',
+      colorRgb: [22, 58, 89],
+    };
+    const progressLine =
+      'Project Target Progress: ' +
+      targetedProjects
+        .map(
+          (p) =>
+            `${p.projectName} ${p.actualBeneficiaries.toLocaleString()}/${p.targetBeneficiaries.toLocaleString()} (${p.progressPct}%)`
+        )
+        .join('  ·  ');
+    const progPrep = preparePdfTextLines(pdf, progressLine, contentWidth, progSummarySpec);
+    ensureSpace(progPrep.lines.length * 13 + 12);
+    drawPdfTextLines(
+      pdf,
+      progPrep.lines,
+      margin,
+      y,
+      contentWidth,
+      progSummarySpec,
+      progPrep.usesKhmer
+    );
+    y += progPrep.lines.length * 13 + 12;
+  }
 
   const gridGeom = computePdfPhotoGridRowGeometry({
     margin,
@@ -216,15 +427,25 @@ export async function exportAnnualSummaryPdf(params: {
     const album = albums[i];
     const albumPhotos = photos.filter((p) => p.albumId === album.id);
 
-    pdf.setFont('times', 'bold');
-    pdf.setFontSize(15);
-    const titleLines = pdf.splitTextToSize(album.title, contentWidth) as string[];
+    const albumTitleSpec: TextStyleSpec = {
+      fontSize: 15,
+      lineHeight: 19,
+      fontWeight: 'bold',
+      fontFamily: 'serif',
+      colorRgb: [15, 23, 42],
+    };
+    const titlePrep = preparePdfTextLines(pdf, album.title, contentWidth, albumTitleSpec);
 
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(10);
-    const descLines = pdf.splitTextToSize(album.description, contentWidth) as string[];
+    const albumDescSpec: TextStyleSpec = {
+      fontSize: 10,
+      lineHeight: 15,
+      fontWeight: 'normal',
+      fontFamily: 'sans',
+      colorRgb: [30, 41, 59],
+    };
+    const descPrep = preparePdfTextLines(pdf, album.description, contentWidth, albumDescSpec);
 
-    const headerHeight = 18 + 16 + titleLines.length * 18 + 16 + descLines.length * 14 + 12;
+    const headerHeight = 18 + 16 + titlePrep.lines.length * 19 + 16 + descPrep.lines.length * 15 + 12;
     const keepWithFirstRowHeight =
       headerHeight + (albumPhotos.length > 0 ? gridGeom.rowTotalHeight : 0);
 
@@ -239,37 +460,59 @@ export async function exportAnnualSummaryPdf(params: {
     pdf.line(margin, y, pageWidth - margin, y);
     y += 18;
 
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(8.5);
-    pdf.setTextColor(180, 83, 9);
-    pdf.text(
-      `EVENT ${String(i + 1).padStart(2, '0')}  ·  ${album.program.toUpperCase()}`,
+    const progSpec: TextStyleSpec = {
+      fontSize: 8.5,
+      lineHeight: 12,
+      fontWeight: 'bold',
+      fontFamily: 'sans',
+      colorRgb: [180, 83, 9],
+    };
+    const progText = `EVENT ${String(i + 1).padStart(2, '0')}  ·  ${album.program.toUpperCase()}`;
+    const progPrep = preparePdfTextLines(pdf, progText, contentWidth, progSpec);
+    drawPdfTextLines(pdf, progPrep.lines, margin, y, contentWidth, progSpec, progPrep.usesKhmer);
+    y += progPrep.lines.length * 12 + 4;
+
+    drawPdfTextLines(
+      pdf,
+      titlePrep.lines,
       margin,
-      y
+      y,
+      contentWidth,
+      albumTitleSpec,
+      titlePrep.usesKhmer
     );
-    y += 16;
+    y += titlePrep.lines.length * 19;
 
-    pdf.setFont('times', 'bold');
-    pdf.setFontSize(15);
-    pdf.setTextColor(15, 23, 42);
-    pdf.text(titleLines, margin, y);
-    y += titleLines.length * 18;
-
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(9.5);
-    pdf.setTextColor(71, 85, 105);
-    pdf.text(
-      `${formatReadableDate(album.eventDate)}  ·  ${album.place}  ·  ${album.beneficiariesCount.toLocaleString()} people reached`,
+    const albumMetaSpec: TextStyleSpec = {
+      fontSize: 9.5,
+      lineHeight: 14,
+      fontWeight: 'normal',
+      fontFamily: 'sans',
+      colorRgb: [71, 85, 105],
+    };
+    const albumMetaText = `${formatReadableDate(album.eventDate)}  ·  ${album.place}  ·  ${album.beneficiariesCount.toLocaleString()} people reached`;
+    const albumMetaPrep = preparePdfTextLines(pdf, albumMetaText, contentWidth, albumMetaSpec);
+    drawPdfTextLines(
+      pdf,
+      albumMetaPrep.lines,
       margin,
-      y
+      y,
+      contentWidth,
+      albumMetaSpec,
+      albumMetaPrep.usesKhmer
     );
-    y += 16;
+    y += albumMetaPrep.lines.length * 14 + 2;
 
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(10);
-    pdf.setTextColor(30, 41, 59);
-    pdf.text(descLines, margin, y);
-    y += descLines.length * 14 + 12;
+    drawPdfTextLines(
+      pdf,
+      descPrep.lines,
+      margin,
+      y,
+      contentWidth,
+      albumDescSpec,
+      descPrep.usesKhmer
+    );
+    y += descPrep.lines.length * 15 + 12;
 
     // Render ALL photos in deterministic 2-column 4:3 grid with fixed frame & crop
     if (albumPhotos.length > 0) {
@@ -313,18 +556,23 @@ export async function exportAnnualSummaryPdf(params: {
             pdf.text(photo.fileName.slice(0, 34), slot.x + 10, slot.y + slot.height / 2);
           }
 
-          pdf.setFont('times', 'italic');
-          pdf.setFontSize(8.5);
-          pdf.setTextColor(71, 85, 105);
           const figPrefix = `Fig. ${i + 1}.${pIdx + col + 1} — `;
           const rawCaption =
             photo.caption || `${photo.place || album.place} (${photo.takenDate})`;
-          const allCapLines = pdf.splitTextToSize(`${figPrefix}${rawCaption}`, slot.width) as string[];
+          const capSpec: TextStyleSpec = {
+            fontSize: 8.5,
+            lineHeight: 11.5,
+            fontWeight: 'normal',
+            fontStyle: 'italic',
+            fontFamily: 'serif',
+            colorRgb: [71, 85, 105],
+          };
+          const capPrep = preparePdfTextLines(pdf, `${figPrefix}${rawCaption}`, slot.width, capSpec);
           const capLines =
-            allCapLines.length > 2
-              ? [allCapLines[0], `${allCapLines[1].slice(0, -1).trimEnd()}…`]
-              : allCapLines;
-          pdf.text(capLines, slot.x, slot.captionY);
+            capPrep.lines.length > 2
+              ? [capPrep.lines[0], `${capPrep.lines[1].slice(0, -1).trimEnd()}…`]
+              : capPrep.lines;
+          drawPdfTextLines(pdf, capLines, slot.x, slot.captionY, slot.width, capSpec, capPrep.usesKhmer);
         }
         y += gridGeom.rowTotalHeight;
       }
@@ -347,6 +595,9 @@ export async function exportSingleAlbumPdf(params: {
   accessToken?: string | null;
 }): Promise<void> {
   const { page, album, albumPhotos, dateRangeLabel, columns = 2, accessToken } = params;
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
@@ -378,32 +629,73 @@ export async function exportSingleAlbumPdf(params: {
     }
   }
 
-  pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(9);
-  pdf.setTextColor(180, 83, 9);
-  pdf.text(
+  const singleKickerSpec: TextStyleSpec = {
+    fontSize: 9,
+    lineHeight: 13,
+    fontWeight: 'bold',
+    fontFamily: 'sans',
+    colorRgb: [180, 83, 9],
+  };
+  const singleKickerPrep = preparePdfTextLines(
+    pdf,
     `${page.name.toUpperCase()}  ·  EVENT FIELD REPORT  ·  ${album.program.toUpperCase()}`,
+    contentWidth - (headerTextX - margin),
+    singleKickerSpec
+  );
+  drawPdfTextLines(
+    pdf,
+    singleKickerPrep.lines,
     headerTextX,
-    y
+    y,
+    contentWidth - (headerTextX - margin),
+    singleKickerSpec,
+    singleKickerPrep.usesKhmer
   );
-  y += 22;
+  y += singleKickerPrep.lines.length * 13 + 9;
 
-  pdf.setFont('times', 'bold');
-  pdf.setFontSize(20);
-  pdf.setTextColor(18, 35, 52);
-  const titleLines = pdf.splitTextToSize(album.title, contentWidth - (headerTextX - margin)) as string[];
-  pdf.text(titleLines, headerTextX, y);
-  y += titleLines.length * 22 + 4;
+  const singleTitleSpec: TextStyleSpec = {
+    fontSize: 20,
+    lineHeight: 24,
+    fontWeight: 'bold',
+    fontFamily: 'serif',
+    colorRgb: [18, 35, 52],
+  };
+  const singleTitlePrep = preparePdfTextLines(
+    pdf,
+    album.title,
+    contentWidth - (headerTextX - margin),
+    singleTitleSpec
+  );
+  drawPdfTextLines(
+    pdf,
+    singleTitlePrep.lines,
+    headerTextX,
+    y,
+    contentWidth - (headerTextX - margin),
+    singleTitleSpec,
+    singleTitlePrep.usesKhmer
+  );
+  y += singleTitlePrep.lines.length * 24 + 4;
 
-  pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(10);
-  pdf.setTextColor(75, 94, 113);
-  pdf.text(
-    `${dateRangeLabel}  ·  ${album.place}  ·  ${album.beneficiariesCount.toLocaleString()} people reached  ·  ${albumPhotos.length} photos`,
+  const singleMetaSpec: TextStyleSpec = {
+    fontSize: 10,
+    lineHeight: 14,
+    fontWeight: 'normal',
+    fontFamily: 'sans',
+    colorRgb: [75, 94, 113],
+  };
+  const singleMetaText = `${dateRangeLabel}  ·  ${album.place}  ·  ${album.beneficiariesCount.toLocaleString()} people reached  ·  ${albumPhotos.length} photos`;
+  const singleMetaPrep = preparePdfTextLines(pdf, singleMetaText, contentWidth, singleMetaSpec);
+  drawPdfTextLines(
+    pdf,
+    singleMetaPrep.lines,
     margin,
-    y
+    y,
+    contentWidth,
+    singleMetaSpec,
+    singleMetaPrep.usesKhmer
   );
-  y += 14;
+  y += singleMetaPrep.lines.length * 14;
 
   pdf.setDrawColor(22, 58, 89);
   pdf.setLineWidth(1.2);
@@ -412,12 +704,24 @@ export async function exportSingleAlbumPdf(params: {
   y += 18;
 
   if (album.description.trim()) {
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(10.5);
-    pdf.setTextColor(30, 41, 59);
-    const descLines = pdf.splitTextToSize(album.description, contentWidth) as string[];
-    pdf.text(descLines, margin, y);
-    y += descLines.length * 14.5 + 16;
+    const singleDescSpec: TextStyleSpec = {
+      fontSize: 10.5,
+      lineHeight: 15,
+      fontWeight: 'normal',
+      fontFamily: 'sans',
+      colorRgb: [30, 41, 59],
+    };
+    const singleDescPrep = preparePdfTextLines(pdf, album.description, contentWidth, singleDescSpec);
+    drawPdfTextLines(
+      pdf,
+      singleDescPrep.lines,
+      margin,
+      y,
+      contentWidth,
+      singleDescSpec,
+      singleDescPrep.usesKhmer
+    );
+    y += singleDescPrep.lines.length * 15 + 16;
   }
 
   const colCount: 2 | 3 = columns === 3 ? 3 : 2;
@@ -471,18 +775,23 @@ export async function exportSingleAlbumPdf(params: {
         pdf.text(photo.fileName.slice(0, 28), slot.x + 8, slot.y + slot.height / 2);
       }
 
-      pdf.setFont('times', 'italic');
-      pdf.setFontSize(8.5);
-      pdf.setTextColor(71, 85, 105);
       const figPrefix = `Fig. ${String(pIdx + col + 1).padStart(2, '0')} — `;
       const rawCaption =
         photo.caption || `${photo.place || album.place} (${photo.takenDate})`;
-      const allCapLines = pdf.splitTextToSize(`${figPrefix}${rawCaption}`, slot.width) as string[];
+      const capSpec: TextStyleSpec = {
+        fontSize: 8.5,
+        lineHeight: 11.5,
+        fontWeight: 'normal',
+        fontStyle: 'italic',
+        fontFamily: 'serif',
+        colorRgb: [71, 85, 105],
+      };
+      const capPrep = preparePdfTextLines(pdf, `${figPrefix}${rawCaption}`, slot.width, capSpec);
       const capLines =
-        allCapLines.length > 2
-          ? [allCapLines[0], `${allCapLines[1].slice(0, -1).trimEnd()}…`]
-          : allCapLines;
-      pdf.text(capLines, slot.x, slot.captionY);
+        capPrep.lines.length > 2
+          ? [capPrep.lines[0], `${capPrep.lines[1].slice(0, -1).trimEnd()}…`]
+          : capPrep.lines;
+      drawPdfTextLines(pdf, capLines, slot.x, slot.captionY, slot.width, capSpec, capPrep.usesKhmer);
     }
     y += gridGeom.rowTotalHeight;
   }

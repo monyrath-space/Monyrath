@@ -1,9 +1,21 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "KantumruyPro-Regular";
+  src:
+    local("KantumruyPro-Regular"),
+    local("Kantumruy Pro Regular"),
+    url("./assets/fonts/KantumruyPro-Regular.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
+}
+
 @theme {
-  --font-serif: "Fraunces", Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: "Fraunces", "KantumruyPro-Regular", "Kantumruy Pro", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Plus Jakarta Sans", "KantumruyPro-Regular", "Kantumruy Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "KantumruyPro-Regular", "Kantumruy Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* 60-30-10 Three-Color Theory Palette */
   --color-canvas: #F3F6F8;

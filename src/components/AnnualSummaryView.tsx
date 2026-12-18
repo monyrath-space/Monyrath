@@ -7,11 +7,13 @@ import {
   Pencil,
   Printer,
 } from 'lucide-react';
-import type { AlbumPhoto, EventAlbum, NgoPage } from '../types';
+import type { AlbumPhoto, EventAlbum, NgoPage, NgoProject } from '../types';
 import {
   buildCsvReport,
   computeAnnualNarrativeSummary,
   computeAnnualSummaryStats,
+  computeOverallTargetSummary,
+  computeProjectImpactProgress,
   filterAndSortAlbums,
   formatReadableDate,
   getAvailableYears,
@@ -22,6 +24,7 @@ import { ResilientPhoto } from './ResilientPhoto';
 
 interface AnnualSummaryViewProps {
   page: NgoPage;
+  projects?: NgoProject[];
   albums: EventAlbum[];
   photos: AlbumPhoto[];
   projectNames: string[];
@@ -33,6 +36,7 @@ interface AnnualSummaryViewProps {
 
 export function AnnualSummaryView({
   page,
+  projects = [],
   albums,
   photos,
   projectNames,
@@ -68,13 +72,30 @@ export function AnnualSummaryView({
     [reportAlbums, stats, periodTitle]
   );
 
+  const projectProgress = useMemo(() => {
+    const scopedProjects =
+      selectedProgram === 'all'
+        ? projects
+        : projects.filter((p) => p.name === selectedProgram);
+    return computeProjectImpactProgress(scopedProjects, reportAlbums, photos).filter(
+      (row) => row.eventsCount > 0 || (selectedYear === 'all' && row.targetBeneficiaries > 0)
+    );
+  }, [projects, reportAlbums, photos, selectedProgram, selectedYear]);
+
+  const overallTargetSummary = useMemo(
+    () => computeOverallTargetSummary(projectProgress),
+    [projectProgress]
+  );
+
   const maxProgramBeneficiaries = useMemo(
     () =>
       Math.max(
         1,
-        ...narrative.programBars.map((p) => (p.beneficiaries > 0 ? p.beneficiaries : p.events))
+        ...projectProgress.map((p) =>
+          p.actualBeneficiaries > 0 ? p.actualBeneficiaries : p.eventsCount
+        )
       ),
-    [narrative.programBars]
+    [projectProgress]
   );
 
   const maxMonthlyEvents = useMemo(
@@ -87,6 +108,7 @@ export function AnnualSummaryView({
     try {
       await exportAnnualSummaryPdf({
         page,
+        projects,
         albums: reportAlbums,
         photos,
         stats,
@@ -119,10 +141,13 @@ export function AnnualSummaryView({
 <head>
 <meta charset="utf-8" />
 <title>${page.name} — ${periodTitle} Annual Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-  body { font-family: Georgia, serif; max-width: 860px; margin: 40px auto; padding: 0 24px; color: #0f172a; line-height: 1.65; }
+  body { font-family: Georgia, "KantumruyPro-Regular", "Kantumruy Pro", serif; max-width: 860px; margin: 40px auto; padding: 0 24px; color: #0f172a; line-height: 1.65; }
   h1, h2, h3 { color: #163A59; }
-  .meta { font-family: sans-serif; font-size: 12px; color: #475569; }
+  .meta { font-family: "KantumruyPro-Regular", "Kantumruy Pro", sans-serif; font-size: 12px; color: #475569; }
   .lead { font-size: 16px; color: #1e293b; background: #f8fafc; padding: 16px 20px; border: 1px solid #cbd5e1; border-radius: 8px; }
   .chapter { border-top: 1px solid #cbd5e1; padding-top: 20px; margin-top: 24px; }
 </style>
@@ -310,6 +335,16 @@ ${reportAlbums
                   {narrative.avgBeneficiariesPerEvent.toLocaleString()} people
                 </dd>
               </div>
+              {overallTargetSummary.totalTargetBeneficiaries > 0 && (
+                <div className="py-2 flex items-baseline justify-between gap-3">
+                  <dt className="text-[#4B5E71]">Target Goal Progress</dt>
+                  <dd className="font-semibold text-[#B45309] text-right tabular-nums">
+                    {overallTargetSummary.targetedActualBeneficiaries.toLocaleString()} /{' '}
+                    {overallTargetSummary.totalTargetBeneficiaries.toLocaleString()} (
+                    {overallTargetSummary.overallProgressPct}%)
+                  </dd>
+                </div>
+              )}
               {narrative.topProgram && (
                 <div className="py-2 flex items-baseline justify-between gap-3">
                   <dt className="text-[#4B5E71]">Leading Program</dt>
@@ -386,142 +421,223 @@ ${reportAlbums
           </div>
         </div>
 
-        {/* 3. Visual Analytics Pair: Program Reach Share + Monthly Cadence & Locations */}
-        {reportAlbums.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2 border-t border-[#DCE4EC] print-avoid-break">
-            {/* Left: Visual Program Impact Bars */}
-            <div className="pt-4 space-y-4">
-              <div className="flex items-baseline justify-between gap-3">
-                <div>
-                  <h3 className="font-serif text-base font-semibold text-[#163A59]">
-                    Impact Distribution by Program
-                  </h3>
-                  <p className="text-xs text-[#4B5E71] mt-0.5">
-                    Share of community reach across active focus areas
-                  </p>
-                </div>
-                {selectedProgram !== 'all' && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProgram('all')}
-                    className="no-print text-xs font-semibold text-[#B45309] hover:underline shrink-0"
-                  >
-                    Show all
-                  </button>
-                )}
+        {/* 3. Program Impact & Activity Highlights (Target vs. Actual + Paired Photos) */}
+        {projectProgress.length > 0 && (
+          <div className="pt-6 border-t border-[#DCE4EC] space-y-4 print-avoid-break">
+            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
+              <div>
+                <h3 className="font-serif text-lg font-semibold text-[#163A59]">
+                  Program Impact &amp; Activity Highlights
+                </h3>
+                <p className="text-xs text-[#4B5E71] mt-0.5">
+                  People reached against planned project targets, paired with field activity photography
+                </p>
               </div>
+              {selectedProgram !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedProgram('all')}
+                  className="no-print text-xs font-semibold text-[#B45309] hover:underline shrink-0 self-start sm:self-auto"
+                >
+                  Show all programs
+                </button>
+              )}
+            </div>
 
-              <div className="space-y-3">
-                {narrative.programBars.map((row, idx) => {
-                  const metricValue =
-                    stats.totalBeneficiaries > 0 ? row.beneficiaries : row.events;
-                  const widthPct = Math.max(
-                    6,
-                    Math.round((metricValue / maxProgramBeneficiaries) * 100)
-                  );
-                  const isLead = idx === 0;
-                  const isSelected = selectedProgram === row.program;
-                  return (
-                    <button
-                      key={row.program}
-                      type="button"
-                      onClick={() =>
-                        setSelectedProgram((prev) => (prev === row.program ? 'all' : row.program))
-                      }
-                      className={`w-full text-left group rounded-lg p-2 -mx-2 transition-colors ${
-                        isSelected ? 'bg-[#E9F0F6]' : 'hover:bg-[#F6F8FA]'
-                      }`}
-                    >
-                      <div className="flex items-baseline justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#122334] group-hover:text-[#163A59] truncate">
-                          {row.program}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {projectProgress.map((row, idx) => {
+                const isSelected = selectedProgram === row.projectName;
+                const isHighlightAccent = row.isGoalReached || idx === 0;
+                const fallbackWidthPct = Math.max(
+                  6,
+                  Math.round(
+                    ((row.actualBeneficiaries > 0 ? row.actualBeneficiaries : row.eventsCount) /
+                      maxProgramBeneficiaries) *
+                      100
+                  )
+                );
+                const widthPct =
+                  row.progressPct !== null ? Math.max(4, row.barFillPct) : fallbackWidthPct;
+
+                return (
+                  <article
+                    key={row.projectId || row.projectName}
+                    className={`rounded-xl border p-4 transition-colors ${
+                      isSelected
+                        ? 'border-[#163A59] bg-[#E9F0F6]/50'
+                        : 'border-[#DCE4EC] bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedProgram((prev) =>
+                            prev === row.projectName ? 'all' : row.projectName
+                          )
+                        }
+                        className="text-left min-w-0 flex-1 group"
+                      >
+                        <h4 className="font-serif text-base font-semibold text-[#122334] group-hover:text-[#B45309] transition-colors truncate">
+                          {row.projectName}
+                        </h4>
+                        <p className="mt-0.5 text-[11px] text-[#4B5E71] truncate tabular-nums">
+                          {[
+                            row.code,
+                            row.lead ? `Lead: ${row.lead}` : '',
+                            `${row.eventsCount} ${row.eventsCount === 1 ? 'event' : 'events'}`,
+                            `${row.photosCount} ${row.photosCount === 1 ? 'photo' : 'photos'}`,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      </button>
+
+                      <span
+                        className={`text-xs font-semibold tabular-nums shrink-0 ${
+                          row.isGoalReached
+                            ? 'text-[#B45309]'
+                            : row.progressPct !== null
+                              ? 'text-[#163A59]'
+                              : 'text-[#4B5E71]'
+                        }`}
+                      >
+                        {row.progressPct !== null
+                          ? `${row.progressPct}%${row.isGoalReached ? ' · Goal reached' : ''}`
+                          : 'No target set'}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 space-y-1.5">
+                      <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+                        <span className="font-semibold text-[#122334]">
+                          {row.actualBeneficiaries.toLocaleString()} reached
                         </span>
-                        <span className="text-[#4B5E71] tabular-nums shrink-0">
-                          <strong className="text-[#122334]">
-                            {row.beneficiaries.toLocaleString()}
-                          </strong>{' '}
-                          reached · {row.events} {row.events === 1 ? 'event' : 'events'} ({row.sharePct}%)
+                        <span className="text-[#4B5E71]">
+                          {row.targetBeneficiaries > 0
+                            ? `Target: ${row.targetBeneficiaries.toLocaleString()}`
+                            : 'Relative share'}
                         </span>
                       </div>
-                      <div className="mt-1.5 h-2 w-full bg-[#E9F0F6] rounded-full overflow-hidden">
+                      <div className="h-2 w-full bg-[#E9F0F6] rounded-full overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-200 ${
-                            isLead ? 'bg-[#B45309]' : 'bg-[#163A59]'
+                            isHighlightAccent ? 'bg-[#B45309]' : 'bg-[#163A59]'
                           }`}
                           style={{ width: `${widthPct}%` }}
                         />
                       </div>
-                    </button>
+                    </div>
+
+                    {row.highlightPhotos.length > 0 && (
+                      <div className="mt-3.5 grid grid-cols-3 gap-2">
+                        {row.highlightPhotos.map((item) => {
+                          const src =
+                            item.photo.localPreviewUrl ||
+                            item.photo.imageUrl ||
+                            item.album.coverPhotoUrl;
+                          return (
+                            <button
+                              key={item.photo.id}
+                              type="button"
+                              onClick={() => onOpenAlbum?.(item.album)}
+                              disabled={!onOpenAlbum}
+                              title={`${item.album.title}${item.photo.caption ? ` — ${item.photo.caption}` : ''}`}
+                              aria-label={`Open ${item.album.title} album`}
+                              className="group relative aspect-[4/3] w-full rounded-lg overflow-hidden border border-[#C9D8E6] bg-[#E9F0F6] text-left disabled:cursor-default"
+                            >
+                              <ResilientPhoto
+                                src={src}
+                                alt={item.photo.caption || item.album.title}
+                                driveFileId={item.photo.driveFileId}
+                                accessToken={accessToken}
+                                fallbackTitle={item.album.title}
+                                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                              />
+                              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-2 py-1">
+                                <p className="text-[10px] font-medium text-white truncate">
+                                  {item.album.title}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* 4. Deployment Cadence & Key Sites */}
+        {reportAlbums.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6 border-t border-[#DCE4EC] print-avoid-break">
+            <div>
+              <h3 className="font-serif text-base font-semibold text-[#163A59]">
+                Deployment Cadence
+              </h3>
+              <p className="text-xs text-[#4B5E71] mt-0.5">
+                Monthly activity rhythm across {periodTitle}
+              </p>
+
+              {/* 12-Month Visual Bar Cadence */}
+              <div
+                className="mt-4 grid grid-cols-12 gap-1.5 items-end h-24 pt-2 pb-2 px-2.5 bg-[#F6F8FA] rounded-xl"
+                aria-label="Monthly field event cadence"
+              >
+                {narrative.monthlyActivity.map((m) => {
+                  const heightPct =
+                    m.events > 0 ? Math.max(26, Math.round((m.events / maxMonthlyEvents) * 100)) : 8;
+                  return (
+                    <div
+                      key={m.month}
+                      title={`${m.month}: ${m.events} event(s), ${m.beneficiaries.toLocaleString()} reached`}
+                      className="flex flex-col items-center justify-end h-full gap-1"
+                    >
+                      <div className="w-full flex-1 flex flex-col items-center justify-end gap-0.5">
+                        {m.events > 0 && (
+                          <span className="text-[10px] font-semibold text-[#163A59] leading-none tabular-nums">
+                            {m.events}
+                          </span>
+                        )}
+                        <div
+                          className={`w-full max-w-[16px] rounded-t transition-all ${
+                            m.events > 0 ? 'bg-[#163A59]' : 'bg-[#DCE4EC]'
+                          }`}
+                          style={{ height: `${heightPct}%` }}
+                        />
+                      </div>
+                      <span className="text-[10px] font-medium text-[#4B5E71] tabular-nums">
+                        {m.month.slice(0, 1)}
+                      </span>
+                    </div>
                   );
                 })}
               </div>
             </div>
 
-            {/* Right: Monthly Field Cadence & Top Sites */}
-            <div className="pt-4 lg:pl-6 lg:border-l lg:border-[#DCE4EC] flex flex-col justify-between gap-5">
-              <div>
-                <h3 className="font-serif text-base font-semibold text-[#163A59]">
-                  Deployment Cadence &amp; Key Sites
-                </h3>
-                <p className="text-xs text-[#4B5E71] mt-0.5">
-                  Monthly activity rhythm and primary locations reached
-                </p>
-
-                {/* 12-Month Visual Bar Cadence */}
-                <div
-                  className="mt-4 grid grid-cols-12 gap-1.5 items-end h-24 pt-2 pb-2 px-2.5 bg-[#F6F8FA] rounded-xl"
-                  aria-label="Monthly field event cadence"
-                >
-                  {narrative.monthlyActivity.map((m) => {
-                    const heightPct =
-                      m.events > 0 ? Math.max(26, Math.round((m.events / maxMonthlyEvents) * 100)) : 8;
-                    return (
-                      <div
-                        key={m.month}
-                        title={`${m.month}: ${m.events} event(s), ${m.beneficiaries.toLocaleString()} reached`}
-                        className="flex flex-col items-center justify-end h-full gap-1"
-                      >
-                        <div className="w-full flex-1 flex flex-col items-center justify-end gap-0.5">
-                          {m.events > 0 && (
-                            <span className="text-[10px] font-semibold text-[#163A59] leading-none tabular-nums">
-                              {m.events}
-                            </span>
-                          )}
-                          <div
-                            className={`w-full max-w-[16px] rounded-t transition-all ${
-                              m.events > 0 ? 'bg-[#163A59]' : 'bg-[#DCE4EC]'
-                            }`}
-                            style={{ height: `${heightPct}%` }}
-                          />
-                        </div>
-                        <span className="text-[10px] font-medium text-[#4B5E71] tabular-nums">
-                          {m.month.slice(0, 1)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Compact Top Locations Summary */}
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4B5E71]">
-                  Primary Field Locations
-                </p>
-                <div className="divide-y divide-[#DCE4EC] text-xs">
-                  {narrative.topPlaces.map((loc) => (
-                    <div
-                      key={loc.place}
-                      className="py-1.5 flex items-center justify-between gap-3"
-                    >
-                      <span className="font-medium text-[#122334] truncate">{loc.place}</span>
-                      <span className="text-[#4B5E71] tabular-nums whitespace-nowrap shrink-0">
-                        {loc.events} {loc.events === 1 ? 'visit' : 'visits'} ·{' '}
-                        {loc.beneficiaries.toLocaleString()} reached
-                      </span>
-                    </div>
-                  ))}
-                </div>
+            <div className="lg:pl-6 lg:border-l lg:border-[#DCE4EC]">
+              <h3 className="font-serif text-base font-semibold text-[#163A59]">
+                Primary Field Locations
+              </h3>
+              <p className="text-xs text-[#4B5E71] mt-0.5">
+                Top community sites reached during this period
+              </p>
+              <div className="mt-3 divide-y divide-[#DCE4EC] text-xs">
+                {narrative.topPlaces.map((loc) => (
+                  <div
+                    key={loc.place}
+                    className="py-2 flex items-center justify-between gap-3"
+                  >
+                    <span className="font-medium text-[#122334] truncate">{loc.place}</span>
+                    <span className="text-[#4B5E71] tabular-nums whitespace-nowrap shrink-0">
+                      {loc.events} {loc.events === 1 ? 'visit' : 'visits'} ·{' '}
+                      {loc.beneficiaries.toLocaleString()} reached
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

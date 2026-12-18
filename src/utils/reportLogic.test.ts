@@ -401,4 +401,91 @@ test('computeAnnualNarrativeSummary synthesizes narrative, program shares, and m
   assert.equal(narrative.topPlaces[0].place, 'Kumi District, Eastern Region');
 });
 
+test('computeProjectImpactProgress calculates target percentages and pairs up to 3 highlight photos', async () => {
+  const { computeOverallTargetSummary, computeProjectImpactProgress } = await import('./reportLogic');
+  const mixedProjects: NgoProject[] = [
+    ...sampleProjects,
+    {
+      id: 'prj_2',
+      ownerId: 'u1',
+      name: 'Community Health',
+      code: 'CH-2026',
+      lead: 'Dr. Grace',
+      location: 'Lugania',
+      status: 'Active',
+      targetBeneficiaries: 250,
+      description: 'Outreach clinics',
+    },
+    {
+      id: 'prj_3',
+      ownerId: 'u1',
+      name: 'Rural Literacy',
+      code: 'RL-2025',
+      lead: 'Sreymom',
+      location: 'Kampong Cham',
+      status: 'Completed',
+      targetBeneficiaries: 0,
+      description: 'Reading rooms',
+    },
+  ];
+
+  const progress = computeProjectImpactProgress(mixedProjects, sampleAlbums, samplePhotos);
+  const cleanWater = progress.find((p) => p.projectName === 'Clean Water');
+  assert.ok(cleanWater);
+  assert.equal(cleanWater.actualBeneficiaries, 420);
+  assert.equal(cleanWater.targetBeneficiaries, 1200);
+  assert.equal(cleanWater.progressPct, 35);
+  assert.equal(cleanWater.isGoalReached, false);
+  assert.equal(cleanWater.highlightPhotos.length, 2);
+
+  const health = progress.find((p) => p.projectName === 'Community Health');
+  assert.ok(health);
+  assert.equal(health.actualBeneficiaries, 310);
+  assert.equal(health.progressPct, 124);
+  assert.equal(health.barFillPct, 100);
+  assert.equal(health.isGoalReached, true);
+
+  const literacy = progress.find((p) => p.projectName === 'Rural Literacy');
+  assert.ok(literacy);
+  assert.equal(literacy.progressPct, null);
+
+  const overall = computeOverallTargetSummary(progress);
+  assert.equal(overall.totalTargetedProjects, 2);
+  assert.equal(overall.targetedActualBeneficiaries, 730);
+  assert.equal(overall.totalTargetBeneficiaries, 1450);
+  assert.equal(overall.overallProgressPct, 50);
+});
+
+test('isUnresolvedAppSheetPhoto and diffSyncedRecords detect pending Drive paths and new team entries', async () => {
+  const { diffSyncedRecords, isUnresolvedAppSheetPhoto } = await import('./reportLogic');
+  assert.equal(
+    isUnresolvedAppSheetPhoto({
+      ...samplePhotos[0],
+      driveFileId: '',
+      imageUrl: 'Photos_Images/abc123.jpg',
+    }),
+    true
+  );
+  assert.equal(
+    isUnresolvedAppSheetPhoto({
+      ...samplePhotos[0],
+      driveFileId: '',
+      imageUrl: '/src/assets/images/demo.jpg',
+    }),
+    false
+  );
+  assert.equal(isUnresolvedAppSheetPhoto(samplePhotos[0]), false);
+
+  const diff = diffSyncedRecords(
+    sampleAlbums.slice(0, 2),
+    sampleAlbums,
+    samplePhotos.slice(0, 3),
+    samplePhotos
+  );
+  assert.equal(diff.addedAlbums.length, 1);
+  assert.equal(diff.addedAlbums[0].id, 'alb_3');
+  assert.equal(diff.addedPhotosCount, 1);
+});
+
+
 

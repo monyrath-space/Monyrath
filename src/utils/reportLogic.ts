@@ -1054,3 +1054,227 @@ export function rowsToPhotos(rows: string[][], ownerId: string): AlbumPhoto[] {
   }
   return out;
 }
+
+export interface ProjectHighlightPhoto {
+  photo: AlbumPhoto;
+  album: EventAlbum;
+}
+
+export interface ProjectImpactProgress {
+  projectId: string;
+  projectName: string;
+  code: string;
+  lead: string;
+  location: string;
+  status: ProjectStatus;
+  actualBeneficiaries: number;
+  targetBeneficiaries: number;
+  progressPct: number | null;
+  barFillPct: number;
+  remainingBeneficiaries: number;
+  isGoalReached: boolean;
+  eventsCount: number;
+  photosCount: number;
+  highlightPhotos: ProjectHighlightPhoto[];
+}
+
+export interface OverallTargetSummary {
+  totalTargetedProjects: number;
+  targetedActualBeneficiaries: number;
+  totalTargetBeneficiaries: number;
+  overallProgressPct: number | null;
+}
+
+export function isUnresolvedAppSheetPhoto(photo: AlbumPhoto): boolean {
+  const url = (photo.imageUrl || '').trim();
+  if (!url) return false;
+  if (photo.driveFileId) return false;
+  return !/^(https?:|data:|blob:|\/)/i.test(url);
+}
+
+export function computeProjectImpactProgress(
+  projects: NgoProject[],
+  albums: EventAlbum[],
+  photos: AlbumPhoto[]
+): ProjectImpactProgress[] {
+  const projectByKey = new Map<string, NgoProject>();
+  for (const proj of projects) {
+    const key = proj.name.trim().toLowerCase();
+    if (key && !projectByKey.has(key)) {
+      projectByKey.set(key, proj);
+    }
+  }
+
+  const photosByAlbum = new Map<string, AlbumPhoto[]>();
+  for (const photo of photos) {
+    const list = photosByAlbum.get(photo.albumId);
+    if (list) list.push(photo);
+    else photosByAlbum.set(photo.albumId, [photo]);
+  }
+
+  interface Bucket {
+    project: NgoProject | null;
+    displayName: string;
+    albums: EventAlbum[];
+    actualBeneficiaries: number;
+    photosCount: number;
+  }
+
+  const buckets = new Map<string, Bucket>();
+
+  // Seed buckets from defined NGO projects first so projects with 0 filtered events
+  // can still be surfaced when needed or queried for the sidebar.
+  for (const proj of projects) {
+    const key = proj.name.trim().toLowerCase();
+    if (!key) continue;
+    if (!buckets.has(key)) {
+      buckets.set(key, {
+        project: proj,
+        displayName: proj.name.trim(),
+        albums: [],
+        actualBeneficiaries: 0,
+        photosCount: 0,
+      });
+    }
+  }
+
+  for (const album of albums) {
+    const cleanProgram = album.program.trim() || 'General Field Work';
+    const key = cleanProgram.toLowerCase();
+    const bucket = buckets.get(key) ?? {
+      project: projectByKey.get(key) ?? null,
+      displayName: projectByKey.get(key)?.name.trim() || cleanProgram,
+      albums: [],
+      actualBeneficiaries: 0,
+      photosCount: 0,
+    };
+
+    const reached = Number.isFinite(album.beneficiariesCount)
+      ? Math.max(0, Math.round(album.beneficiariesCount))
+      : 0;
+    bucket.albums.push(album);
+    bucket.actualBeneficiaries += reached;
+    bucket.photosCount += (photosByAlbum.get(album.id) ?? []).length;
+    buckets.set(key, bucket);
+  }
+
+  const results: ProjectImpactProgress[] = [];
+
+  for (const bucket of buckets.values()) {
+    const proj = bucket.project;
+    const targetBeneficiaries =
+      proj && Number.isFinite(proj.targetBeneficiaries)
+        ? Math.max(0, Math.round(proj.targetBeneficiaries))
+        : 0;
+    const actualBeneficiaries = bucket.actualBeneficiaries;
+    const progressPct =
+      targetBeneficiaries > 0
+        ? Math.round((actualBeneficiaries / targetBeneficiaries) * 100)
+        : null;
+    const barFillPct =
+      progressPct === null ? 0 : Math.min(100, Math.max(0, progressPct));
+    const remainingBeneficiaries =
+      targetBeneficiaries > 0
+        ? Math.max(0, targetBeneficiaries - actualBeneficiaries)
+        : 0;
+
+    // Pick up to 3 highlight photos across matching events (newest events first,
+    // prioritizing one photo per event before taking additional photos from the same event).
+    const sortedAlbums = [...bucket.albums].sort((a, b) =>
+      b.eventDate.localeCompare(a.eventDate)
+    );
+    const highlightPhotos: ProjectHighlightPhoto[] = [];
+    const seenPhotoIds = new Set<string>();
+
+    for (const alb of sortedAlbums) {
+      if (highlightPhotos.length >= 3) break;
+      const albPhotos = photosByAlbum.get(alb.id) ?? [];
+      if (albPhotos.length > 0) {
+        highlightPhotos.push({ photo: albPhotos[0], album: alb });
+        seenPhotoIds.add(albPhotos[0].id);
+      }
+    }
+
+    if (highlightPhotos.length < 3) {
+      for (const alb of sortedAlbums) {
+        const albPhotos = photosByAlbum.get(alb.id) ?? [];
+        for (const ph of albPhotos) {
+          if (highlightPhotos.length >= 3) break;
+          if (seenPhotoIds.has(ph.id)) continue;
+          highlightPhotos.push({ photo: ph, album: alb });
+          seenPhotoIds.add(ph.id);
+        }
+        if (highlightPhotos.length >= 3) break;
+      }
+    }
+
+    results.push({
+      projectId: proj?.id ?? '',
+      projectName: bucket.displayName,
+      code: proj?.code ?? '',
+      lead: proj?.lead ?? '',
+      location: proj?.location ?? '',
+      status: proj?.status ?? 'Active',
+      actualBeneficiaries,
+      targetBeneficiaries,
+      progressPct,
+      barFillPct,
+      remainingBeneficiaries,
+      isGoalReached: targetBeneficiaries > 0 && actualBeneficiaries >= targetBeneficiaries,
+      eventsCount: bucket.albums.length,
+      photosCount: bucket.photosCount,
+      highlightPhotos,
+    });
+  }
+
+  return results.sort(
+    (a, b) =>
+      b.actualBeneficiaries - a.actualBeneficiaries ||
+      b.eventsCount - a.eventsCount ||
+      a.projectName.localeCompare(b.projectName)
+  );
+}
+
+export function computeOverallTargetSummary(
+  projectProgress: ProjectImpactProgress[]
+): OverallTargetSummary {
+  let totalTargetedProjects = 0;
+  let targetedActualBeneficiaries = 0;
+  let totalTargetBeneficiaries = 0;
+
+  for (const row of projectProgress) {
+    if (row.targetBeneficiaries > 0) {
+      totalTargetedProjects += 1;
+      targetedActualBeneficiaries += row.actualBeneficiaries;
+      totalTargetBeneficiaries += row.targetBeneficiaries;
+    }
+  }
+
+  const overallProgressPct =
+    totalTargetBeneficiaries > 0
+      ? Math.round((targetedActualBeneficiaries / totalTargetBeneficiaries) * 100)
+      : null;
+
+  return {
+    totalTargetedProjects,
+    targetedActualBeneficiaries,
+    totalTargetBeneficiaries,
+    overallProgressPct,
+  };
+}
+
+export function diffSyncedRecords(
+  prevAlbums: EventAlbum[],
+  nextAlbums: EventAlbum[],
+  prevPhotos: AlbumPhoto[],
+  nextPhotos: AlbumPhoto[]
+): { addedAlbums: EventAlbum[]; addedPhotosCount: number } {
+  const prevAlbumIds = new Set(prevAlbums.map((a) => a.id));
+  const prevPhotoIds = new Set(prevPhotos.map((p) => p.id));
+
+  const addedAlbums = nextAlbums.filter((a) => !prevAlbumIds.has(a.id));
+  const addedPhotosCount = nextPhotos.filter((p) => !prevPhotoIds.has(p.id)).length;
+
+  return { addedAlbums, addedPhotosCount };
+}
+

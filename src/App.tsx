@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   Calendar,
   FileSpreadsheet,
   FolderOpen,
@@ -7,6 +8,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
 } from 'lucide-react';
@@ -70,10 +72,14 @@ import type {
 } from './types';
 import {
   computeAnnualSummaryStats,
+  computeOverallTargetSummary,
+  computeProjectImpactProgress,
+  diffSyncedRecords,
   filterAndSortAlbums,
   generateSafeId,
   getAvailableYears,
   getProjectNamesList,
+  isUnresolvedAppSheetPhoto,
   parseShareIdFromSearch,
   sanitizeDriveFolderName,
 } from './utils/reportLogic';
@@ -151,15 +157,25 @@ export default function App() {
   const pageRef = useRef(page);
   const userRef = useRef<User | null>(user);
   const cloudSyncedRef = useRef(isCloudSynced);
+  const albumsRef = useRef(albums);
+  const photosRef = useRef(photos);
   const sheetPullInProgressRef = useRef(false);
   pageRef.current = page;
   userRef.current = user;
   cloudSyncedRef.current = isCloudSynced;
+  albumsRef.current = albums;
+  photosRef.current = photos;
 
   // Google Sheets & Drive Sync State
   const [autoSyncSheet, setAutoSyncSheet] = useState(true);
   const [isSyncingSheet, setIsSyncingSheet] = useState(false);
   const [isCreatingDriveFolders, setIsCreatingDriveFolders] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [recentTeamUpdates, setRecentTeamUpdates] = useState<{
+    albums: EventAlbum[];
+    photosAdded: number;
+    syncedAt: string;
+  } | null>(null);
 
   // Navigation & Filters
   const [activeTab, setActiveTab] = useState<AppTab>('albums');
@@ -773,6 +789,42 @@ export default function App() {
   const summaryStats = useMemo(
     () => computeAnnualSummaryStats(albums, photos, yearFilter, programFilter),
     [albums, photos, yearFilter, programFilter]
+  );
+
+  const allTimeProjectProgress = useMemo(
+    () => computeProjectImpactProgress(projects, albums, photos),
+    [projects, albums, photos]
+  );
+
+  const projectProgressByName = useMemo(() => {
+    const map = new Map<string, (typeof allTimeProjectProgress)[number]>();
+    for (const row of allTimeProjectProgress) {
+      map.set(row.projectName.trim().toLowerCase(), row);
+    }
+    return map;
+  }, [allTimeProjectProgress]);
+
+  const sidebarTargetSummary = useMemo(() => {
+    const periodAlbums = filterAndSortAlbums(albums, {
+      year: yearFilter,
+      program: programFilter,
+      query: '',
+    });
+    const scopedProjects =
+      programFilter === 'all'
+        ? projects
+        : projects.filter((p) => p.name === programFilter);
+    const progressRows = computeProjectImpactProgress(
+      scopedProjects,
+      periodAlbums,
+      photos
+    );
+    return computeOverallTargetSummary(progressRows);
+  }, [projects, albums, photos, yearFilter, programFilter]);
+
+  const unresolvedDrivePhotosCount = useMemo(
+    () => photos.filter((ph) => isUnresolvedAppSheetPhoto(ph)).length,
+    [photos]
   );
 
   // Project CRUD
@@ -1448,7 +1500,17 @@ export default function App() {
       }
       setPage(nextPage);
 
+      const syncTimestamp = new Date().toISOString();
+      setLastSyncedAt(syncTimestamp);
+
       if (result.hasData) {
+        const diff = diffSyncedRecords(
+          albumsRef.current,
+          result.albums,
+          photosRef.current,
+          resolvedPhotos
+        );
+
         if (currentUser && isCurrentWorkspaceCloudSynced) {
           for (const prj of result.projects) {
             await upsertProjectDoc(currentUser.uid, prj);
@@ -1463,6 +1525,27 @@ export default function App() {
         if (result.projects.length > 0) setProjects(result.projects);
         if (result.albums.length > 0) setAlbums(result.albums);
         if (resolvedPhotos.length > 0) setPhotos(resolvedPhotos);
+
+        if (diff.addedAlbums.length > 0 || diff.addedPhotosCount > 0) {
+          setRecentTeamUpdates((prev) => {
+            const combinedMap = new Map<string, EventAlbum>();
+            for (const alb of prev?.albums ?? []) combinedMap.set(alb.id, alb);
+            for (const alb of diff.addedAlbums) combinedMap.set(alb.id, alb);
+            return {
+              albums: Array.from(combinedMap.values()).slice(0, 8),
+              photosAdded: (prev?.photosAdded ?? 0) + diff.addedPhotosCount,
+              syncedAt: syncTimestamp,
+            };
+          });
+
+          if (options.silent) {
+            setStatusBanner({
+              type: 'success',
+              text: `Synced ${diff.addedAlbums.length} new event(s) and ${diff.addedPhotosCount} new photo(s) from Google Sheets / AppSheet.`,
+            });
+          }
+        }
+
         if (!options.silent) {
           setStatusBanner({
             type: 'success',
@@ -2110,12 +2193,23 @@ export default function App() {
                   </button>
 
                   {projects.map((proj) => {
-                    const projEventCount = albums.filter((a) => a.program === proj.name).length;
+                    const progStats = projectProgressByName.get(proj.name.trim().toLowerCase());
+                    const projEventCount =
+                      progStats?.eventsCount ??
+                      albums.filter((a) => a.program === proj.name).length;
+                    const actualReached = progStats?.actualBeneficiaries ?? 0;
+                    const targetReached = Math.max(0, Math.round(proj.targetBeneficiaries || 0));
+                    const progressPct =
+                      targetReached > 0
+                        ? Math.round((actualReached / targetReached) * 100)
+                        : null;
+                    const barWidthPct =
+                      progressPct === null ? 0 : Math.min(100, Math.max(0, progressPct));
                     const isSelected = programFilter === proj.name;
                     return (
                       <div
                         key={proj.id}
-                        className={`flex items-center gap-1 rounded-lg transition-colors ${
+                        className={`flex items-start gap-1 rounded-lg transition-colors ${
                           isSelected ? 'bg-[#163A59] text-white' : 'hover:bg-[#E9F0F6]/70'
                         }`}
                       >
@@ -2131,7 +2225,7 @@ export default function App() {
                                 isSelected ? 'text-[#FBBF24]' : 'text-[#B45309]'
                               }`}
                             >
-                              {projEventCount}
+                              {projEventCount} {projEventCount === 1 ? 'event' : 'events'}
                             </span>
                           </div>
                           <p
@@ -2141,6 +2235,63 @@ export default function App() {
                           >
                             {[proj.code, proj.status, proj.lead].filter(Boolean).join(' · ') || 'Active'}
                           </p>
+                          <div className="mt-1.5 space-y-1">
+                            <div
+                              className={`flex items-center justify-between gap-2 text-[11px] tabular-nums ${
+                                isSelected ? 'text-white/90' : 'text-[#4B5E71]'
+                              }`}
+                            >
+                              {targetReached > 0 ? (
+                                <>
+                                  <span className="truncate">
+                                    {actualReached.toLocaleString()} / {targetReached.toLocaleString()} reached
+                                  </span>
+                                  <span
+                                    className={`font-semibold shrink-0 ${
+                                      isSelected
+                                        ? 'text-[#FBBF24]'
+                                        : progressPct !== null && progressPct >= 100
+                                          ? 'text-[#B45309]'
+                                          : 'text-[#163A59]'
+                                    }`}
+                                  >
+                                    {progressPct}%
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <span className="truncate">
+                                    {actualReached.toLocaleString()} reached
+                                  </span>
+                                  <span
+                                    className={`shrink-0 ${
+                                      isSelected ? 'text-white/65' : 'text-[#4B5E71]/80'
+                                    }`}
+                                  >
+                                    No target
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                            {targetReached > 0 && (
+                              <div
+                                className={`h-1.5 w-full rounded-full overflow-hidden ${
+                                  isSelected ? 'bg-white/20' : 'bg-[#E9F0F6]'
+                                }`}
+                              >
+                                <div
+                                  className={`h-full rounded-full transition-all duration-200 ${
+                                    isSelected
+                                      ? 'bg-[#FBBF24]'
+                                      : progressPct !== null && progressPct >= 100
+                                        ? 'bg-[#B45309]'
+                                        : 'bg-[#163A59]'
+                                  }`}
+                                  style={{ width: `${barWidthPct}%` }}
+                                />
+                              </div>
+                            )}
+                          </div>
                         </button>
                         {!isViewOnly && (
                           <button
@@ -2149,8 +2300,8 @@ export default function App() {
                               setEditingProject(proj);
                               setProjectModalOpen(true);
                             }}
-                            aria-label={`Edit project ${proj.name}`}
-                            className={`p-2 mr-1 rounded-md shrink-0 ${
+                            aria-label={`Edit project or target for ${proj.name}`}
+                            className={`p-2 mt-1 mr-1 rounded-md shrink-0 ${
                               isSelected
                                 ? 'text-white/90 hover:text-white hover:bg-white/10'
                                 : 'text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6]'
@@ -2287,11 +2438,86 @@ export default function App() {
                     </p>
                   </div>
                 </div>
+                {sidebarTargetSummary.totalTargetBeneficiaries > 0 && (
+                  <div className="mt-3.5 pt-3 border-t border-[#DCE4EC] space-y-1.5 tabular-nums">
+                    <div className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[#163A59]">Target Goal Progress</span>
+                      <span className="font-semibold text-[#B45309]">
+                        {sidebarTargetSummary.overallProgressPct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full bg-[#E9F0F6] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#B45309] rounded-full transition-all duration-200"
+                        style={{
+                          width: `${Math.min(100, Math.max(0, sidebarTargetSummary.overallProgressPct ?? 0))}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="text-[11px] text-[#4B5E71]">
+                      {sidebarTargetSummary.targetedActualBeneficiaries.toLocaleString()} of{' '}
+                      {sidebarTargetSummary.totalTargetBeneficiaries.toLocaleString()} planned target across{' '}
+                      {sidebarTargetSummary.totalTargetedProjects}{' '}
+                      {sidebarTargetSummary.totalTargetedProjects === 1 ? 'project' : 'projects'}
+                    </p>
+                  </div>
+                )}
               </div>
             </aside>
 
             {/* Right Column: Facebook-Style Event Album Feed */}
             <div className="min-w-0 space-y-5">
+              {/* AppSheet Team Updates & Pending Drive Photos Notice (Owner Mode) */}
+              {!isViewOnly &&
+                (recentTeamUpdates || unresolvedDrivePhotosCount > 0) && (
+                  <div className="bg-white border border-[#C9D8E6] rounded-xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="space-y-0.5 text-xs text-[#122334]">
+                      {recentTeamUpdates && (
+                        <p className="font-semibold text-[#163A59]">
+                          Team AppSheet updates synced:{' '}
+                          <span className="font-normal text-[#4B5E71]">
+                            {recentTeamUpdates.albums.length} new{' '}
+                            {recentTeamUpdates.albums.length === 1 ? 'event' : 'events'} ·{' '}
+                            {recentTeamUpdates.photosAdded}{' '}
+                            {recentTeamUpdates.photosAdded === 1 ? 'photo' : 'photos'}
+                          </span>
+                        </p>
+                      )}
+                      {unresolvedDrivePhotosCount > 0 && (
+                        <p className="text-[#8E3D05] font-medium">
+                          {unresolvedDrivePhotosCount} AppSheet{' '}
+                          {unresolvedDrivePhotosCount === 1 ? 'photo is' : 'photos are'} still waiting on Google Drive file resolution.
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {unresolvedDrivePhotosCount > 0 && page.spreadsheetId && (
+                        <button
+                          type="button"
+                          disabled={isSyncingSheet}
+                          onClick={() => {
+                            if (page.spreadsheetId) {
+                              void pullFromSheetById(page.spreadsheetId);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] disabled:opacity-50 whitespace-nowrap"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{isSyncingSheet ? 'Syncing...' : 'Retry Photo Sync'}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('sheet')}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] whitespace-nowrap"
+                      >
+                        <span>Review in Sheet &amp; Data</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
               {/* Quick Event & Photo Composer Bar (Owner Mode only) */}
               {!isViewOnly && (
                 <div className="bg-[#E9F0F6] border border-[#C9D8E6] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -2526,10 +2752,24 @@ export default function App() {
               setPendingConfirm({ kind: 'delete-photo', photo: ph })
             }
             onSavePage={handleSavePageInfo}
+            lastSyncedAt={lastSyncedAt}
+            recentTeamUpdates={recentTeamUpdates}
+            unresolvedDrivePhotosCount={unresolvedDrivePhotosCount}
+            onClearRecentUpdates={() => setRecentTeamUpdates(null)}
+            onOpenAlbumFromSync={(alb) => {
+              setActiveTab('albums');
+              setReportAlbumId(alb.id);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onEditAlbumFromSync={(alb) => {
+              setEditingAlbum(alb);
+              setEventModalOpen(true);
+            }}
           />
         ) : (
           <AnnualSummaryView
             page={page}
+            projects={projects}
             albums={albums}
             photos={photos}
             projectNames={projectNames}
