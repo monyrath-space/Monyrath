@@ -97,11 +97,13 @@ interface SheetDataWorkspaceProps {
     syncedAt: string;
   } | null;
   unresolvedDrivePhotosCount?: number;
+  trashCount?: number;
   onClearRecentUpdates?: () => void;
   onOpenAlbumFromSync?: (album: EventAlbum) => void;
   onEditAlbumFromSync?: (album: EventAlbum) => void;
   onOpenAnnualReport?: () => void;
   onOpenCoordinator?: (coordinatorName: string, project: NgoProject) => void;
+  onOpenTrash?: () => void;
 }
 
 export function SheetDataWorkspace({
@@ -136,11 +138,13 @@ export function SheetDataWorkspace({
   lastSyncedAt = null,
   recentTeamUpdates = null,
   unresolvedDrivePhotosCount = 0,
+  trashCount = 0,
   onClearRecentUpdates,
   onOpenAlbumFromSync,
   onEditAlbumFromSync,
   onOpenAnnualReport,
   onOpenCoordinator,
+  onOpenTrash,
 }: SheetDataWorkspaceProps) {
   const [tableTab, setTableTab] = useState<SheetTableTab>('projects');
   const [sheetUrlInput, setSheetUrlInput] = useState(page.spreadsheetId || '');
@@ -760,6 +764,16 @@ export function SheetDataWorkspace({
           </div>
 
           <div className="pb-3 sm:pb-2 flex flex-wrap items-center gap-2">
+            {onOpenTrash && (
+              <button
+                type="button"
+                onClick={onOpenTrash}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap tabular-nums"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                <span>Trash{trashCount > 0 ? ` (${trashCount})` : ''}</span>
+              </button>
+            )}
             {onOpenAnnualReport && (
               <button
                 type="button"

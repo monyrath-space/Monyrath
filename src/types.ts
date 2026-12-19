@@ -141,3 +141,19 @@ export interface ProjectFormInput {
   teamMembers?: ProjectTeamMember[];
   communityFocalPeople?: CommunityFocalPerson[];
 }
+
+export type TrashItemKind = 'album' | 'photo' | 'project';
+
+export interface TrashItem {
+  id: string;
+  ownerId: string;
+  kind: TrashItemKind;
+  title: string;
+  subtitle: string;
+  deletedAt: string; // ISO timestamp
+  album?: EventAlbum;
+  photos?: AlbumPhoto[];
+  photo?: AlbumPhoto;
+  parentAlbumTitle?: string;
+  project?: NgoProject;
+}

@@ -9,8 +9,10 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import {
@@ -29,6 +31,7 @@ import {
   removeDriveFilePublicAccess,
   removeDriveFileReader,
   resolveAppSheetImageFile,
+  trashDriveFile,
   uploadPhotoToDrive,
 } from './services/drive';
 import {
@@ -37,19 +40,23 @@ import {
   pushAllToSpreadsheet,
 } from './services/sheets';
 import {
-  deleteAlbumAndPhotosDocs,
-  deletePhotoDoc,
-  deleteProjectDoc,
+  clearTrashItemsDocs,
+  deleteTrashItemDoc,
   deleteViewerAccessRequest,
   ensureViewerAccessConfig,
   getShareLinkInfo,
   hasViewerAccessRequest,
   listViewerAccessRequests,
   loadPageBundle,
+  loadTrashItems,
+  moveAlbumToTrashDocs,
+  movePhotoToTrashDocs,
+  moveProjectToTrashDocs,
   addViewerEmail,
   approveViewerAccessRequest,
   removeViewerEmail,
   requestViewerAccess,
+  restoreTrashItemDocs,
   saveAlbumDoc,
   saveNgoPageDoc,
   savePhotoDoc,
@@ -69,6 +76,7 @@ import type {
   NgoPage,
   NgoProject,
   ProjectFormInput,
+  TrashItem,
 } from './types';
 import {
   computeAnnualSummaryStats,
@@ -85,6 +93,12 @@ import {
   resolveCanonicalProgramName,
   sanitizeDriveFolderName,
 } from './utils/reportLogic';
+import {
+  buildAlbumTrashItem,
+  buildPhotoTrashItem,
+  buildProjectTrashItem,
+  computeRestoreTrashState,
+} from './utils/trashLogic';
 import { TopBar } from './components/TopBar';
 import { PageProfileHeader } from './components/PageProfileHeader';
 import { AlbumFeedCard } from './components/AlbumFeedCard';
@@ -103,11 +117,16 @@ import { EditPageModal } from './components/EditPageModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { AccessGate } from './components/AccessGate';
 import { HowToUseModal } from './components/HowToUseModal';
+import { TrashModal } from './components/TrashModal';
+
+const LOCAL_TRASH_STORAGE_KEY = 'horizon_trash_v1';
 
 type PendingConfirm =
   | { kind: 'delete-album'; album: EventAlbum }
   | { kind: 'delete-photo'; photo: AlbumPhoto }
   | { kind: 'delete-project'; project: NgoProject }
+  | { kind: 'permanent-delete-trash'; item: TrashItem }
+  | { kind: 'empty-trash' }
   | { kind: 'remove-viewer'; email: string }
   | { kind: 'push-overwrite-sheet'; spreadsheetId: string }
   | null;
@@ -125,6 +144,10 @@ export default function App() {
   const [statusBanner, setStatusBanner] = useState<{
     type: 'info' | 'error' | 'success';
     text: string;
+    actionLabel?: string;
+    onAction?: () => void;
+    secondaryLabel?: string;
+    onSecondary?: () => void;
   } | null>(null);
 
   // Share / View-Only State
@@ -153,6 +176,19 @@ export default function App() {
   const [projects, setProjects] = useState<NgoProject[]>(SEED_PROJECTS);
   const [albums, setAlbums] = useState<EventAlbum[]>(SEED_ALBUMS);
   const [photos, setPhotos] = useState<AlbumPhoto[]>(SEED_PHOTOS);
+  const [trashItems, setTrashItems] = useState<TrashItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(LOCAL_TRASH_STORAGE_KEY);
+      if (!saved) return [];
+      const parsed = JSON.parse(saved) as unknown;
+      return Array.isArray(parsed) ? (parsed as TrashItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [trashModalOpen, setTrashModalOpen] = useState(false);
+  const [busyTrashId, setBusyTrashId] = useState<string | null>(null);
+  const [isTrashBulkBusy, setIsTrashBulkBusy] = useState(false);
 
   // Sheet polling intentionally works from the owner's signed-in browser. Keep
   // the latest workspace values in refs so a scheduled pull never overwrites a
@@ -230,6 +266,15 @@ export default function App() {
   const [isConfirmBusy, setIsConfirmBusy] = useState(false);
 
   const isViewOnly = Boolean(shareSlugFromUrl) || isPreviewingShare;
+
+  useEffect(() => {
+    if (isCloudSynced || isViewOnly) return;
+    try {
+      localStorage.setItem(LOCAL_TRASH_STORAGE_KEY, JSON.stringify(trashItems));
+    } catch {
+      // Ignore storage quota errors in local preview
+    }
+  }, [trashItems, isCloudSynced, isViewOnly]);
 
   useEffect(() => {
     if (isViewOnly && activeTab === 'sheet') {
@@ -438,6 +483,12 @@ export default function App() {
           setProjects(existing.projects);
           setAlbums(nextAlbums);
           setPhotos(existing.photos);
+          try {
+            const loadedTrash = await loadTrashItems(signedInUser.uid);
+            setTrashItems(loadedTrash);
+          } catch {
+            setTrashItems([]);
+          }
           setIsCloudSynced(true);
           await refreshViewerManagement(nextPage.id);
           return;
@@ -475,6 +526,7 @@ export default function App() {
         setProjects([]);
         setAlbums([]);
         setPhotos([]);
+        setTrashItems([]);
         setIsCloudSynced(true);
         await refreshViewerManagement(freshPage.id);
         setStatusBanner({
@@ -547,6 +599,12 @@ export default function App() {
     setProjects(SEED_PROJECTS);
     setAlbums(SEED_ALBUMS);
     setPhotos(SEED_PHOTOS);
+    try {
+      const savedTrash = localStorage.getItem(LOCAL_TRASH_STORAGE_KEY);
+      setTrashItems(savedTrash ? (JSON.parse(savedTrash) as TrashItem[]) : []);
+    } catch {
+      setTrashItems([]);
+    }
     setStatusBanner({
       type: 'info',
       text: 'Signed out. Switched back to local sample preview.',
@@ -1718,6 +1776,159 @@ export default function App() {
     }
   };
 
+  const restoreTrashItem = async (
+    item: TrashItem,
+    options?: { silentBanner?: boolean }
+  ) => {
+    setBusyTrashId(item.id);
+    try {
+      const token = getAccessToken();
+      let driveRestoreWarning = '';
+
+      const restoreDriveIds = async (fileIds: string[]) => {
+        if (!token || fileIds.length === 0) return;
+        for (const fid of fileIds) {
+          try {
+            await trashDriveFile(token, fid, false);
+          } catch (err) {
+            if (!driveRestoreWarning) {
+              driveRestoreWarning = isGoogleApiAuthError(err)
+                ? ' Reconnect Google Drive if any Drive-backed image previews appear missing.'
+                : ' Some Drive files could not be moved out of Google Drive Trash automatically.';
+            }
+          }
+        }
+      };
+
+      const driveIdsToRestore =
+        item.kind === 'album'
+          ? (item.photos ?? []).map((p) => p.driveFileId).filter(Boolean)
+          : item.kind === 'photo' && item.photo?.driveFileId
+          ? [item.photo.driveFileId]
+          : [];
+      await restoreDriveIds(driveIdsToRestore);
+
+      const restored = computeRestoreTrashState({
+        item,
+        projects,
+        albums,
+        photos,
+        trashItems,
+        ownerId: user?.uid || 'local',
+        fallbackLocation: page.headquarters,
+      });
+
+      if (user && isCloudSynced) {
+        await restoreTrashItemDocs(user.uid, item, {
+          patchedParentAlbum: restored.patchedParentAlbum,
+          restoredParentAlbum: restored.restoredParentAlbum,
+          alsoDeleteTrashIds: restored.alsoDeleteTrashIds,
+        });
+      }
+
+      setProjects(restored.nextProjects);
+      setAlbums(restored.nextAlbums);
+      setPhotos(restored.nextPhotos);
+      setTrashItems(restored.nextTrash);
+
+      if (!options?.silentBanner) {
+        setStatusBanner({
+          type: 'success',
+          text: `Restored "${item.title}" back to your archive.${driveRestoreWarning}`,
+        });
+      }
+      await syncSheetIfLinked(
+        page,
+        restored.nextProjects,
+        restored.nextAlbums,
+        restored.nextPhotos
+      );
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : `Could not restore "${item.title}".`,
+      });
+    } finally {
+      setBusyTrashId(null);
+    }
+  };
+
+  const restoreAllTrashItems = async () => {
+    if (trashItems.length === 0) return;
+    setIsTrashBulkBusy(true);
+    try {
+      const snapshot = [...trashItems];
+      let nextProjects = [...projects];
+      let nextAlbums = [...albums];
+      let nextPhotos = [...photos];
+      let workingTrash = [...trashItems];
+      const token = getAccessToken();
+
+      // Restore albums and projects first, then individual photos
+      const orderedSnapshot = [
+        ...snapshot.filter((i) => i.kind !== 'photo'),
+        ...snapshot.filter((i) => i.kind === 'photo'),
+      ];
+
+      for (const item of orderedSnapshot) {
+        if (!workingTrash.some((t) => t.id === item.id)) continue;
+        const driveIds =
+          item.kind === 'album'
+            ? (item.photos ?? []).map((p) => p.driveFileId).filter(Boolean)
+            : item.kind === 'photo' && item.photo?.driveFileId
+            ? [item.photo.driveFileId]
+            : [];
+        if (token) {
+          for (const fid of driveIds) {
+            try {
+              await trashDriveFile(token, fid, false);
+            } catch {
+              // Best-effort Drive untrash
+            }
+          }
+        }
+        const restored = computeRestoreTrashState({
+          item,
+          projects: nextProjects,
+          albums: nextAlbums,
+          photos: nextPhotos,
+          trashItems: workingTrash,
+          ownerId: user?.uid || 'local',
+          fallbackLocation: page.headquarters,
+        });
+        if (user && isCloudSynced) {
+          await restoreTrashItemDocs(user.uid, item, {
+            patchedParentAlbum: restored.patchedParentAlbum,
+            restoredParentAlbum: restored.restoredParentAlbum,
+            alsoDeleteTrashIds: restored.alsoDeleteTrashIds,
+          });
+        }
+        nextProjects = restored.nextProjects;
+        nextAlbums = restored.nextAlbums;
+        nextPhotos = restored.nextPhotos;
+        workingTrash = restored.nextTrash;
+      }
+
+      setProjects(nextProjects);
+      setAlbums(nextAlbums);
+      setPhotos(nextPhotos);
+      setTrashItems(workingTrash);
+      setTrashModalOpen(false);
+      setStatusBanner({
+        type: 'success',
+        text: `Restored all ${snapshot.length} item(s) from Trash.`,
+      });
+      await syncSheetIfLinked(page, nextProjects, nextAlbums, nextPhotos);
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not restore all Trash items.',
+      });
+    } finally {
+      setIsTrashBulkBusy(false);
+    }
+  };
+
   // Confirmable Destructive & Workspace-Mutating Actions
   const executeConfirmedAction = async () => {
     if (!pendingConfirm) return;
@@ -1727,18 +1938,33 @@ export default function App() {
 
       if (pendingConfirm.kind === 'delete-album') {
         const target = pendingConfirm.album;
-        const childPhotos = photos.filter((p) => p.albumId === target.id);
+        const { trashItem: trashEntry, childPhotos } = buildAlbumTrashItem(
+          target,
+          photos,
+          user?.uid || target.ownerId || 'local'
+        );
+        let driveWarning = '';
 
         if (token) {
           for (const cp of childPhotos) {
             if (cp.driveFileId) {
-              await deleteDriveFile(token, cp.driveFileId);
+              try {
+                await trashDriveFile(token, cp.driveFileId, true);
+              } catch (err) {
+                if (!driveWarning) {
+                  driveWarning = isGoogleApiAuthError(err)
+                    ? ' Reconnect Google Drive if you also want Drive copies trashed.'
+                    : ' Note: some Drive files are owned by another teammate so their Drive copies stayed in place.';
+                }
+              }
             }
           }
         }
+
         if (user && isCloudSynced) {
-          await deleteAlbumAndPhotosDocs(
+          await moveAlbumToTrashDocs(
             user.uid,
+            trashEntry,
             target.id,
             childPhotos.map((p) => p.id)
           );
@@ -1748,53 +1974,153 @@ export default function App() {
         const nextAlbums = albums.filter((a) => a.id !== target.id);
         setPhotos(nextPhotos);
         setAlbums(nextAlbums);
-        setStatusBanner({ type: 'info', text: `Deleted event album "${target.title}".` });
+        setTrashItems((prev) => [trashEntry, ...prev]);
+        if (reportAlbumId === target.id) {
+          setReportAlbumId(null);
+        }
+        setStatusBanner({
+          type: 'info',
+          text: `Moved "${target.title}" (${childPhotos.length} photo(s)) to Trash.${driveWarning}`,
+          actionLabel: 'Undo',
+          onAction: () => {
+            void restoreTrashItem(trashEntry);
+          },
+          secondaryLabel: 'Open Trash',
+          onSecondary: () => setTrashModalOpen(true),
+        });
         await syncSheetIfLinked(page, projects, nextAlbums, nextPhotos);
       } else if (pendingConfirm.kind === 'delete-photo') {
         const target = pendingConfirm.photo;
+        let driveWarning = '';
         if (token && target.driveFileId) {
-          await deleteDriveFile(token, target.driveFileId);
-        }
-        if (user && isCloudSynced) {
-          await deletePhotoDoc(user.uid, target.id);
-        }
-
-        const nextPhotos = photos.filter((p) => p.id !== target.id);
-        const remainingInParent = nextPhotos.filter((p) => p.albumId === target.albumId);
-        let nextAlbums = albums;
-        const parentAlbum = albums.find((a) => a.id === target.albumId);
-        if (parentAlbum) {
-          const nextCover =
-            parentAlbum.coverPhotoUrl === target.imageUrl
-              ? remainingInParent[0]?.imageUrl ?? ''
-              : parentAlbum.coverPhotoUrl;
-          const patchedAlbum: EventAlbum = {
-            ...parentAlbum,
-            photoCount: remainingInParent.length,
-            coverPhotoUrl: nextCover,
-          };
-          nextAlbums = albums.map((a) => (a.id === parentAlbum.id ? patchedAlbum : a));
-          setAlbums(nextAlbums);
-          if (user && isCloudSynced) {
-            await saveAlbumDoc(user.uid, patchedAlbum, false);
+          try {
+            await trashDriveFile(token, target.driveFileId, true);
+          } catch (err) {
+            driveWarning = isGoogleApiAuthError(err)
+              ? ' Reconnect Google Drive if you also want the Drive copy trashed.'
+              : ' Note: the Google Drive copy stayed in Drive due to file permissions.';
           }
         }
+
+        const {
+          trashItem: trashEntry,
+          nextAlbums,
+          nextPhotos,
+          patchedParentAlbum,
+        } = buildPhotoTrashItem(
+          target,
+          albums,
+          photos,
+          user?.uid || target.ownerId || 'local'
+        );
+
+        if (user && isCloudSynced) {
+          await movePhotoToTrashDocs(
+            user.uid,
+            trashEntry,
+            target.id,
+            patchedParentAlbum
+          );
+        }
+
+        setAlbums(nextAlbums);
         setPhotos(nextPhotos);
+        setTrashItems((prev) => [trashEntry, ...prev]);
         setLightboxState(null);
-        setStatusBanner({ type: 'info', text: `Deleted "${target.fileName}".` });
+        setStatusBanner({
+          type: 'info',
+          text: `Moved "${target.fileName}" to Trash.${driveWarning}`,
+          actionLabel: 'Undo',
+          onAction: () => {
+            void restoreTrashItem(trashEntry);
+          },
+          secondaryLabel: 'Open Trash',
+          onSecondary: () => setTrashModalOpen(true),
+        });
         await syncSheetIfLinked(page, projects, nextAlbums, nextPhotos);
       } else if (pendingConfirm.kind === 'delete-project') {
         const target = pendingConfirm.project;
+        const trashEntry = buildProjectTrashItem(
+          target,
+          user?.uid || target.ownerId || 'local'
+        );
+
         if (user && isCloudSynced) {
-          await deleteProjectDoc(user.uid, target.id);
+          await moveProjectToTrashDocs(user.uid, trashEntry, target.id);
         }
         const nextProjects = projects.filter((p) => p.id !== target.id);
         setProjects(nextProjects);
+        setTrashItems((prev) => [trashEntry, ...prev]);
         if (programFilter === target.name) {
           setProgramFilter('all');
         }
-        setStatusBanner({ type: 'info', text: `Removed project "${target.name}".` });
+        setStatusBanner({
+          type: 'info',
+          text: `Moved project "${target.name}" to Trash.`,
+          actionLabel: 'Undo',
+          onAction: () => {
+            void restoreTrashItem(trashEntry);
+          },
+          secondaryLabel: 'Open Trash',
+          onSecondary: () => setTrashModalOpen(true),
+        });
         await syncSheetIfLinked(page, nextProjects, albums, photos);
+      } else if (pendingConfirm.kind === 'permanent-delete-trash') {
+        const target = pendingConfirm.item;
+        const driveIds =
+          target.kind === 'album'
+            ? (target.photos ?? []).map((p) => p.driveFileId).filter(Boolean)
+            : target.kind === 'photo' && target.photo?.driveFileId
+            ? [target.photo.driveFileId]
+            : [];
+        if (token) {
+          for (const fid of driveIds) {
+            try {
+              await deleteDriveFile(token, fid);
+            } catch {
+              // Best-effort permanent Drive delete
+            }
+          }
+        }
+        if (user && isCloudSynced) {
+          await deleteTrashItemDoc(user.uid, target.id);
+        }
+        setTrashItems((prev) => prev.filter((t) => t.id !== target.id));
+        setStatusBanner({
+          type: 'info',
+          text: `Permanently deleted "${target.title}".`,
+        });
+      } else if (pendingConfirm.kind === 'empty-trash') {
+        const allItems = [...trashItems];
+        if (token) {
+          for (const entry of allItems) {
+            const driveIds =
+              entry.kind === 'album'
+                ? (entry.photos ?? []).map((p) => p.driveFileId).filter(Boolean)
+                : entry.kind === 'photo' && entry.photo?.driveFileId
+                ? [entry.photo.driveFileId]
+                : [];
+            for (const fid of driveIds) {
+              try {
+                await deleteDriveFile(token, fid);
+              } catch {
+                // Best-effort permanent Drive delete
+              }
+            }
+          }
+        }
+        if (user && isCloudSynced) {
+          await clearTrashItemsDocs(
+            user.uid,
+            allItems.map((t) => t.id)
+          );
+        }
+        setTrashItems([]);
+        setTrashModalOpen(false);
+        setStatusBanner({
+          type: 'info',
+          text: `Emptied ${allItems.length} item(s) permanently from Trash.`,
+        });
       } else if (pendingConfirm.kind === 'remove-viewer') {
         await handleRemoveViewer(pendingConfirm.email);
       } else if (pendingConfirm.kind === 'push-overwrite-sheet') {
@@ -2123,7 +2449,7 @@ export default function App() {
         {statusBanner && (
           <div
             role="status"
-            className={`no-print mb-5 px-4 py-3 rounded-xl border text-sm flex items-center justify-between gap-4 ${
+            className={`no-print mb-5 px-4 py-3 rounded-xl border text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
               statusBanner.type === 'error'
                 ? 'bg-red-50 border-red-200 text-red-800'
                 : statusBanner.type === 'success'
@@ -2132,13 +2458,34 @@ export default function App() {
             }`}
           >
             <span className="font-medium">{statusBanner.text}</span>
-            <button
-              type="button"
-              onClick={() => setStatusBanner(null)}
-              className="text-xs font-bold text-[#B45309] hover:underline shrink-0"
-            >
-              Dismiss
-            </button>
+            <div className="flex items-center gap-3 shrink-0">
+              {statusBanner.actionLabel && statusBanner.onAction && (
+                <button
+                  type="button"
+                  onClick={statusBanner.onAction}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#163A59] rounded-md hover:bg-[#0F2B44] transition-colors whitespace-nowrap"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <span>{statusBanner.actionLabel}</span>
+                </button>
+              )}
+              {statusBanner.secondaryLabel && statusBanner.onSecondary && (
+                <button
+                  type="button"
+                  onClick={statusBanner.onSecondary}
+                  className="text-xs font-semibold text-[#163A59] hover:underline whitespace-nowrap"
+                >
+                  {statusBanner.secondaryLabel}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setStatusBanner(null)}
+                className="text-xs font-bold text-[#B45309] hover:underline shrink-0"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
 
@@ -2778,6 +3125,16 @@ export default function App() {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {trashItems.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setTrashModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap tabular-nums"
+                      >
+                        <Trash2 className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+                        <span>Trash ({trashItems.length})</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -2811,10 +3168,10 @@ export default function App() {
                   </h2>
                   <p className="mt-2 text-sm text-[#4B5E71] max-w-md mx-auto">
                     {albums.length === 0
-                      ? 'Create your first NGO event album or upload photos to begin building your annual report.'
+                      ? 'Create your first NGO event album, upload photos, or restore deleted items from Trash.'
                       : 'No albums match your current year, project, or search filter.'}
                   </p>
-                  <div className="mt-5 flex items-center justify-center gap-3">
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                     {albums.length > 0 ? (
                       <button
                         type="button"
@@ -2828,16 +3185,28 @@ export default function App() {
                         Reset Filters
                       </button>
                     ) : !isViewOnly ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingAlbum(null);
-                          setEventModalOpen(true);
-                        }}
-                        className="px-4 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206]"
-                      >
-                        Create First Event Album
-                      </button>
+                      <>
+                        {trashItems.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setTrashModalOpen(true)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] tabular-nums"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                            <span>Restore from Trash ({trashItems.length})</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingAlbum(null);
+                            setEventModalOpen(true);
+                          }}
+                          className="px-4 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206]"
+                        >
+                          Create First Event Album
+                        </button>
+                      </>
                     ) : null}
                   </div>
                 </div>
@@ -3070,6 +3439,7 @@ export default function App() {
             lastSyncedAt={lastSyncedAt}
             recentTeamUpdates={recentTeamUpdates}
             unresolvedDrivePhotosCount={unresolvedDrivePhotosCount}
+            trashCount={trashItems.length}
             onClearRecentUpdates={() => setRecentTeamUpdates(null)}
             onOpenAlbumFromSync={(alb) => {
               setActiveTab('albums');
@@ -3086,6 +3456,7 @@ export default function App() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onOpenCoordinator={(leadName) => openCoordinatorHub(leadName)}
+            onOpenTrash={() => setTrashModalOpen(true)}
           />
         ) : (
           <AnnualSummaryView
@@ -3279,15 +3650,38 @@ export default function App() {
         onOpenSheetData={() => setActiveTab('sheet')}
       />
 
+      <TrashModal
+        isOpen={trashModalOpen}
+        items={trashItems}
+        accessToken={accessToken}
+        busyTrashId={busyTrashId}
+        isBulkBusy={isTrashBulkBusy}
+        onClose={() => setTrashModalOpen(false)}
+        onRestore={(item) => {
+          void restoreTrashItem(item);
+        }}
+        onRestoreAll={() => {
+          void restoreAllTrashItems();
+        }}
+        onPermanentDelete={(item) =>
+          setPendingConfirm({ kind: 'permanent-delete-trash', item })
+        }
+        onEmptyTrash={() => setPendingConfirm({ kind: 'empty-trash' })}
+      />
+
       <ConfirmDialog
         isOpen={pendingConfirm !== null}
         title={
           pendingConfirm?.kind === 'delete-album'
-            ? `Delete "${pendingConfirm.album.title}"?`
+            ? `Move "${pendingConfirm.album.title}" to Trash?`
             : pendingConfirm?.kind === 'delete-photo'
-            ? `Delete "${pendingConfirm.photo.fileName}"?`
+            ? `Move "${pendingConfirm.photo.fileName}" to Trash?`
             : pendingConfirm?.kind === 'delete-project'
-            ? `Remove Project "${pendingConfirm.project.name}"?`
+            ? `Move Project "${pendingConfirm.project.name}" to Trash?`
+            : pendingConfirm?.kind === 'permanent-delete-trash'
+            ? `Permanently Delete "${pendingConfirm.item.title}"?`
+            : pendingConfirm?.kind === 'empty-trash'
+            ? `Empty All ${trashItems.length} Trash Items?`
             : pendingConfirm?.kind === 'remove-viewer'
             ? `Remove ${pendingConfirm.email}?`
             : pendingConfirm?.kind === 'push-overwrite-sheet'
@@ -3296,19 +3690,27 @@ export default function App() {
         }
         message={
           pendingConfirm?.kind === 'delete-album'
-            ? `This will permanently remove "${pendingConfirm.album.title}" and ${
+            ? `This moves "${pendingConfirm.album.title}" and ${
                 photos.filter((p) => p.albumId === pendingConfirm.album.id).length
-              } photo(s) from your archive${
-                accessToken ? ' and delete any synced files from Google Drive' : ''
+              } photo(s) to Trash where you can restore them anytime${
+                accessToken ? ' (synced files move to Google Drive Trash)' : ''
               }.`
             : pendingConfirm?.kind === 'delete-photo'
-            ? `This will remove "${pendingConfirm.photo.fileName}" from this event album${
+            ? `This moves "${pendingConfirm.photo.fileName}" to Trash where you can restore it anytime${
                 pendingConfirm.photo.driveFileId && accessToken
-                  ? ' and delete the file from Google Drive'
+                  ? ' (and moves the file to Google Drive Trash)'
                   : ''
               }.`
             : pendingConfirm?.kind === 'delete-project'
-            ? `This removes "${pendingConfirm.project.name}" from your Projects list. Existing event albums under this project will remain intact.`
+            ? `This moves "${pendingConfirm.project.name}" (including its team members and community focal leaders) to Trash so you can restore it anytime. Existing event albums under this project stay intact.`
+            : pendingConfirm?.kind === 'permanent-delete-trash'
+            ? `This permanently deletes "${pendingConfirm.item.title}" from Trash${
+                accessToken ? ' and permanently deletes any synced Google Drive files' : ''
+              }. This cannot be undone.`
+            : pendingConfirm?.kind === 'empty-trash'
+            ? `This permanently deletes all ${trashItems.length} item(s) in Trash${
+                accessToken ? ' and their Google Drive files' : ''
+              }. This cannot be undone.`
             : pendingConfirm?.kind === 'remove-viewer'
             ? `This person will no longer be able to open the protected archive. If photos are stored in Google Drive, their direct reader access to those files will also be removed.`
             : pendingConfirm?.kind === 'push-overwrite-sheet'
@@ -3320,7 +3722,10 @@ export default function App() {
             ? 'Push to Google Sheet'
             : pendingConfirm?.kind === 'remove-viewer'
             ? 'Remove Viewer'
-            : 'Delete'
+            : pendingConfirm?.kind === 'permanent-delete-trash' ||
+              pendingConfirm?.kind === 'empty-trash'
+            ? 'Delete Forever'
+            : 'Move to Trash'
         }
         tone={
           pendingConfirm?.kind === 'push-overwrite-sheet'

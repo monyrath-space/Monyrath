@@ -197,6 +197,27 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "pageId", "active", "createdAt", "updatedAt"]
+    },
+    "TrashItem": {
+      "title": "TrashItem",
+      "description": "Soft-deleted album, photo, or project stored for owner-only restoration or permanent removal.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["album", "photo", "project"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "subtitle": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "deletedAt": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": ["ownerId", "kind", "title", "subtitle", "deletedAt"]
     }
   },
   "firestore": {
@@ -215,6 +236,10 @@
     "/pages/{pageId}/photos/{photoId}": {
       "schema": { "$ref": "#/entities/AlbumPhoto" },
       "description": "Photos inside an NGO page, linked to an EventAlbum and Google Drive."
+    },
+    "/pages/{pageId}/trash/{trashId}": {
+      "schema": { "$ref": "#/entities/TrashItem" },
+      "description": "Owner-only Recently Deleted / Trash records enabling 1-click restoration."
     },
     "/shareLinks/{shareId}": {
       "schema": { "$ref": "#/entities/ShareLink" },

@@ -24,6 +24,8 @@ import type {
   NgoProject,
   ProjectStatus,
   ProjectTeamMember,
+  TrashItem,
+  TrashItemKind,
 } from '../types';
 
 export interface ViewerAccessRequest {
@@ -595,6 +597,310 @@ export async function deletePhotoDoc(pageId: string, photoId: string): Promise<v
   const path = `pages/${pageId}/photos/${photoId}`;
   try {
     await deleteDoc(doc(db, 'pages', pageId, 'photos', photoId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+function sanitizeProjectForStorage(project: NgoProject) {
+  const safeTeam = (project.teamMembers ?? [])
+    .filter((m) => m.name.trim().length > 0)
+    .slice(0, 60)
+    .map((m) => ({
+      id: m.id.slice(0, 80),
+      name: m.name.trim().slice(0, 120),
+      role: m.role.trim().slice(0, 120),
+      area: m.area.trim().slice(0, 160),
+      focusNote: (m.focusNote ?? '').trim().slice(0, 240),
+    }));
+  const safeFocal = (project.communityFocalPeople ?? [])
+    .filter((f) => f.name.trim().length > 0)
+    .slice(0, 100)
+    .map((f) => ({
+      id: f.id.slice(0, 80),
+      name: f.name.trim().slice(0, 120),
+      role: f.role.trim().slice(0, 120),
+      community: f.community.trim().slice(0, 180),
+      mentorshipFocus: f.mentorshipFocus.trim().slice(0, 240),
+      status: f.status,
+    }));
+  return {
+    id: project.id.slice(0, 128),
+    ownerId: project.ownerId,
+    name: project.name.slice(0, 120),
+    code: project.code.slice(0, 32),
+    lead: project.lead.slice(0, 120),
+    coordinatorRole: (project.coordinatorRole ?? '').slice(0, 120),
+    coordinatorNote: (project.coordinatorNote ?? '').slice(0, 500),
+    location: project.location.slice(0, 180),
+    status: project.status,
+    targetBeneficiaries: Math.max(0, Math.round(project.targetBeneficiaries || 0)),
+    description: project.description.slice(0, 1000),
+    focalRaisingApproach: (project.focalRaisingApproach ?? '').slice(0, 1500),
+    teamMembers: safeTeam,
+    communityFocalPeople: safeFocal,
+  };
+}
+
+function sanitizeAlbumForStorage(album: EventAlbum) {
+  return {
+    id: album.id.slice(0, 128),
+    ownerId: album.ownerId,
+    submittedBy: (album.submittedBy ?? '').slice(0, 320).toLowerCase(),
+    title: album.title.slice(0, 160),
+    description: album.description.slice(0, 2500),
+    eventDate: album.eventDate,
+    place: album.place.slice(0, 180),
+    program: album.program.slice(0, 120),
+    beneficiariesCount: Math.max(0, Math.round(album.beneficiariesCount || 0)),
+    returningParticipants: Math.max(0, Math.round(album.returningParticipants || 0)),
+    driveFolderId: album.driveFolderId.slice(0, 200),
+    photoCount: Math.max(0, Math.round(album.photoCount || 0)),
+    coverPhotoUrl: album.coverPhotoUrl.slice(0, 1000),
+  };
+}
+
+function sanitizePhotoForStorage(photo: AlbumPhoto) {
+  return {
+    id: photo.id.slice(0, 128),
+    ownerId: photo.ownerId,
+    submittedBy: (photo.submittedBy ?? '').slice(0, 320).toLowerCase(),
+    albumId: photo.albumId.slice(0, 128),
+    caption: photo.caption.slice(0, 500),
+    takenDate: photo.takenDate,
+    place: photo.place.slice(0, 180),
+    imageUrl: photo.imageUrl.slice(0, 1500),
+    driveFileId: photo.driveFileId.slice(0, 200),
+    driveWebViewLink: photo.driveWebViewLink.slice(0, 1000),
+    fileName: photo.fileName.slice(0, 240),
+    mimeType: photo.mimeType.slice(0, 100),
+    isSharedPublic: photo.isSharedPublic,
+  };
+}
+
+function serializeTrashItem(item: TrashItem) {
+  return {
+    ownerId: item.ownerId,
+    kind: item.kind,
+    title: item.title.slice(0, 240),
+    subtitle: item.subtitle.slice(0, 400),
+    deletedAt: item.deletedAt.slice(0, 64),
+    ...(item.album ? { album: sanitizeAlbumForStorage(item.album) } : {}),
+    ...(item.photos
+      ? { photos: item.photos.slice(0, 400).map((ph) => sanitizePhotoForStorage(ph)) }
+      : {}),
+    ...(item.photo ? { photo: sanitizePhotoForStorage(item.photo) } : {}),
+    ...(item.parentAlbumTitle
+      ? { parentAlbumTitle: item.parentAlbumTitle.slice(0, 200) }
+      : {}),
+    ...(item.project ? { project: sanitizeProjectForStorage(item.project) } : {}),
+  };
+}
+
+export async function loadTrashItems(pageId: string): Promise<TrashItem[]> {
+  const path = `pages/${pageId}/trash`;
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'pages', pageId, 'trash'), orderBy('deletedAt', 'desc'), limit(200))
+    );
+    const validKinds = new Set<TrashItemKind>(['album', 'photo', 'project']);
+    return snap.docs
+      .map((docSnap): TrashItem | null => {
+        const d = docSnap.data();
+        const kind = String(d.kind ?? '') as TrashItemKind;
+        if (!validKinds.has(kind)) return null;
+        return {
+          id: docSnap.id,
+          ownerId: String(d.ownerId ?? ''),
+          kind,
+          title: String(d.title ?? 'Deleted Item'),
+          subtitle: String(d.subtitle ?? ''),
+          deletedAt: String(d.deletedAt ?? ''),
+          album: d.album ? (d.album as EventAlbum) : undefined,
+          photos: Array.isArray(d.photos) ? (d.photos as AlbumPhoto[]) : undefined,
+          photo: d.photo ? (d.photo as AlbumPhoto) : undefined,
+          parentAlbumTitle: d.parentAlbumTitle ? String(d.parentAlbumTitle) : undefined,
+          project: d.project ? (d.project as NgoProject) : undefined,
+        };
+      })
+      .filter((item): item is TrashItem => item !== null);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function moveAlbumToTrashDocs(
+  pageId: string,
+  trashItem: TrashItem,
+  albumId: string,
+  photoIds: string[]
+): Promise<void> {
+  const path = `pages/${pageId}/trash/${trashItem.id}`;
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'pages', pageId, 'trash', trashItem.id), serializeTrashItem(trashItem));
+    batch.delete(doc(db, 'pages', pageId, 'albums', albumId));
+    for (const pid of photoIds.slice(0, 450)) {
+      batch.delete(doc(db, 'pages', pageId, 'photos', pid));
+    }
+    await batch.commit();
+    for (let i = 450; i < photoIds.length; i += 450) {
+      const extraBatch = writeBatch(db);
+      for (const pid of photoIds.slice(i, i + 450)) {
+        extraBatch.delete(doc(db, 'pages', pageId, 'photos', pid));
+      }
+      await extraBatch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function movePhotoToTrashDocs(
+  pageId: string,
+  trashItem: TrashItem,
+  photoId: string,
+  patchedParentAlbum?: EventAlbum
+): Promise<void> {
+  const path = `pages/${pageId}/trash/${trashItem.id}`;
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'pages', pageId, 'trash', trashItem.id), serializeTrashItem(trashItem));
+    batch.delete(doc(db, 'pages', pageId, 'photos', photoId));
+    if (patchedParentAlbum) {
+      batch.update(doc(db, 'pages', pageId, 'albums', patchedParentAlbum.id), {
+        photoCount: Math.max(0, Math.round(patchedParentAlbum.photoCount || 0)),
+        coverPhotoUrl: patchedParentAlbum.coverPhotoUrl.slice(0, 1000),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function moveProjectToTrashDocs(
+  pageId: string,
+  trashItem: TrashItem,
+  projectId: string
+): Promise<void> {
+  const path = `pages/${pageId}/trash/${trashItem.id}`;
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'pages', pageId, 'trash', trashItem.id), serializeTrashItem(trashItem));
+    batch.delete(doc(db, 'pages', pageId, 'projects', projectId));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function restoreTrashItemDocs(
+  pageId: string,
+  trashItem: TrashItem,
+  options?: {
+    patchedParentAlbum?: EventAlbum;
+    restoredParentAlbum?: EventAlbum;
+    alsoDeleteTrashIds?: string[];
+  }
+): Promise<void> {
+  const path = `pages/${pageId}/trash/${trashItem.id}`;
+  try {
+    const batch = writeBatch(db);
+    if (trashItem.kind === 'album' && trashItem.album) {
+      const alb = sanitizeAlbumForStorage(trashItem.album);
+      batch.set(doc(db, 'pages', pageId, 'albums', alb.id), {
+        ...alb,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      const firstBatchPhotos = (trashItem.photos ?? []).slice(0, 440);
+      for (const ph of firstBatchPhotos) {
+        const cleanPh = sanitizePhotoForStorage(ph);
+        batch.set(doc(db, 'pages', pageId, 'photos', cleanPh.id), {
+          ...cleanPh,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } else if (trashItem.kind === 'photo' && trashItem.photo) {
+      const cleanPh = sanitizePhotoForStorage(trashItem.photo);
+      batch.set(doc(db, 'pages', pageId, 'photos', cleanPh.id), {
+        ...cleanPh,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      if (options?.restoredParentAlbum) {
+        const cleanAlb = sanitizeAlbumForStorage(options.restoredParentAlbum);
+        batch.set(doc(db, 'pages', pageId, 'albums', cleanAlb.id), {
+          ...cleanAlb,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else if (options?.patchedParentAlbum) {
+        batch.update(doc(db, 'pages', pageId, 'albums', options.patchedParentAlbum.id), {
+          photoCount: Math.max(0, Math.round(options.patchedParentAlbum.photoCount || 0)),
+          coverPhotoUrl: options.patchedParentAlbum.coverPhotoUrl.slice(0, 1000),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } else if (trashItem.kind === 'project' && trashItem.project) {
+      const cleanPrj = sanitizeProjectForStorage(trashItem.project);
+      batch.set(doc(db, 'pages', pageId, 'projects', cleanPrj.id), {
+        ...cleanPrj,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.delete(doc(db, 'pages', pageId, 'trash', trashItem.id));
+    for (const extraTrashId of options?.alsoDeleteTrashIds ?? []) {
+      if (extraTrashId !== trashItem.id) {
+        batch.delete(doc(db, 'pages', pageId, 'trash', extraTrashId));
+      }
+    }
+    await batch.commit();
+
+    if (trashItem.kind === 'album' && (trashItem.photos?.length ?? 0) > 440) {
+      const remaining = trashItem.photos!.slice(440);
+      for (let i = 0; i < remaining.length; i += 450) {
+        const extraBatch = writeBatch(db);
+        for (const ph of remaining.slice(i, i + 450)) {
+          const cleanPh = sanitizePhotoForStorage(ph);
+          extraBatch.set(doc(db, 'pages', pageId, 'photos', cleanPh.id), {
+            ...cleanPh,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+        await extraBatch.commit();
+      }
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteTrashItemDoc(pageId: string, trashId: string): Promise<void> {
+  const path = `pages/${pageId}/trash/${trashId}`;
+  try {
+    await deleteDoc(doc(db, 'pages', pageId, 'trash', trashId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function clearTrashItemsDocs(pageId: string, trashIds: string[]): Promise<void> {
+  const path = `pages/${pageId}/trash`;
+  try {
+    for (let i = 0; i < trashIds.length; i += 450) {
+      const batch = writeBatch(db);
+      for (const tid of trashIds.slice(i, i + 450)) {
+        batch.delete(doc(db, 'pages', pageId, 'trash', tid));
+      }
+      await batch.commit();
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

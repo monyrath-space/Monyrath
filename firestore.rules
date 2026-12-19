@@ -46,6 +46,23 @@ service cloud.firestore {
         allow write: if owns(pageId);
       }
 
+      match /trash/{trashId} {
+        allow get, list: if owns(pageId);
+        allow create, update: if owns(pageId) &&
+          trashId is string &&
+          trashId.size() <= 128 &&
+          trashId.matches('^[a-zA-Z0-9_\\-]+$') &&
+          request.resource.data.ownerId == request.auth.uid &&
+          request.resource.data.kind in ['album', 'photo', 'project'] &&
+          request.resource.data.title is string &&
+          request.resource.data.title.size() <= 240 &&
+          request.resource.data.subtitle is string &&
+          request.resource.data.subtitle.size() <= 400 &&
+          request.resource.data.deletedAt is string &&
+          request.resource.data.deletedAt.size() <= 64;
+        allow delete: if owns(pageId);
+      }
+
       match /accessControl/{configId} {
         allow get: if configId == 'config' && owns(pageId);
         allow list: if false;

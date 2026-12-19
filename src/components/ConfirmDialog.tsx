@@ -41,7 +41,7 @@ export function ConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
-      className="no-print fixed inset-0 z-50 bg-[#0F2B44]/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="no-print fixed inset-0 z-[60] bg-[#0F2B44]/60 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div className="bg-white border border-[#C9D8E6] rounded-xl max-w-md w-full p-6 shadow-xl">
         <h2

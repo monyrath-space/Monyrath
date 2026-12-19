@@ -291,12 +291,36 @@ export async function removeDriveFilePublicAccess(
   );
 }
 
+export async function trashDriveFile(
+  accessToken: string,
+  driveFileId: string,
+  trashed: boolean = true
+): Promise<void> {
+  const res = await fetch(
+    `${DRIVE_FILES_API}/${encodeURIComponent(driveFileId)}?supportsAllDrives=true`,
+    {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ trashed }),
+    }
+  );
+  if (!res.ok && res.status !== 404) {
+    const errText = await res.text();
+    throw new Error(
+      `Could not ${trashed ? 'move Drive file to Trash' : 'restore Drive file from Trash'} (${res.status}): ${errText}`
+    );
+  }
+}
+
 export async function deleteDriveFile(
   accessToken: string,
   driveFileId: string
 ): Promise<void> {
   const res = await fetch(
-    `${DRIVE_FILES_API}/${encodeURIComponent(driveFileId)}`,
+    `${DRIVE_FILES_API}/${encodeURIComponent(driveFileId)}?supportsAllDrives=true`,
     {
       method: 'DELETE',
       headers: {
