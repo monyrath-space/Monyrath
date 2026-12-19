@@ -582,7 +582,7 @@ test('returning participants track repeat trainings without inflating project ta
     true
   );
 
-  assert.equal(SHEET_HEADERS.Events[11], 'returningParticipants');
+  assert.equal(SHEET_HEADERS.Events[6], 'returningParticipants');
   const serialized = albumsToRows(followUpAlbums);
   const parsed = rowsToAlbums(serialized, 'u1');
   const parsedFollowUp = parsed.find((a) => a.id === 'alb_followup');
@@ -738,7 +738,7 @@ test('project code and case variants canonicalize consistently across filters, s
   const exportedRows = albumsToRows(codeLinkedAlbums, samplePhotos);
   const exportedCodeRow = exportedRows.find((r) => r[0] === 'alb_code_ref');
   assert.ok(exportedCodeRow);
-  assert.equal(exportedCodeRow[8], '0');
+  assert.equal(exportedCodeRow[9], '0');
 });
 
 test('projectsToRows and rowsToProjects round-trip coordinator role, team members, and community focal people', async () => {

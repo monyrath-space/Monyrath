@@ -1019,12 +1019,16 @@ export const SHEET_HEADERS = {
     'place',
     'project',
     'beneficiariesCount',
+    // Keep this immediately after the unique-reach count. AppSheet maps the
+    // source table by column position as well as header names, so appending it
+    // at the end would shift Description and Drive folder values in mobile
+    // views after a website-to-Sheet update.
+    'returningParticipants',
     'description',
     'driveFolderId',
     'photoCount',
     'coverPhotoUrl',
     'submittedBy',
-    'returningParticipants',
   ],
   Photos: [
     'id',
@@ -1185,12 +1189,12 @@ export function albumsToRows(
       a.place,
       a.program,
       String(a.beneficiariesCount ?? 0),
+      String(a.returningParticipants ?? 0),
       a.description,
       a.driveFolderId,
       String(photosPerAlbum ? (photosPerAlbum.get(a.id) ?? 0) : (a.photoCount ?? 0)),
       a.coverPhotoUrl,
       a.submittedBy ?? '',
-      String(a.returningParticipants ?? 0),
     ]),
   ];
 }
