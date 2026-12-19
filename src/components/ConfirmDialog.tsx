@@ -9,6 +9,8 @@ interface ConfirmDialogProps {
   tone?: 'danger' | 'primary';
   isBusy?: boolean;
   progress?: { label: string; completed?: number; total?: number } | null;
+  isMinimized?: boolean;
+  onMinimize?: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -22,6 +24,8 @@ export function ConfirmDialog({
   tone = 'primary',
   isBusy = false,
   progress = null,
+  isMinimized = false,
+  onMinimize,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -36,7 +40,7 @@ export function ConfirmDialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, isBusy, onCancel]);
 
-  if (!isOpen) return null;
+  if (!isOpen || isMinimized) return null;
 
   return (
     <div
@@ -72,6 +76,15 @@ export function ConfirmDialog({
           </div>
         )}
         <div className="mt-6 flex items-center justify-end gap-3">
+          {isBusy && onMinimize && (
+            <button
+              type="button"
+              onClick={onMinimize}
+              className="mr-auto px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+            >
+              Continue in background
+            </button>
+          )}
           <button
             type="button"
             disabled={isBusy}

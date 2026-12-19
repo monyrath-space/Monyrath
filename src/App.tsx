@@ -5,6 +5,7 @@ import {
   FileSpreadsheet,
   FolderOpen,
   ImagePlus,
+  Loader2,
   MapPin,
   Pencil,
   Plus,
@@ -341,6 +342,7 @@ export default function App() {
 
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
   const [isConfirmBusy, setIsConfirmBusy] = useState(false);
+  const [isConfirmMinimized, setIsConfirmMinimized] = useState(false);
 
   const isViewOnly = Boolean(shareSlugFromUrl) || isPreviewingShare;
   const canViewActivity = canViewActivityDashboard({
@@ -365,6 +367,10 @@ export default function App() {
       setActivityEvents((prev) => (prev.length > 0 ? [] : prev));
     }
   }, [canViewActivity]);
+
+  useEffect(() => {
+    if (!isConfirmBusy) setIsConfirmMinimized(false);
+  }, [isConfirmBusy]);
 
   useEffect(() => {
     if (isViewOnly && activeTab === 'sheet') {
@@ -4328,6 +4334,47 @@ export default function App() {
         onEmptyTrash={() => setPendingConfirm({ kind: 'empty-trash' })}
       />
 
+      {isConfirmBusy && isConfirmMinimized && (
+        <button
+          type="button"
+          onClick={() => setIsConfirmMinimized(false)}
+          aria-label="Show background action progress"
+          className="no-print fixed bottom-5 right-5 z-[60] w-[min(23rem,calc(100vw-2.5rem))] rounded-xl border border-[#9FC0DA] bg-white p-4 text-left shadow-2xl transition hover:border-[#163A59] focus:outline-none focus:ring-2 focus:ring-[#B45309]"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F0F6]">
+              <Loader2 className="h-5 w-5 animate-spin text-[#163A59]" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-[#122334]">
+                {confirmProgress?.label ?? 'Finishing your secure update…'}
+              </span>
+              <span className="mt-0.5 block text-xs text-[#4B5E71]">
+                {typeof confirmProgress?.completed === 'number' && typeof confirmProgress?.total === 'number'
+                  ? `${confirmProgress.completed} of ${confirmProgress.total} photos complete`
+                  : 'You can browse while this completes.'}
+              </span>
+            </span>
+            <span className="text-xs font-semibold text-[#B45309]">Show</span>
+          </div>
+          {typeof confirmProgress?.completed === 'number' &&
+            typeof confirmProgress?.total === 'number' &&
+            confirmProgress.total > 0 && (
+              <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-[#DCE4EC]">
+                <span
+                  className="block h-full rounded-full bg-[#B45309] transition-all duration-200"
+                  style={{
+                    width: `${Math.round((confirmProgress.completed / confirmProgress.total) * 100)}%`,
+                  }}
+                />
+              </span>
+            )}
+          <span className="mt-3 block border-t border-[#DCE4EC] pt-2.5 text-[11px] leading-relaxed text-[#4B5E71]">
+            Browsing is safe. Please wait to add, edit, upload, or start another sync until this card finishes.
+          </span>
+        </button>
+      )}
+
       <ConfirmDialog
         isOpen={pendingConfirm !== null}
         title={
@@ -4399,6 +4446,8 @@ export default function App() {
         }
         isBusy={isConfirmBusy}
         progress={confirmProgress}
+        isMinimized={isConfirmMinimized}
+        onMinimize={() => setIsConfirmMinimized(true)}
         onConfirm={() => {
           void executeConfirmedAction();
         }}
