@@ -1043,8 +1043,6 @@ export const SHEET_HEADERS = {
     'mimeType',
     'isSharedPublic',
     'submittedBy',
-    // Appended so existing AppSheet column positions stay unchanged.
-    'contentHash',
   ],
 } as const;
 
@@ -1217,7 +1215,6 @@ export function photosToRows(photos: AlbumPhoto[]): string[][] {
       p.mimeType,
       String(p.isSharedPublic),
       p.submittedBy ?? '',
-      p.contentHash ?? '',
     ]),
   ];
 }
