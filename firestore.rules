@@ -17,7 +17,9 @@ service cloud.firestore {
 
     function isApprovedViewer(pageId) {
       return signedIn() &&
+        request.auth.token.email is string &&
         exists(/databases/$(database)/documents/pages/$(pageId)/accessControl/config) &&
+        'allowedEmails' in get(/databases/$(database)/documents/pages/$(pageId)/accessControl/config).data &&
         (
           request.auth.token.email in
             get(/databases/$(database)/documents/pages/$(pageId)/accessControl/config).data.allowedEmails ||

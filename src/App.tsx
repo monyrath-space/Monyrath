@@ -160,6 +160,8 @@ export default function App() {
   );
   const [isPreviewingShare, setIsPreviewingShare] = useState(false);
   const [shareNotFound, setShareNotFound] = useState(false);
+  const [shareNotFoundReason, setShareNotFoundReason] = useState<string | null>(null);
+  const [shareRetryCount, setShareRetryCount] = useState(0);
   const [sharePageId, setSharePageId] = useState<string | null>(null);
   const [hasShareAccess, setHasShareAccess] = useState(false);
   const [shareRequestSent, setShareRequestSent] = useState(false);
@@ -352,6 +354,8 @@ export default function App() {
     if (!shareSlugFromUrl || !authReady) return;
     let cancelled = false;
     setHasShareAccess(false);
+    setShareNotFound(false);
+    setShareNotFoundReason(null);
     setShareRequestSent(false);
     setShareAccessMessage(null);
 
@@ -366,8 +370,22 @@ export default function App() {
     const run = async () => {
       try {
         const shareInfo = await getShareLinkInfo(shareSlugFromUrl, { preferServer: true });
-        if (!shareInfo?.active) {
-          if (!cancelled) setShareNotFound(true);
+        if (!shareInfo) {
+          if (!cancelled) {
+            setShareNotFoundReason(
+              'This share link was not found in the archive. The owner may not have enabled sharing yet or may have replaced the link.'
+            );
+            setShareNotFound(true);
+          }
+          return;
+        }
+        if (!shareInfo.active) {
+          if (!cancelled) {
+            setShareNotFoundReason(
+              'This share link was turned off or replaced by the owner. Ask the owner to copy the latest link from Share View-Only.'
+            );
+            setShareNotFound(true);
+          }
           return;
         }
         if (cancelled) return;
@@ -376,7 +394,12 @@ export default function App() {
         try {
           const bundle = await loadPageBundle(shareInfo.pageId, { preferServer: true });
           if (!bundle || !bundle.page.isPublicShared) {
-            if (!cancelled) setShareNotFound(true);
+            if (!cancelled) {
+              setShareNotFoundReason(
+                'Sharing is currently turned off for this archive. Ask the owner to click Enable Link in Share View-Only.'
+              );
+              setShareNotFound(true);
+            }
             return;
           }
           if (cancelled) return;
@@ -386,6 +409,7 @@ export default function App() {
           setPhotos(bundle.photos);
           setTrashItems([]);
           setShareNotFound(false);
+          setShareNotFoundReason(null);
           setHasShareAccess(true);
         } catch (bundleErr) {
           if (!isFirestorePermissionDeniedError(bundleErr)) {
@@ -399,18 +423,35 @@ export default function App() {
             setShareNotFound(false);
             return;
           }
-          const requested = await hasViewerAccessRequest(shareInfo.pageId, user.uid);
-          if (cancelled) return;
-          setShareRequestSent(requested);
-          setShareAccessMessage(
-            requested
-              ? 'Your request is waiting for the archive owner.'
-              : 'Your Google account has not been approved yet.'
-          );
+          try {
+            const requested = await hasViewerAccessRequest(shareInfo.pageId, user.uid);
+            if (cancelled) return;
+            setShareRequestSent(requested);
+            setShareAccessMessage(
+              requested
+                ? 'Your request is waiting for the archive owner.'
+                : 'Your Google account has not been approved yet.'
+            );
+          } catch {
+            if (cancelled) return;
+            setShareRequestSent(false);
+            setShareAccessMessage(
+              'Your Google account has not been approved yet. Tap Request view access below or try again.'
+            );
+          }
           setShareNotFound(false);
         }
-      } catch {
-        if (!cancelled) setShareNotFound(true);
+      } catch (lookupErr) {
+        if (!cancelled) {
+          const isDenied = isFirestorePermissionDeniedError(lookupErr);
+          const unverifiedNote = !user.emailVerified ? ' Your Google email is not marked verified.' : '';
+          setShareNotFoundReason(
+            isDenied
+              ? `Could not verify this share link with ${user.email || 'this Google account'} (permission denied).${unverifiedNote}`
+              : 'Could not reach the archive right now to verify this share link. Check your internet connection and tap Retry.'
+          );
+          setShareNotFound(true);
+        }
       } finally {
         if (!cancelled) setIsLoadingPage(false);
       }
@@ -420,7 +461,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [authReady, shareSlugFromUrl, user]);
+  }, [authReady, shareRetryCount, shareSlugFromUrl, user]);
 
   // A visitor with access to the protected link receives the latest archive
   // without needing a new link. Fetch straight from Firestore servers on manual
@@ -532,6 +573,12 @@ export default function App() {
             setTrashItems([]);
           }
           setIsCloudSynced(true);
+          // Self-heal missing/inactive shareLinks record whenever the owner's page is shared.
+          if (nextPage.isPublicShared && nextPage.shareId) {
+            void syncShareLinkDoc(signedInUser.uid, nextPage.id, nextPage.shareId, true).catch(() => {
+              // Non-blocking: owner can still toggle sharing from Share View-Only.
+            });
+          }
           await refreshViewerManagement(nextPage.id);
           return;
         }
@@ -653,6 +700,7 @@ export default function App() {
     setShareRequestSent(false);
     setShareAccessMessage(null);
     setShareNotFound(false);
+    setShareNotFoundReason(null);
     setPage(SEED_PAGE);
     setProjects(SEED_PROJECTS);
     setAlbums(SEED_ALBUMS);
@@ -2450,13 +2498,45 @@ export default function App() {
   if (shareNotFound) {
     return (
       <div className="min-h-screen bg-[#F3F6F8] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-[#DCE4EC] rounded-xl p-8 text-center">
+        <div className="max-w-md w-full bg-white border border-[#DCE4EC] rounded-2xl shadow-sm p-8 text-center">
           <h1 className="font-serif text-2xl font-semibold text-[#122334]">
             Report Link Unavailable
           </h1>
           <p className="mt-3 text-sm text-[#4B5E71] leading-relaxed">
-            This view-only NGO report link is either private or no longer active. Please contact the organization owner for an updated link.
+            {shareNotFoundReason ||
+              'This view-only NGO report link is either private or no longer active. Please contact the organization owner for an updated link.'}
           </p>
+          {shareSlugFromUrl && (
+            <p className="mt-3 text-xs font-mono text-[#4B5E71] bg-[#F2F6FA] border border-[#DCE4EC] rounded-lg px-3 py-2 break-all">
+              Link ID: {shareSlugFromUrl}
+            </p>
+          )}
+          {user && (
+            <p className="mt-3 text-xs text-[#4B5E71]">
+              Signed in as <span className="font-semibold text-[#163A59]">{user.email}</span>
+            </p>
+          )}
+          <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setShareRetryCount((prev) => prev + 1)}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  void handleSignOut();
+                }}
+                className="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors"
+              >
+                Switch Account
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
