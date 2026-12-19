@@ -121,6 +121,7 @@ import {
 } from './utils/activityLogic';
 import { compressAvatarToDataUrl } from './utils/avatarUtils';
 import { findExactPhotoDuplicate, normalizeContentHash } from './utils/photoDuplicateLogic';
+import { runWithConcurrency } from './utils/asyncPool';
 import { TopBar } from './components/TopBar';
 import { PageProfileHeader } from './components/PageProfileHeader';
 import { AlbumFeedCard } from './components/AlbumFeedCard';
@@ -247,6 +248,11 @@ export default function App() {
   const [trashModalOpen, setTrashModalOpen] = useState(false);
   const [busyTrashId, setBusyTrashId] = useState<string | null>(null);
   const [isTrashBulkBusy, setIsTrashBulkBusy] = useState(false);
+  const [confirmProgress, setConfirmProgress] = useState<{
+    label: string;
+    completed?: number;
+    total?: number;
+  } | null>(null);
 
   // Activity Analytics & Tracking State (loaded strictly from Firestore for the archive admin)
   const [activityEvents, setActivityEvents] = useState<ActivityEvent[]>([]);
@@ -2469,8 +2475,32 @@ export default function App() {
   const executeConfirmedAction = async () => {
     if (!pendingConfirm) return;
     setIsConfirmBusy(true);
+    setConfirmProgress(null);
     try {
       const token = getAccessToken();
+      const runDriveWork = async (
+        fileIds: string[],
+        label: string,
+        work: (fileId: string) => Promise<void>,
+        onFailure?: (error: unknown) => void
+      ) => {
+        if (!token) return;
+        const uniqueIds = Array.from(new Set(fileIds.filter(Boolean)));
+        if (uniqueIds.length === 0) return;
+        setConfirmProgress({ label, completed: 0, total: uniqueIds.length });
+        await runWithConcurrency(
+          uniqueIds,
+          3,
+          async (fileId) => {
+            try {
+              await work(fileId);
+            } catch (error) {
+              onFailure?.(error);
+            }
+          },
+          (completed, total) => setConfirmProgress({ label, completed, total })
+        );
+      };
 
       if (pendingConfirm.kind === 'delete-album') {
         const target = pendingConfirm.album;
@@ -2481,22 +2511,20 @@ export default function App() {
         );
         let driveWarning = '';
 
-        if (token) {
-          for (const cp of childPhotos) {
-            if (cp.driveFileId) {
-              try {
-                await trashDriveFile(token, cp.driveFileId, true);
-              } catch (err) {
-                if (!driveWarning) {
-                  driveWarning = isGoogleApiAuthError(err)
-                    ? ' Reconnect Google Drive if you also want Drive copies trashed.'
-                    : ' Note: some Drive files are owned by another teammate so their Drive copies stayed in place.';
-                }
-              }
+        await runDriveWork(
+          childPhotos.map((photo) => photo.driveFileId),
+          'Moving photos to Google Drive Trash…',
+          (fileId) => trashDriveFile(token!, fileId, true),
+          (err) => {
+            if (!driveWarning) {
+              driveWarning = isGoogleApiAuthError(err)
+                ? ' Reconnect Google Drive if you also want Drive copies trashed.'
+                : ' Note: some Drive files are owned by another teammate so their Drive copies stayed in place.';
             }
           }
-        }
+        );
 
+        setConfirmProgress({ label: 'Saving a recoverable copy in the secure archive…' });
         if (user && isCloudSynced) {
           await moveAlbumToTrashDocs(
             user.uid,
@@ -2524,19 +2552,23 @@ export default function App() {
           secondaryLabel: 'Open Trash',
           onSecondary: () => setTrashModalOpen(true),
         });
+        setConfirmProgress({ label: 'Syncing the Google Sheet and AppSheet data…' });
         await syncSheetIfLinked(page, projects, nextAlbums, nextPhotos);
       } else if (pendingConfirm.kind === 'delete-photo') {
         const target = pendingConfirm.photo;
         let driveWarning = '';
-        if (token && target.driveFileId) {
-          try {
-            await trashDriveFile(token, target.driveFileId, true);
-          } catch (err) {
-            driveWarning = isGoogleApiAuthError(err)
-              ? ' Reconnect Google Drive if you also want the Drive copy trashed.'
-              : ' Note: the Google Drive copy stayed in Drive due to file permissions.';
+        await runDriveWork(
+          target.driveFileId ? [target.driveFileId] : [],
+          'Moving photo to Google Drive Trash…',
+          (fileId) => trashDriveFile(token!, fileId, true),
+          (err) => {
+            if (!driveWarning) {
+              driveWarning = isGoogleApiAuthError(err)
+                ? ' Reconnect Google Drive if you also want the Drive copy trashed.'
+                : ' Note: the Google Drive copy stayed in Drive due to file permissions.';
+            }
           }
-        }
+        );
 
         const {
           trashItem: trashEntry,
@@ -2550,6 +2582,7 @@ export default function App() {
           user?.uid || target.ownerId || 'local'
         );
 
+        setConfirmProgress({ label: 'Saving a recoverable copy in the secure archive…' });
         if (user && isCloudSynced) {
           await movePhotoToTrashDocs(
             user.uid,
@@ -2573,6 +2606,7 @@ export default function App() {
           secondaryLabel: 'Open Trash',
           onSecondary: () => setTrashModalOpen(true),
         });
+        setConfirmProgress({ label: 'Syncing the Google Sheet and AppSheet data…' });
         await syncSheetIfLinked(page, projects, nextAlbums, nextPhotos);
       } else if (pendingConfirm.kind === 'delete-project') {
         const target = pendingConfirm.project;
@@ -2600,6 +2634,7 @@ export default function App() {
           secondaryLabel: 'Open Trash',
           onSecondary: () => setTrashModalOpen(true),
         });
+        setConfirmProgress({ label: 'Syncing the Google Sheet and AppSheet data…' });
         await syncSheetIfLinked(page, nextProjects, albums, photos);
       } else if (pendingConfirm.kind === 'permanent-delete-trash') {
         const target = pendingConfirm.item;
@@ -2609,15 +2644,12 @@ export default function App() {
             : target.kind === 'photo' && target.photo?.driveFileId
             ? [target.photo.driveFileId]
             : [];
-        if (token) {
-          for (const fid of driveIds) {
-            try {
-              await deleteDriveFile(token, fid);
-            } catch {
-              // Best-effort permanent Drive delete
-            }
-          }
-        }
+        await runDriveWork(
+          driveIds,
+          'Removing Drive files permanently…',
+          (fileId) => deleteDriveFile(token!, fileId)
+        );
+        setConfirmProgress({ label: 'Removing the permanent Trash record…' });
         if (user && isCloudSynced) {
           await deleteTrashItemDoc(user.uid, target.id);
         }
@@ -2628,23 +2660,19 @@ export default function App() {
         });
       } else if (pendingConfirm.kind === 'empty-trash') {
         const allItems = [...trashItems];
-        if (token) {
-          for (const entry of allItems) {
-            const driveIds =
-              entry.kind === 'album'
-                ? (entry.photos ?? []).map((p) => p.driveFileId).filter(Boolean)
-                : entry.kind === 'photo' && entry.photo?.driveFileId
-                ? [entry.photo.driveFileId]
-                : [];
-            for (const fid of driveIds) {
-              try {
-                await deleteDriveFile(token, fid);
-              } catch {
-                // Best-effort permanent Drive delete
-              }
-            }
-          }
-        }
+        const driveIds = allItems.flatMap((entry) =>
+          entry.kind === 'album'
+            ? (entry.photos ?? []).map((photo) => photo.driveFileId).filter(Boolean)
+            : entry.kind === 'photo' && entry.photo?.driveFileId
+            ? [entry.photo.driveFileId]
+            : []
+        );
+        await runDriveWork(
+          driveIds,
+          'Removing Drive files permanently…',
+          (fileId) => deleteDriveFile(token!, fileId)
+        );
+        setConfirmProgress({ label: 'Clearing the permanent Trash records…' });
         if (user && isCloudSynced) {
           await clearTrashItemsDocs(
             user.uid,
@@ -2690,6 +2718,7 @@ export default function App() {
       });
     } finally {
       setIsConfirmBusy(false);
+      setConfirmProgress(null);
       setPendingConfirm(null);
     }
   };
@@ -4369,6 +4398,7 @@ export default function App() {
             : 'danger'
         }
         isBusy={isConfirmBusy}
+        progress={confirmProgress}
         onConfirm={() => {
           void executeConfirmedAction();
         }}

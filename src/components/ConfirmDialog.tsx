@@ -8,6 +8,7 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   tone?: 'danger' | 'primary';
   isBusy?: boolean;
+  progress?: { label: string; completed?: number; total?: number } | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -20,6 +21,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   tone = 'primary',
   isBusy = false,
+  progress = null,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -51,6 +53,24 @@ export function ConfirmDialog({
           {title}
         </h2>
         <p className="mt-2.5 text-sm text-[#4B5E71] leading-relaxed">{message}</p>
+        {isBusy && progress && (
+          <div className="mt-4 rounded-lg border border-[#C9D8E6] bg-[#F2F6FA] p-3" aria-live="polite">
+            <p className="text-xs font-semibold text-[#163A59]">{progress.label}</p>
+            {typeof progress.completed === 'number' && typeof progress.total === 'number' && progress.total > 0 && (
+              <>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#DCE4EC]">
+                  <div
+                    className="h-full rounded-full bg-[#B45309] transition-all duration-200"
+                    style={{ width: `${Math.round((progress.completed / progress.total) * 100)}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-xs text-[#4B5E71] tabular-nums">
+                  {progress.completed} of {progress.total} photo{progress.total === 1 ? '' : 's'} complete
+                </p>
+              </>
+            )}
+          </div>
+        )}
         <div className="mt-6 flex items-center justify-end gap-3">
           <button
             type="button"
