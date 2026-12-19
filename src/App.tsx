@@ -113,7 +113,11 @@ import {
   buildProjectTrashItem,
   computeRestoreTrashState,
 } from './utils/trashLogic';
-import { computeUploadBatchProgress } from './utils/activityLogic';
+import {
+  ACTIVITY_ADMIN_EMAIL,
+  canViewActivityDashboard,
+  computeUploadBatchProgress,
+} from './utils/activityLogic';
 import { compressAvatarToDataUrl } from './utils/avatarUtils';
 import { TopBar } from './components/TopBar';
 import { PageProfileHeader } from './components/PageProfileHeader';
@@ -242,17 +246,8 @@ export default function App() {
   const [busyTrashId, setBusyTrashId] = useState<string | null>(null);
   const [isTrashBulkBusy, setIsTrashBulkBusy] = useState(false);
 
-  // Activity Analytics & Tracking State
-  const [activityEvents, setActivityEvents] = useState<ActivityEvent[]>(() => {
-    try {
-      const saved = localStorage.getItem(LOCAL_ACTIVITY_STORAGE_KEY);
-      if (!saved) return [];
-      const parsed = JSON.parse(saved) as unknown;
-      return Array.isArray(parsed) ? (parsed as ActivityEvent[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Activity Analytics & Tracking State (loaded strictly from Firestore for the archive admin)
+  const [activityEvents, setActivityEvents] = useState<ActivityEvent[]>([]);
   const [isLoadingActivity, setIsLoadingActivity] = useState(false);
   const [isClearingActivity, setIsClearingActivity] = useState(false);
   const sessionIdRef = useRef<string>(getOrCreateSessionId());
@@ -337,6 +332,13 @@ export default function App() {
   const [isConfirmBusy, setIsConfirmBusy] = useState(false);
 
   const isViewOnly = Boolean(shareSlugFromUrl) || isPreviewingShare;
+  const canViewActivity = canViewActivityDashboard({
+    isViewOnly,
+    isCloudSynced,
+    userUid: user?.uid,
+    userEmail: user?.email,
+    pageOwnerId: page.ownerId,
+  });
 
   useEffect(() => {
     if (isCloudSynced || isViewOnly) return;
@@ -348,24 +350,31 @@ export default function App() {
   }, [trashItems, isCloudSynced, isViewOnly]);
 
   useEffect(() => {
-    if (isCloudSynced || isViewOnly) return;
-    try {
-      localStorage.setItem(LOCAL_ACTIVITY_STORAGE_KEY, JSON.stringify(activityEvents.slice(0, 250)));
-    } catch {
-      // Ignore storage quota errors in local preview
+    if (!canViewActivity) {
+      setActivityEvents((prev) => (prev.length > 0 ? [] : prev));
     }
-  }, [activityEvents, isCloudSynced, isViewOnly]);
+  }, [canViewActivity]);
 
   useEffect(() => {
-    if (isViewOnly && (activeTab === 'sheet' || activeTab === 'activity')) {
+    if (isViewOnly && activeTab === 'sheet') {
+      setActiveTab('albums');
+    } else if (activeTab === 'activity' && !canViewActivity) {
       setActiveTab('albums');
     }
-  }, [isViewOnly, activeTab]);
+  }, [isViewOnly, activeTab, canViewActivity]);
 
   const refreshActivityEvents = useCallback(
     async (overridePageId?: string) => {
-      const targetPageId = overridePageId ?? userRef.current?.uid;
-      if (!targetPageId || (!cloudSyncedRef.current && !overridePageId)) return;
+      const activeUser = userRef.current;
+      const targetPageId = overridePageId ?? activeUser?.uid;
+      if (!targetPageId || !activeUser || (!cloudSyncedRef.current && !overridePageId)) return;
+      if (
+        activeUser.uid !== targetPageId ||
+        (activeUser.email ?? '').trim().toLowerCase() !== ACTIVITY_ADMIN_EMAIL
+      ) {
+        setActivityEvents([]);
+        return;
+      }
       setIsLoadingActivity(true);
       try {
         const items = await loadActivityEvents(targetPageId, 1000);
@@ -413,14 +422,16 @@ export default function App() {
 
       if (activeUser && (cloudSyncedRef.current || isSharedViewerSession)) {
         const targetPageId = isSharedViewerSession && sharePageId ? sharePageId : activeUser.uid;
-        if (!isSharedViewerSession) {
+        const isAdminOwner =
+          !isSharedViewerSession &&
+          activeUser.uid === pageRef.current.ownerId &&
+          actorEmail === ACTIVITY_ADMIN_EMAIL;
+        if (isAdminOwner) {
           setActivityEvents((prev) => [event, ...prev].slice(0, 1000));
         }
         void recordActivityEvent(targetPageId, event).catch(() => {
           // Never interrupt user actions if telemetry fails
         });
-      } else if (!shareSlugFromUrl) {
-        setActivityEvents((prev) => [event, ...prev].slice(0, 250));
       }
     },
     [hasShareAccess, isPreviewingShare, sharePageId, shareSlugFromUrl]
@@ -460,12 +471,12 @@ export default function App() {
     });
   }, [reportAlbumId, albums, trackActivity]);
 
-  // Load fresh activity history whenever owner switches to Activity tab.
+  // Load fresh activity history whenever the owner opens the Activity tab.
   useEffect(() => {
-    if (activeTab === 'activity' && !isViewOnly && isCloudSynced && user) {
+    if (activeTab === 'activity' && canViewActivity && user) {
       void refreshActivityEvents(user.uid);
     }
-  }, [activeTab, isViewOnly, isCloudSynced, user, refreshActivityEvents]);
+  }, [activeTab, canViewActivity, user, refreshActivityEvents]);
 
   const handleGoogleApiAuthFailure = useCallback((error: unknown): boolean => {
     if (!isGoogleApiAuthError(error)) return false;
@@ -757,7 +768,14 @@ export default function App() {
               // Non-blocking: owner can still toggle sharing from Share View-Only.
             });
           }
-          void refreshActivityEvents(nextPage.id);
+          if (
+            signedInUser.uid === nextPage.ownerId &&
+            (signedInUser.email ?? '').trim().toLowerCase() === ACTIVITY_ADMIN_EMAIL
+          ) {
+            void refreshActivityEvents(nextPage.id);
+          } else {
+            setActivityEvents([]);
+          }
           await refreshViewerManagement(nextPage.id);
           return;
         }
@@ -2586,6 +2604,7 @@ export default function App() {
           text: `Emptied ${allItems.length} item(s) permanently from Trash.`,
         });
       } else if (pendingConfirm.kind === 'clear-activity') {
+        if (!canViewActivity) return;
         setIsClearingActivity(true);
         try {
           const ids = activityEvents.map((ev) => ev.id);
@@ -2802,6 +2821,7 @@ export default function App() {
     : null;
 
   const handleSelectTab = (tab: AppTab) => {
+    if (tab === 'activity' && !canViewActivity) return;
     setActiveTab(tab);
     setReportAlbumId(null);
   };
@@ -2910,6 +2930,7 @@ export default function App() {
         orgName={page.name}
         activeTab={activeTab}
         isViewOnly={isViewOnly}
+        canViewActivity={canViewActivity}
         onSelectTab={handleSelectTab}
         onScrollToAbout={() => {
           setActiveTab('albums');
@@ -2941,6 +2962,7 @@ export default function App() {
         photoCount={linkedPhotosCount}
         activeTab={activeTab}
         isViewOnly={isViewOnly}
+        canViewActivity={canViewActivity}
         isPreviewingShare={isPreviewingShare}
         user={user}
         hasDriveToken={Boolean(accessToken)}
@@ -3994,7 +4016,7 @@ export default function App() {
             onOpenCoordinator={(leadName) => openCoordinatorHub(leadName)}
             onOpenTrash={() => setTrashModalOpen(true)}
           />
-        ) : activeTab === 'activity' && !isViewOnly ? (
+        ) : activeTab === 'activity' && canViewActivity ? (
           <ActivityDashboard
             events={activityEvents}
             isLoading={isLoadingActivity}

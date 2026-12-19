@@ -89,7 +89,9 @@ service cloud.firestore {
       }
 
       match /activityEvents/{eventId} {
-        allow get, list: if owns(pageId);
+        allow get, list: if owns(pageId) &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'monyrathket@gmail.com';
         allow create: if canView(pageId) &&
           eventId is string &&
           eventId.size() <= 128 &&
@@ -114,7 +116,9 @@ service cloud.firestore {
           request.resource.data.occurredAt.size() <= 64 &&
           request.resource.data.createdAt == request.time;
         allow update: if false;
-        allow delete: if owns(pageId);
+        allow delete: if owns(pageId) &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'monyrathket@gmail.com';
       }
     }
 

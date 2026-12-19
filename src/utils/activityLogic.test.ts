@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildActivityCsv,
+  canViewActivityDashboard,
   computeActivityAnalytics,
   computeUploadBatchProgress,
   filterActivityEvents,
@@ -148,4 +149,65 @@ test('buildActivityCsv serializes header and escapes values cleanly', () => {
   const csv = buildActivityCsv(sampleEvents.slice(0, 1));
   assert.match(csv, /"Timestamp \(ISO\)","Action","Content Type"/);
   assert.match(csv, /"alice@gmail\.com"/);
+});
+
+test('canViewActivityDashboard grants access strictly to the signed-in owner email', () => {
+  assert.equal(
+    canViewActivityDashboard({
+      isViewOnly: false,
+      isCloudSynced: true,
+      userUid: 'owner_uid',
+      userEmail: 'MonyrathKet@gmail.com',
+      pageOwnerId: 'owner_uid',
+    }),
+    true
+  );
+
+  // Blocked when signed out / preview mode
+  assert.equal(
+    canViewActivityDashboard({
+      isViewOnly: false,
+      isCloudSynced: false,
+      userUid: null,
+      userEmail: null,
+      pageOwnerId: 'owner_uid',
+    }),
+    false
+  );
+
+  // Blocked for any other signed-in Google account
+  assert.equal(
+    canViewActivityDashboard({
+      isViewOnly: false,
+      isCloudSynced: true,
+      userUid: 'other_uid',
+      userEmail: 'aocwells@gmail.com',
+      pageOwnerId: 'other_uid',
+    }),
+    false
+  );
+
+  // Blocked in view-only / shared link mode even for owner email
+  assert.equal(
+    canViewActivityDashboard({
+      isViewOnly: true,
+      isCloudSynced: true,
+      userUid: 'owner_uid',
+      userEmail: 'monyrathket@gmail.com',
+      pageOwnerId: 'owner_uid',
+    }),
+    false
+  );
+
+  // Blocked when UID does not match page owner
+  assert.equal(
+    canViewActivityDashboard({
+      isViewOnly: false,
+      isCloudSynced: true,
+      userUid: 'different_uid',
+      userEmail: 'monyrathket@gmail.com',
+      pageOwnerId: 'owner_uid',
+    }),
+    false
+  );
 });

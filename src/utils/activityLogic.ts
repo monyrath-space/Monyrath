@@ -5,6 +5,22 @@ import type {
   UploadProgressItem,
 } from '../types';
 
+export const ACTIVITY_ADMIN_EMAIL = 'monyrathket@gmail.com';
+
+export function canViewActivityDashboard(params: {
+  isViewOnly: boolean;
+  isCloudSynced: boolean;
+  userUid?: string | null;
+  userEmail?: string | null;
+  pageOwnerId?: string | null;
+}): boolean {
+  if (params.isViewOnly || !params.isCloudSynced) return false;
+  if (!params.userUid || !params.pageOwnerId || params.userUid !== params.pageOwnerId) {
+    return false;
+  }
+  return (params.userEmail ?? '').trim().toLowerCase() === ACTIVITY_ADMIN_EMAIL;
+}
+
 export type ActivityTimeframe = '7d' | '30d' | 'all';
 
 export interface VisitorEngagementRow {

@@ -10,6 +10,7 @@ interface PageProfileHeaderProps {
   photoCount: number;
   activeTab: AppTab;
   isViewOnly: boolean;
+  canViewActivity?: boolean;
   isPreviewingShare: boolean;
   user: User | null;
   hasDriveToken: boolean;
@@ -34,6 +35,7 @@ export function PageProfileHeader({
   photoCount,
   activeTab,
   isViewOnly,
+  canViewActivity = false,
   isPreviewingShare,
   user,
   hasDriveToken,
@@ -365,19 +367,21 @@ export function PageProfileHeader({
                 >
                   Sheet &amp; Data
                 </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'activity'}
-                  onClick={() => onSelectTab('activity')}
-                  className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                    activeTab === 'activity'
-                      ? 'border-[#B45309] text-[#163A59]'
-                      : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
-                  }`}
-                >
-                  Activity
-                </button>
+                {canViewActivity && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'activity'}
+                    onClick={() => onSelectTab('activity')}
+                    className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                      activeTab === 'activity'
+                        ? 'border-[#B45309] text-[#163A59]'
+                        : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+                    }`}
+                  >
+                    Activity
+                  </button>
+                )}
               </>
             )}
           </div>

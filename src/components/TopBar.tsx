@@ -5,6 +5,7 @@ interface TopBarProps {
   orgName: string;
   activeTab: AppTab;
   isViewOnly: boolean;
+  canViewActivity?: boolean;
   onSelectTab: (tab: AppTab) => void;
   onScrollToAbout: () => void;
   onNewEvent: () => void;
@@ -15,6 +16,7 @@ export function TopBar({
   orgName,
   activeTab,
   isViewOnly,
+  canViewActivity = false,
   onSelectTab,
   onScrollToAbout,
   onNewEvent,
@@ -109,17 +111,19 @@ export function TopBar({
               >
                 Sheet &amp; Data
               </button>
-              <button
-                type="button"
-                onClick={() => onSelectTab('activity')}
-                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'activity'
-                    ? 'border-[#FBBF24] text-white font-semibold'
-                    : 'border-transparent hover:text-white hover:border-white/35'
-                }`}
-              >
-                Activity
-              </button>
+              {canViewActivity && (
+                <button
+                  type="button"
+                  onClick={() => onSelectTab('activity')}
+                  className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                    activeTab === 'activity'
+                      ? 'border-[#FBBF24] text-white font-semibold'
+                      : 'border-transparent hover:text-white hover:border-white/35'
+                  }`}
+                >
+                  Activity
+                </button>
+              )}
             </>
           )}
           <button
