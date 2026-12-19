@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -9,8 +9,9 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { BatchUploadProgressState, EventAlbum } from '../types';
+import type { AlbumPhoto, BatchUploadProgressState, EventAlbum } from '../types';
 import { PROGRAM_OPTIONS, sanitizeDriveFolderName } from '../utils/reportLogic';
+import { hashImageFile, normalizeContentHash } from '../utils/photoDuplicateLogic';
 
 export interface StagedPhotoFile {
   id: string;
@@ -19,6 +20,13 @@ export interface StagedPhotoFile {
   caption: string;
   takenDate: string;
   place: string;
+  contentHash: string;
+  duplicateOf?: {
+    fileName: string;
+    albumTitle?: string;
+    source: 'archive' | 'selection';
+  };
+  duplicateAction?: 'skip' | 'upload';
 }
 
 export interface UploadPhotosResult {
@@ -29,6 +37,7 @@ export interface UploadPhotosResult {
 interface UploadPhotosModalProps {
   isOpen: boolean;
   albums: EventAlbum[];
+  photos: AlbumPhoto[];
   projectNames: string[];
   initialAlbumId: string | null;
   hasDriveToken: boolean;
@@ -53,6 +62,7 @@ interface UploadPhotosModalProps {
 export function UploadPhotosModal({
   isOpen,
   albums,
+  photos,
   projectNames,
   initialAlbumId,
   hasDriveToken,
@@ -76,6 +86,7 @@ export function UploadPhotosModal({
   const [staged, setStaged] = useState<StagedPhotoFile[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isCheckingDuplicates, setIsCheckingDuplicates] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<BatchUploadProgressState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,7 +119,7 @@ export function UploadPhotosModal({
 
   const selectedAlbum = albums.find((a) => a.id === selectedAlbumId) ?? null;
 
-  const handleFilesSelected = (fileList: FileList | null) => {
+  const handleFilesSelected = async (fileList: FileList | null) => {
     if (!fileList || isUploading) return;
     const defaultDate =
       mode === 'existing' && selectedAlbum
@@ -117,26 +128,62 @@ export function UploadPhotosModal({
     const defaultPlace =
       mode === 'existing' && selectedAlbum ? selectedAlbum.place : newPlace;
 
-    const added: StagedPhotoFile[] = [];
-    for (const file of Array.from(fileList)) {
-      if (!file.type.startsWith('image/')) continue;
-      added.push({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        file,
-        previewUrl: URL.createObjectURL(file),
-        caption: '',
-        takenDate: defaultDate,
-        place: defaultPlace,
-      });
-    }
+    const imageFiles = Array.from(fileList).filter((file) => file.type.startsWith('image/'));
 
-    if (added.length === 0) {
+    if (imageFiles.length === 0) {
       setError('Please select image files (JPG, PNG, or WebP).');
       return;
     }
-    setError(null);
-    setUploadProgress(null);
-    setStaged((prev) => [...prev, ...added]);
+
+    setIsCheckingDuplicates(true);
+    try {
+      const existingByHash = new Map<string, { fileName: string; albumTitle?: string; source: 'archive' | 'selection' }>();
+      for (const photo of photos) {
+        const hash = normalizeContentHash(photo.contentHash);
+        if (!hash || existingByHash.has(hash)) continue;
+        existingByHash.set(hash, {
+          fileName: photo.fileName,
+          albumTitle: albums.find((album) => album.id === photo.albumId)?.title,
+          source: 'archive',
+        });
+      }
+      for (const pending of staged) {
+        const hash = normalizeContentHash(pending.contentHash);
+        if (!hash || existingByHash.has(hash)) continue;
+        existingByHash.set(hash, {
+          fileName: pending.file.name,
+          source: 'selection',
+        });
+      }
+
+      const added: StagedPhotoFile[] = [];
+      for (const file of imageFiles) {
+        const contentHash = await hashImageFile(file);
+        const duplicateOf = existingByHash.get(contentHash);
+        added.push({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          file,
+          previewUrl: URL.createObjectURL(file),
+          caption: '',
+          takenDate: defaultDate,
+          place: defaultPlace,
+          contentHash,
+          duplicateOf,
+          duplicateAction: duplicateOf ? 'skip' : undefined,
+        });
+        if (!duplicateOf) {
+          existingByHash.set(contentHash, { fileName: file.name, source: 'selection' });
+        }
+      }
+
+      setError(null);
+      setUploadProgress(null);
+      setStaged((prev) => [...prev, ...added]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not check selected photos for duplicates.');
+    } finally {
+      setIsCheckingDuplicates(false);
+    }
   };
 
   const removeStaged = (id: string) => {
@@ -152,8 +199,26 @@ export function UploadPhotosModal({
     setStaged((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   };
 
+  const stagedToUpload = useMemo(
+    () => staged.filter((item) => !item.duplicateOf || item.duplicateAction === 'upload'),
+    [staged]
+  );
+  const skippedDuplicateCount = staged.length - stagedToUpload.length;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (stagedToUpload.length === 0) {
+      setError(
+        staged.length > 0
+          ? 'All selected pictures are exact duplicates and are set to skip. Choose “Upload anyway” for a picture only if you intentionally need another copy.'
+          : 'Please choose at least one picture to upload.'
+      );
+      return;
+    }
+    if (isCheckingDuplicates) {
+      setError('Please wait while the selected pictures are checked for exact duplicates.');
+      return;
+    }
     if (staged.length === 0) {
       setError('Please choose at least one picture to upload.');
       return;
@@ -178,14 +243,14 @@ export function UploadPhotosModal({
     setError(null);
     setIsUploading(true);
     setUploadProgress({
-      total: staged.length,
+      total: stagedToUpload.length,
       completed: 0,
       failed: 0,
-      remaining: staged.length,
+      remaining: stagedToUpload.length,
       percent: 0,
       status: 'uploading',
-      currentFileName: staged[0]?.file.name ?? '',
-      items: staged.map((s) => ({
+      currentFileName: stagedToUpload[0]?.file.name ?? '',
+      items: stagedToUpload.map((s) => ({
         id: s.id,
         fileName: s.file.name,
         status: 'pending',
@@ -216,14 +281,14 @@ export function UploadPhotosModal({
                 returningParticipants: Math.max(0, Number(newReturning || 0)),
               }
             : undefined,
-        stagedPhotos: staged,
+        stagedPhotos: stagedToUpload,
         onProgress: (nextProgress) => setUploadProgress(nextProgress),
       });
 
       const failedCount = result?.failedCount ?? 0;
       if (failedCount > 0) {
         setError(
-          failedCount === staged.length
+          failedCount === stagedToUpload.length
             ? 'All selected photos failed to upload. Review the details below and try again.'
             : `${result?.completedCount ?? 0} uploaded, ${failedCount} failed. Review the items below before closing.`
         );
@@ -634,7 +699,7 @@ export function UploadPhotosModal({
             onDrop={(e) => {
               e.preventDefault();
               setIsDragging(false);
-              handleFilesSelected(e.dataTransfer.files);
+              void handleFilesSelected(e.dataTransfer.files);
             }}
             className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors ${
               isDragging
@@ -656,7 +721,7 @@ export function UploadPhotosModal({
                 type="file"
                 accept="image/*"
                 multiple
-                onChange={(e) => handleFilesSelected(e.target.files)}
+                onChange={(e) => void handleFilesSelected(e.target.files)}
                 className="sr-only"
               />
             </label>
@@ -668,6 +733,11 @@ export function UploadPhotosModal({
               <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
                 Selected Pictures ({staged.length})
               </h3>
+              {isCheckingDuplicates && (
+                <p className="text-xs text-[#163A59]" aria-live="polite">
+                  Checking selected images for exact duplicates…
+                </p>
+              )}
               {staged.map((item, idx) => (
                 <div
                   key={item.id}
@@ -692,6 +762,39 @@ export function UploadPhotosModal({
                         <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
+                    {item.duplicateOf && (
+                      <div className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
+                        <p className="font-semibold">Exact duplicate found</p>
+                        <p className="mt-0.5">
+                          Same image content as “{item.duplicateOf.fileName}”
+                          {item.duplicateOf.albumTitle ? ` in ${item.duplicateOf.albumTitle}` : ''}. File names do not affect this check.
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => updateStaged(item.id, { duplicateAction: 'skip' })}
+                            className={`rounded px-2 py-1 font-semibold ${
+                              item.duplicateAction !== 'upload'
+                                ? 'bg-amber-700 text-white'
+                                : 'border border-amber-400 bg-white text-amber-900'
+                            }`}
+                          >
+                            Skip duplicate
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateStaged(item.id, { duplicateAction: 'upload' })}
+                            className={`rounded px-2 py-1 font-semibold ${
+                              item.duplicateAction === 'upload'
+                                ? 'bg-amber-700 text-white'
+                                : 'border border-amber-400 bg-white text-amber-900'
+                            }`}
+                          >
+                            Upload anyway
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     <input
                       type="text"
                       value={item.caption}
@@ -734,7 +837,7 @@ export function UploadPhotosModal({
             </button>
             <button
               type="submit"
-              disabled={isUploading || staged.length === 0}
+              disabled={isUploading || isCheckingDuplicates || stagedToUpload.length === 0}
               className="px-5 py-2 text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors disabled:opacity-50"
             >
               {isUploading
@@ -742,9 +845,14 @@ export function UploadPhotosModal({
                   ? 'Uploading to Google Drive...'
                   : 'Saving Photos...'
                 : hasDriveToken
-                ? `Upload ${staged.length || ''} to Google Drive`.trim()
-                : `Add ${staged.length || ''} Photo${staged.length === 1 ? '' : 's'}`.trim()}
+                ? `Upload ${stagedToUpload.length || ''} to Google Drive`.trim()
+                : `Add ${stagedToUpload.length || ''} Photo${stagedToUpload.length === 1 ? '' : 's'}`.trim()}
             </button>
+            {skippedDuplicateCount > 0 && (
+              <span className="text-xs text-amber-800">
+                {skippedDuplicateCount} exact duplicate{skippedDuplicateCount === 1 ? '' : 's'} will be skipped.
+              </span>
+            )}
           </div>
         </form>
       </div>

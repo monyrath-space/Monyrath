@@ -30,6 +30,7 @@ import {
   ensureDriveImageCopy,
   ensureDriveFolder,
   extractDriveFileIdFromUrl,
+  hashDriveImageContent,
   grantDriveFileReader,
   removeDriveFilePublicAccess,
   removeDriveFileReader,
@@ -119,6 +120,7 @@ import {
   computeUploadBatchProgress,
 } from './utils/activityLogic';
 import { compressAvatarToDataUrl } from './utils/avatarUtils';
+import { findExactPhotoDuplicate, normalizeContentHash } from './utils/photoDuplicateLogic';
 import { TopBar } from './components/TopBar';
 import { PageProfileHeader } from './components/PageProfileHeader';
 import { AlbumFeedCard } from './components/AlbumFeedCard';
@@ -264,6 +266,9 @@ export default function App() {
   const albumsRef = useRef(albums);
   const photosRef = useRef(photos);
   const sheetPullInProgressRef = useRef(false);
+  // AppSheet rows remain in Sheets for review. This set prevents a known exact
+  // duplicate from being repeatedly downloaded and announced on every poll.
+  const ignoredAppSheetDuplicateIdsRef = useRef(new Set<string>());
   pageRef.current = page;
   userRef.current = user;
   cloudSyncedRef.current = isCloudSynced;
@@ -1624,6 +1629,7 @@ export default function App() {
           fileName,
           mimeType,
           isSharedPublic: false,
+          contentHash: staged.contentHash,
           localPreviewUrl: staged.previewUrl,
         };
 
@@ -2066,36 +2072,79 @@ export default function App() {
       // An AppSheet Image field writes a relative filename (rather than a web
       // URL) to the sheet. Look it up in Drive, then retain the Drive metadata
       // required by the protected website photo gallery.
-      const resolvedPhotos = await Promise.all(
+      const knownPhotosById = new Map(photosRef.current.map((photo) => [photo.id, photo]));
+      const resolvedPhotoResults = await Promise.all(
         result.photos.map(async (photo) => {
-          if (photo.driveFileId || /^(https?:|data:|blob:)/i.test(photo.imageUrl)) {
-            return photo;
+          if (ignoredAppSheetDuplicateIdsRef.current.has(photo.id)) {
+            return null;
           }
-          try {
-            const driveImage = await resolveAppSheetImageFile(token, photo.imageUrl);
-            if (!driveImage) return photo;
-            await grantNewDriveFileToApprovedViewers(
-              token,
-              driveImage.driveFileId,
-              currentPage.isPublicShared
-            );
-            return {
-              ...photo,
-              imageUrl: driveImage.imageUrl,
-              driveFileId: driveImage.driveFileId,
-              driveWebViewLink: driveImage.driveWebViewLink,
-              fileName: driveImage.fileName,
-              mimeType: driveImage.mimeType,
-            };
-          } catch (err) {
-            // Drive can take a moment to expose a newly-uploaded AppSheet
-            // image. Keep the row for the next automatic sync instead of
-            // failing the contributor's whole sheet submission.
-            console.warn('Could not resolve AppSheet image yet.', err);
-            return photo;
+          const knownHash = normalizeContentHash(knownPhotosById.get(photo.id)?.contentHash);
+          let resolvedPhoto = knownHash ? { ...photo, contentHash: knownHash } : photo;
+
+          if (!resolvedPhoto.driveFileId && !/^(https?:|data:|blob:)/i.test(resolvedPhoto.imageUrl)) {
+            try {
+              const driveImage = await resolveAppSheetImageFile(token, resolvedPhoto.imageUrl);
+              if (!driveImage) return resolvedPhoto;
+              await grantNewDriveFileToApprovedViewers(
+                token,
+                driveImage.driveFileId,
+                currentPage.isPublicShared
+              );
+              resolvedPhoto = {
+                ...resolvedPhoto,
+                imageUrl: driveImage.imageUrl,
+                driveFileId: driveImage.driveFileId,
+                driveWebViewLink: driveImage.driveWebViewLink,
+                fileName: driveImage.fileName,
+                mimeType: driveImage.mimeType,
+              };
+            } catch (err) {
+              // Drive can take a moment to expose a newly-uploaded AppSheet
+              // image. Keep the row for the next automatic sync instead of
+              // failing the contributor's whole sheet submission.
+              console.warn('Could not resolve AppSheet image yet.', err);
+              return resolvedPhoto;
+            }
           }
+
+          // AppSheet supplies a new Drive file even when a contributor picks
+          // the same original image. Hash that file once, then Firestore keeps
+          // the fingerprint for all future website/AppSheet checks.
+          if (resolvedPhoto.driveFileId && !normalizeContentHash(resolvedPhoto.contentHash)) {
+            try {
+              resolvedPhoto = {
+                ...resolvedPhoto,
+                contentHash: await hashDriveImageContent(token, resolvedPhoto.driveFileId),
+              };
+            } catch (err) {
+              // Do not block a contributor's entry when Google Drive is still
+              // preparing its attachment. It will be checked on the next sync.
+              console.warn('Could not hash AppSheet image yet.', err);
+            }
+          }
+          return resolvedPhoto;
         })
       );
+      const resolvedPhotos = resolvedPhotoResults.filter(
+        (photo): photo is AlbumPhoto => photo !== null
+      );
+
+      const sheetDuplicates: AlbumPhoto[] = [];
+      const acceptedPhotos: AlbumPhoto[] = [];
+      for (const photo of resolvedPhotos) {
+        const existedBeforeThisPull = knownPhotosById.has(photo.id);
+        const duplicate = findExactPhotoDuplicate(
+          photo.contentHash,
+          [...photosRef.current, ...acceptedPhotos],
+          photo.id
+        );
+        if (!existedBeforeThisPull && duplicate) {
+          ignoredAppSheetDuplicateIdsRef.current.add(photo.id);
+          sheetDuplicates.push(photo);
+          continue;
+        }
+        acceptedPhotos.push(photo);
+      }
 
       const nextPage: NgoPage = {
         ...currentPage,
@@ -2116,7 +2165,7 @@ export default function App() {
           albumsRef.current,
           result.albums,
           photosRef.current,
-          resolvedPhotos
+          acceptedPhotos
         );
 
         if (currentUser && isCurrentWorkspaceCloudSynced) {
@@ -2126,13 +2175,13 @@ export default function App() {
           for (const alb of result.albums) {
             await upsertAlbumDoc(currentUser.uid, alb);
           }
-          for (const ph of resolvedPhotos) {
+          for (const ph of acceptedPhotos) {
             await upsertPhotoDoc(currentUser.uid, ph);
           }
         }
         if (result.projects.length > 0) setProjects(result.projects);
         if (result.albums.length > 0) setAlbums(result.albums);
-        if (resolvedPhotos.length > 0) setPhotos(resolvedPhotos);
+        if (acceptedPhotos.length > 0) setPhotos(acceptedPhotos);
 
         if (diff.addedAlbums.length > 0 || diff.addedPhotosCount > 0) {
           setRecentTeamUpdates((prev) => {
@@ -2157,7 +2206,12 @@ export default function App() {
         if (!options.silent) {
           setStatusBanner({
             type: 'success',
-            text: `Linked & loaded ${result.projects.length} project(s), ${result.albums.length} event(s), and ${resolvedPhotos.length} photo(s) from Google Sheets.`,
+            text: `Linked & loaded ${result.projects.length} project(s), ${result.albums.length} event(s), and ${acceptedPhotos.length} photo(s) from Google Sheets.${sheetDuplicates.length > 0 ? ` ${sheetDuplicates.length} exact duplicate photo(s) were kept in the Sheet but not added to the website.` : ''}`,
+          });
+        } else if (sheetDuplicates.length > 0) {
+          setStatusBanner({
+            type: 'info',
+            text: `${sheetDuplicates.length} exact duplicate AppSheet photo(s) were kept safely in Google Sheets but not added again to the website.`,
           });
         }
       } else {
@@ -4181,6 +4235,7 @@ export default function App() {
       <UploadPhotosModal
         isOpen={uploadModalOpen}
         albums={albums}
+        photos={photos}
         projectNames={projectNames}
         initialAlbumId={uploadTargetAlbumId}
         hasDriveToken={Boolean(accessToken)}

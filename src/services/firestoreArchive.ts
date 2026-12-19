@@ -388,6 +388,7 @@ export async function loadPageBundle(
         fileName: String(p.fileName),
         mimeType: String(p.mimeType ?? 'image/jpeg'),
         isSharedPublic: Boolean(p.isSharedPublic),
+        contentHash: String(p.contentHash ?? ''),
         submittedBy: String(p.submittedBy ?? ''),
       };
     });
@@ -632,6 +633,7 @@ export async function savePhotoDoc(
         fileName: photo.fileName.slice(0, 240),
         mimeType: photo.mimeType.slice(0, 100),
         isSharedPublic: photo.isSharedPublic,
+        contentHash: (photo.contentHash ?? '').slice(0, 64),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -648,6 +650,7 @@ export async function savePhotoDoc(
         fileName: photo.fileName.slice(0, 240),
         mimeType: photo.mimeType.slice(0, 100),
         isSharedPublic: photo.isSharedPublic,
+        contentHash: (photo.contentHash ?? '').slice(0, 64),
         updatedAt: serverTimestamp(),
       });
     }
@@ -751,6 +754,7 @@ function sanitizePhotoForStorage(photo: AlbumPhoto) {
     fileName: photo.fileName.slice(0, 240),
     mimeType: photo.mimeType.slice(0, 100),
     isSharedPublic: photo.isSharedPublic,
+    contentHash: (photo.contentHash ?? '').slice(0, 64),
   };
 }
 

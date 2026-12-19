@@ -94,6 +94,9 @@ export interface AlbumPhoto {
   fileName: string;
   mimeType: string;
   isSharedPublic: boolean;
+  // SHA-256 of the original file bytes. This is optional for historic rows
+  // and lets the archive safely identify an exact re-upload even if renamed.
+  contentHash?: string;
   localPreviewUrl?: string;
 }
 

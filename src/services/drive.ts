@@ -1,3 +1,5 @@
+import { hashImageFile } from '../utils/photoDuplicateLogic';
+
 export interface DriveUploadResult {
   driveFileId: string;
   driveWebViewLink: string;
@@ -8,6 +10,18 @@ export interface DriveUploadResult {
 
 const DRIVE_FILES_API = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
+
+/** Hashes the original Drive file bytes for exact (not visual) duplicate checks. */
+export async function hashDriveImageContent(accessToken: string, driveFileId: string): Promise<string> {
+  const response = await fetch(
+    `${DRIVE_FILES_API}/${encodeURIComponent(driveFileId)}?alt=media`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!response.ok) {
+    throw new Error(`Could not read image for duplicate check (${response.status}).`);
+  }
+  return hashImageFile(await response.blob());
+}
 
 function escapeDriveQuery(val: string): string {
   return val.replace(/\\/g, '\\\\').replace(/'/g, "\\'");

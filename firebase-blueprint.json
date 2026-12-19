@@ -156,6 +156,7 @@
         "fileName": { "type": "string", "minLength": 1, "maxLength": 240 },
         "mimeType": { "type": "string", "minLength": 0, "maxLength": 100 },
         "isSharedPublic": { "type": "boolean" },
+        "contentHash": { "type": "string", "minLength": 0, "maxLength": 64, "pattern": "^[a-f0-9]{0,64}$" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
