@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf';
+import type { jsPDF } from 'jspdf';
 import { fetchDriveImageObjectUrl } from '../services/drive';
 import type { AlbumPhoto, AnnualSummaryStats, EventAlbum, NgoPage, NgoProject } from '../types';
 import { computeCoverCropRect, computePdfPhotoGridRowGeometry } from './pdfLayout';
@@ -239,6 +239,7 @@ export async function exportAnnualSummaryPdf(params: {
   programLabel?: string;
   accessToken?: string | null;
 }): Promise<void> {
+  const { jsPDF } = await import('jspdf');
   const {
     page,
     projects = [],
@@ -630,6 +631,7 @@ export async function exportSingleAlbumPdf(params: {
   columns?: 2 | 3;
   accessToken?: string | null;
 }): Promise<void> {
+  const { jsPDF } = await import('jspdf');
   const { page, album, albumPhotos, dateRangeLabel, columns = 2, accessToken } = params;
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     await document.fonts.ready;
