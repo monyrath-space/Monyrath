@@ -15,7 +15,16 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
-import type { AlbumPhoto, EventAlbum, NgoPage, NgoProject, ProjectStatus } from '../types';
+import type {
+  AlbumPhoto,
+  CommunityFocalPerson,
+  EventAlbum,
+  FocalPersonStatus,
+  NgoPage,
+  NgoProject,
+  ProjectStatus,
+  ProjectTeamMember,
+} from '../types';
 
 export interface ViewerAccessRequest {
   userId: string;
@@ -223,16 +232,53 @@ export async function loadPageBundle(pageId: string): Promise<{
 
     const projects: NgoProject[] = projectsSnap.docs.map((docSnap) => {
       const p = docSnap.data();
+      const rawTeam = Array.isArray(p.teamMembers) ? p.teamMembers : [];
+      const rawFocal = Array.isArray(p.communityFocalPeople) ? p.communityFocalPeople : [];
+      const teamMembers: ProjectTeamMember[] = rawTeam
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+        .map((item, idx) => ({
+          id: String(item.id || `tm_${docSnap.id}_${idx}`),
+          name: String(item.name ?? '').trim(),
+          role: String(item.role ?? '').trim(),
+          area: String(item.area ?? '').trim(),
+          focusNote: String(item.focusNote ?? '').trim(),
+        }))
+        .filter((item) => item.name.length > 0);
+      const validFocalStatuses = new Set<FocalPersonStatus>([
+        'Active Mentor',
+        'In Training',
+        'Handover Complete',
+      ]);
+      const communityFocalPeople: CommunityFocalPerson[] = rawFocal
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+        .map((item, idx) => {
+          const st = String(item.status ?? 'Active Mentor') as FocalPersonStatus;
+          return {
+            id: String(item.id || `fp_${docSnap.id}_${idx}`),
+            name: String(item.name ?? '').trim(),
+            role: String(item.role ?? '').trim(),
+            community: String(item.community ?? '').trim(),
+            mentorshipFocus: String(item.mentorshipFocus ?? '').trim(),
+            status: validFocalStatuses.has(st) ? st : 'Active Mentor',
+          };
+        })
+        .filter((item) => item.name.length > 0);
+
       return {
         id: docSnap.id,
         ownerId: String(p.ownerId),
         name: String(p.name),
         code: String(p.code ?? ''),
         lead: String(p.lead ?? ''),
+        coordinatorRole: String(p.coordinatorRole ?? ''),
+        coordinatorNote: String(p.coordinatorNote ?? ''),
         location: String(p.location ?? ''),
         status: (p.status as ProjectStatus) || 'Active',
         targetBeneficiaries: Number(p.targetBeneficiaries ?? 0),
         description: String(p.description ?? ''),
+        focalRaisingApproach: String(p.focalRaisingApproach ?? ''),
+        teamMembers,
+        communityFocalPeople,
       };
     });
 
@@ -320,14 +366,40 @@ export async function saveProjectDoc(
 ): Promise<void> {
   const path = `pages/${pageId}/projects/${project.id}`;
   try {
+    const safeTeam = (project.teamMembers ?? [])
+      .filter((m) => m.name.trim().length > 0)
+      .slice(0, 60)
+      .map((m) => ({
+        id: m.id.slice(0, 80),
+        name: m.name.trim().slice(0, 120),
+        role: m.role.trim().slice(0, 120),
+        area: m.area.trim().slice(0, 160),
+        focusNote: (m.focusNote ?? '').trim().slice(0, 240),
+      }));
+    const safeFocal = (project.communityFocalPeople ?? [])
+      .filter((f) => f.name.trim().length > 0)
+      .slice(0, 100)
+      .map((f) => ({
+        id: f.id.slice(0, 80),
+        name: f.name.trim().slice(0, 120),
+        role: f.role.trim().slice(0, 120),
+        community: f.community.trim().slice(0, 180),
+        mentorshipFocus: f.mentorshipFocus.trim().slice(0, 240),
+        status: f.status,
+      }));
     const payload = {
       name: project.name.slice(0, 120),
       code: project.code.slice(0, 32),
       lead: project.lead.slice(0, 120),
+      coordinatorRole: (project.coordinatorRole ?? '').slice(0, 120),
+      coordinatorNote: (project.coordinatorNote ?? '').slice(0, 500),
       location: project.location.slice(0, 180),
       status: project.status,
       targetBeneficiaries: Math.max(0, Math.round(project.targetBeneficiaries || 0)),
       description: project.description.slice(0, 1000),
+      focalRaisingApproach: (project.focalRaisingApproach ?? '').slice(0, 1500),
+      teamMembers: safeTeam,
+      communityFocalPeople: safeFocal,
       updatedAt: serverTimestamp(),
     };
     if (isNew) {

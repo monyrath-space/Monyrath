@@ -76,6 +76,17 @@ export function TopBar({
           </button>
           <button
             type="button"
+            onClick={() => onSelectTab('teams')}
+            className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+              activeTab === 'teams'
+                ? 'border-[#FBBF24] text-white font-semibold'
+                : 'border-transparent hover:text-white hover:border-white/35'
+            }`}
+          >
+            Teams &amp; Focal
+          </button>
+          <button
+            type="button"
             onClick={() => onSelectTab('summary')}
             className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
               activeTab === 'summary'

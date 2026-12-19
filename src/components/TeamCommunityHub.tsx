@@ -1,0 +1,1218 @@
+import { useMemo, useState } from 'react';
+import {
+  ArrowUpRight,
+  FolderKanban,
+  MapPin,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  UserCheck,
+  Users,
+} from 'lucide-react';
+import type {
+  AlbumPhoto,
+  CommunityFocalPerson,
+  EventAlbum,
+  FocalPersonStatus,
+  NgoProject,
+  ProjectFormInput,
+  ProjectTeamMember,
+} from '../types';
+import {
+  buildCoordinatorProfiles,
+  formatReadableDate,
+  generateSafeId,
+  resolveCanonicalProgramName,
+} from '../utils/reportLogic';
+
+interface TeamCommunityHubProps {
+  projects: NgoProject[];
+  albums: EventAlbum[];
+  photos: AlbumPhoto[];
+  yearFilter: string;
+  programFilter: string;
+  availableYears: string[];
+  projectNames: string[];
+  selectedCoordinatorKey: string | null;
+  isViewOnly: boolean;
+  onChangeYear: (year: string) => void;
+  onChangeProgram: (program: string) => void;
+  onSelectCoordinator: (coordinatorKey: string | null) => void;
+  onSaveProject: (input: ProjectFormInput, existing: NgoProject | null) => Promise<void>;
+  onEditProject: (project: NgoProject) => void;
+  onAddProject: (prefillLead?: string) => void;
+  onOpenProjectEvents: (projectName: string) => void;
+  onOpenProjectMap: (projectName: string) => void;
+  onOpenProjectReport: (projectName: string) => void;
+  onOpenAlbum: (album: EventAlbum) => void;
+}
+
+const FOCAL_STATUS_OPTIONS: FocalPersonStatus[] = [
+  'Active Mentor',
+  'In Training',
+  'Handover Complete',
+];
+
+function toProjectFormInput(
+  project: NgoProject,
+  overrides: Partial<ProjectFormInput> = {}
+): ProjectFormInput {
+  return {
+    name: project.name,
+    code: project.code,
+    lead: project.lead,
+    coordinatorRole: project.coordinatorRole ?? '',
+    coordinatorNote: project.coordinatorNote ?? '',
+    location: project.location,
+    status: project.status,
+    targetBeneficiaries: project.targetBeneficiaries,
+    description: project.description,
+    focalRaisingApproach: project.focalRaisingApproach ?? '',
+    teamMembers: project.teamMembers ?? [],
+    communityFocalPeople: project.communityFocalPeople ?? [],
+    ...overrides,
+  };
+}
+
+export function TeamCommunityHub({
+  projects,
+  albums,
+  photos,
+  yearFilter,
+  programFilter,
+  availableYears,
+  projectNames,
+  selectedCoordinatorKey,
+  isViewOnly,
+  onChangeYear,
+  onChangeProgram,
+  onSelectCoordinator,
+  onSaveProject,
+  onEditProject,
+  onAddProject,
+  onOpenProjectEvents,
+  onOpenProjectMap,
+  onOpenProjectReport,
+  onOpenAlbum,
+}: TeamCommunityHubProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [addingTeamForKey, setAddingTeamForKey] = useState<string | null>(null);
+  const [teamProjectId, setTeamProjectId] = useState('');
+  const [teamName, setTeamName] = useState('');
+  const [teamRole, setTeamRole] = useState('');
+  const [teamArea, setTeamArea] = useState('');
+  const [teamFocusNote, setTeamFocusNote] = useState('');
+
+  const [addingFocalForKey, setAddingFocalForKey] = useState<string | null>(null);
+  const [focalProjectId, setFocalProjectId] = useState('');
+  const [focalName, setFocalName] = useState('');
+  const [focalRole, setFocalRole] = useState('');
+  const [focalCommunity, setFocalCommunity] = useState('');
+  const [focalMentorship, setFocalMentorship] = useState('');
+  const [focalStatus, setFocalStatus] = useState<FocalPersonStatus>('Active Mentor');
+
+  const [editingApproachProjectId, setEditingApproachProjectId] = useState<string | null>(null);
+  const [approachDraft, setApproachDraft] = useState('');
+  const [isMutating, setIsMutating] = useState(false);
+
+  const canonicalProgram =
+    programFilter === 'all' ? 'all' : resolveCanonicalProgramName(programFilter, projects);
+
+  const allProfiles = useMemo(
+    () => buildCoordinatorProfiles(projects, albums, photos, yearFilter),
+    [projects, albums, photos, yearFilter]
+  );
+
+  const scopedProfiles = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allProfiles.filter((profile) => {
+      const matchesProgram =
+        canonicalProgram === 'all' ||
+        profile.projects.some(
+          (link) => link.project.name.trim().toLowerCase() === canonicalProgram.toLowerCase()
+        );
+      if (!matchesProgram) return false;
+      if (!q) return true;
+      return (
+        profile.coordinatorName.toLowerCase().includes(q) ||
+        profile.coordinatorRole.toLowerCase().includes(q) ||
+        profile.coordinatorNote.toLowerCase().includes(q) ||
+        profile.projects.some(
+          (l) =>
+            l.project.name.toLowerCase().includes(q) ||
+            l.project.code.toLowerCase().includes(q) ||
+            l.focalRaisingApproach.toLowerCase().includes(q)
+        ) ||
+        profile.teamMembers.some(
+          (m) =>
+            m.name.toLowerCase().includes(q) ||
+            m.role.toLowerCase().includes(q) ||
+            m.area.toLowerCase().includes(q)
+        ) ||
+        profile.communityFocalPeople.some(
+          (f) =>
+            f.name.toLowerCase().includes(q) ||
+            f.role.toLowerCase().includes(q) ||
+            f.community.toLowerCase().includes(q) ||
+            f.mentorshipFocus.toLowerCase().includes(q)
+        )
+      );
+    });
+  }, [allProfiles, canonicalProgram, searchQuery]);
+
+  const displayedProfiles = useMemo(() => {
+    if (!selectedCoordinatorKey) return scopedProfiles;
+    const focused = scopedProfiles.filter(
+      (p) => p.coordinatorKey === selectedCoordinatorKey.toLowerCase() || p.coordinatorKey === selectedCoordinatorKey
+    );
+    return focused.length > 0 ? focused : scopedProfiles;
+  }, [scopedProfiles, selectedCoordinatorKey]);
+
+  const overviewTotals = useMemo(() => {
+    const activeCoordinators = scopedProfiles.filter((p) => !p.isUnassigned).length;
+    const teamCount = scopedProfiles.reduce((sum, p) => sum + p.uniqueTeamCount, 0);
+    const focalCount = scopedProfiles.reduce((sum, p) => sum + p.uniqueFocalCount, 0);
+    const projectCount = scopedProfiles.reduce((sum, p) => sum + p.projects.length, 0);
+    const totalReached = scopedProfiles.reduce((sum, p) => sum + p.totalUniqueReached, 0);
+    return { activeCoordinators, teamCount, focalCount, projectCount, totalReached };
+  }, [scopedProfiles]);
+
+  const hasActiveFilter =
+    yearFilter !== 'all' ||
+    canonicalProgram !== 'all' ||
+    Boolean(searchQuery.trim()) ||
+    Boolean(selectedCoordinatorKey);
+
+  const openAddTeam = (coordinatorKey: string, firstProjectId: string) => {
+    setAddingTeamForKey(coordinatorKey);
+    setTeamProjectId(firstProjectId);
+    setTeamName('');
+    setTeamRole('');
+    setTeamArea('');
+    setTeamFocusNote('');
+  };
+
+  const submitAddTeam = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetProject = projects.find((p) => p.id === teamProjectId);
+    if (!targetProject || !teamName.trim()) return;
+    setIsMutating(true);
+    try {
+      const nextMember: ProjectTeamMember = {
+        id: generateSafeId('tm'),
+        name: teamName.trim().slice(0, 120),
+        role: teamRole.trim().slice(0, 120) || 'Field Team Member',
+        area: teamArea.trim().slice(0, 160),
+        focusNote: teamFocusNote.trim().slice(0, 240),
+      };
+      const nextMembers = [...(targetProject.teamMembers ?? []), nextMember];
+      await onSaveProject(
+        toProjectFormInput(targetProject, { teamMembers: nextMembers }),
+        targetProject
+      );
+      setAddingTeamForKey(null);
+      setTeamName('');
+      setTeamRole('');
+      setTeamArea('');
+      setTeamFocusNote('');
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const removeTeamMember = async (projectId: string, memberId: string) => {
+    const targetProject = projects.find((p) => p.id === projectId);
+    if (!targetProject) return;
+    setIsMutating(true);
+    try {
+      const nextMembers = (targetProject.teamMembers ?? []).filter((m) => m.id !== memberId);
+      await onSaveProject(
+        toProjectFormInput(targetProject, { teamMembers: nextMembers }),
+        targetProject
+      );
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const openAddFocal = (coordinatorKey: string, firstProjectId: string) => {
+    setAddingFocalForKey(coordinatorKey);
+    setFocalProjectId(firstProjectId);
+    setFocalName('');
+    setFocalRole('');
+    setFocalCommunity('');
+    setFocalMentorship('');
+    setFocalStatus('Active Mentor');
+  };
+
+  const submitAddFocal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetProject = projects.find((p) => p.id === focalProjectId);
+    if (!targetProject || !focalName.trim()) return;
+    setIsMutating(true);
+    try {
+      const nextFocal: CommunityFocalPerson = {
+        id: generateSafeId('fp'),
+        name: focalName.trim().slice(0, 120),
+        role: focalRole.trim().slice(0, 120) || 'Community Focal Leader',
+        community: focalCommunity.trim().slice(0, 180) || targetProject.location,
+        mentorshipFocus: focalMentorship.trim().slice(0, 240),
+        status: focalStatus,
+      };
+      const nextList = [...(targetProject.communityFocalPeople ?? []), nextFocal];
+      await onSaveProject(
+        toProjectFormInput(targetProject, { communityFocalPeople: nextList }),
+        targetProject
+      );
+      setAddingFocalForKey(null);
+      setFocalName('');
+      setFocalRole('');
+      setFocalCommunity('');
+      setFocalMentorship('');
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const updateFocalStatus = async (
+    projectId: string,
+    focalId: string,
+    nextStatus: FocalPersonStatus
+  ) => {
+    const targetProject = projects.find((p) => p.id === projectId);
+    if (!targetProject) return;
+    setIsMutating(true);
+    try {
+      const nextList = (targetProject.communityFocalPeople ?? []).map((fp) =>
+        fp.id === focalId ? { ...fp, status: nextStatus } : fp
+      );
+      await onSaveProject(
+        toProjectFormInput(targetProject, { communityFocalPeople: nextList }),
+        targetProject
+      );
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const removeFocalPerson = async (projectId: string, focalId: string) => {
+    const targetProject = projects.find((p) => p.id === projectId);
+    if (!targetProject) return;
+    setIsMutating(true);
+    try {
+      const nextList = (targetProject.communityFocalPeople ?? []).filter((fp) => fp.id !== focalId);
+      await onSaveProject(
+        toProjectFormInput(targetProject, { communityFocalPeople: nextList }),
+        targetProject
+      );
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const saveApproachInline = async (project: NgoProject) => {
+    setIsMutating(true);
+    try {
+      await onSaveProject(
+        toProjectFormInput(project, {
+          focalRaisingApproach: approachDraft.trim().slice(0, 1500),
+        }),
+        project
+      );
+      setEditingApproachProjectId(null);
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header & Live Filter Bar */}
+      <section className="bg-white border border-[#DCE4EC] rounded-xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div className="space-y-1 max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#B45309]">
+              Field Leadership &amp; Community Ownership
+            </p>
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#163A59] leading-tight">
+              Coordinators, Field Teams &amp; Community Focal People
+            </h2>
+            <p className="text-sm text-[#4B5E71] leading-relaxed">
+              See how each project coordinator works alongside field staff to mentor and raise local focal leaders across partner communities—linked directly to live projects, events, and impact totals.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="relative">
+              <Search
+                className="w-3.5 h-3.5 text-[#4B5E71] absolute left-3 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label="Search coordinators, team members, or community focal people"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search coordinator, team, focal leader..."
+                className="pl-8 pr-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59] w-56 sm:w-64"
+              />
+            </div>
+
+            <select
+              aria-label="Filter team impact by year"
+              value={yearFilter}
+              onChange={(e) => onChangeYear(e.target.value)}
+              className="px-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+            >
+              <option value="all">All Years</option>
+              {availableYears.map((yr) => (
+                <option key={yr} value={yr}>
+                  {yr}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter team directory by project"
+              value={canonicalProgram}
+              onChange={(e) => onChangeProgram(e.target.value)}
+              className="px-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+            >
+              <option value="all">All Projects</option>
+              {projectNames.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeYear('all');
+                  onChangeProgram('all');
+                  onSelectCoordinator(null);
+                  setSearchQuery('');
+                }}
+                className="px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
+              >
+                Show All
+              </button>
+            )}
+
+            {!isViewOnly && (
+              <button
+                type="button"
+                onClick={() => onAddProject()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>Add Project</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 4 Live Tabular KPI Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 tabular-nums">
+          <div className="px-4 py-3 bg-[#F6F8FA] rounded-lg">
+            <p className="text-xs font-medium text-[#4B5E71]">Project Coordinators</p>
+            <p className="mt-0.5 font-serif text-2xl font-semibold text-[#163A59]">
+              {overviewTotals.activeCoordinators}
+            </p>
+            <p className="text-[11px] text-[#4B5E71]">leading {overviewTotals.projectCount} projects</p>
+          </div>
+          <div className="px-4 py-3 bg-[#F6F8FA] rounded-lg">
+            <p className="text-xs font-medium text-[#4B5E71]">Field Team Members</p>
+            <p className="mt-0.5 font-serif text-2xl font-semibold text-[#163A59]">
+              {overviewTotals.teamCount}
+            </p>
+            <p className="text-[11px] text-[#4B5E71]">supporting field delivery</p>
+          </div>
+          <div className="px-4 py-3 bg-[#FEF7EE] rounded-lg">
+            <p className="text-xs font-medium text-[#8E3D05]">Community Focal People</p>
+            <p className="mt-0.5 font-serif text-2xl font-semibold text-[#122334]">
+              {overviewTotals.focalCount}
+            </p>
+            <p className="text-[11px] text-[#8E3D05]">local champions mentored</p>
+          </div>
+          <div className="px-4 py-3 bg-[#F6F8FA] rounded-lg">
+            <p className="text-xs font-medium text-[#4B5E71]">
+              Unique Reached ({yearFilter === 'all' ? 'All Years' : yearFilter})
+            </p>
+            <p className="mt-0.5 font-serif text-2xl font-semibold text-[#163A59]">
+              {overviewTotals.totalReached.toLocaleString()}
+            </p>
+            <p className="text-[11px] text-[#4B5E71]">across linked project events</p>
+          </div>
+        </div>
+      </section>
+
+      {scopedProfiles.length === 0 ? (
+        <div className="bg-white border border-[#DCE4EC] rounded-xl p-12 text-center">
+          <Users className="w-8 h-8 text-[#163A59]/50 mx-auto mb-3" aria-hidden="true" />
+          <h3 className="font-serif text-xl font-semibold text-[#122334]">
+            No matching coordinators or team records
+          </h3>
+          <p className="mt-1.5 text-sm text-[#4B5E71] max-w-md mx-auto">
+            {projects.length === 0
+              ? 'Add an NGO project with a coordinator name to start linking field team members and community focal leaders.'
+              : 'No coordinators, team members, or community focal people match the active project or search filter.'}
+          </p>
+          <div className="mt-4 flex items-center justify-center gap-3">
+            {projects.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeYear('all');
+                  onChangeProgram('all');
+                  onSelectCoordinator(null);
+                  setSearchQuery('');
+                }}
+                className="px-4 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2]"
+              >
+                Reset Filters
+              </button>
+            ) : !isViewOnly ? (
+              <button
+                type="button"
+                onClick={() => onAddProject()}
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206]"
+              >
+                Add First Project
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-6 items-start">
+          {/* Coordinator Selector Rail */}
+          <aside className="bg-white border border-[#DCE4EC] rounded-xl p-4 lg:sticky lg:top-20 space-y-2">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DCE4EC]">
+              <h3 className="font-serif text-base font-semibold text-[#163A59]">
+                Coordinators ({scopedProfiles.length})
+              </h3>
+              {selectedCoordinatorKey && (
+                <button
+                  type="button"
+                  onClick={() => onSelectCoordinator(null)}
+                  className="text-xs font-semibold text-[#B45309] hover:underline"
+                >
+                  View All
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onSelectCoordinator(null)}
+              className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
+                !selectedCoordinatorKey
+                  ? 'bg-[#163A59] text-white'
+                  : 'text-[#122334] hover:bg-[#E9F0F6]'
+              }`}
+            >
+              <span>All Coordinators</span>
+              <span
+                className={`tabular-nums ${
+                  !selectedCoordinatorKey ? 'text-[#FBBF24]' : 'text-[#4B5E71]'
+                }`}
+              >
+                {overviewTotals.projectCount} projects
+              </span>
+            </button>
+
+            <div className="space-y-1.5 pt-1">
+              {scopedProfiles.map((profile) => {
+                const isSelected =
+                  selectedCoordinatorKey !== null &&
+                  (selectedCoordinatorKey.toLowerCase() === profile.coordinatorKey ||
+                    selectedCoordinatorKey.toLowerCase() ===
+                      profile.coordinatorName.trim().toLowerCase());
+                return (
+                  <button
+                    key={profile.coordinatorKey}
+                    type="button"
+                    onClick={() => onSelectCoordinator(profile.coordinatorKey)}
+                    className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors ${
+                      isSelected
+                        ? 'bg-[#163A59] text-white'
+                        : 'hover:bg-[#E9F0F6]/80 text-[#122334]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                      <span className="truncate">{profile.coordinatorName}</span>
+                      <span
+                        className={`tabular-nums shrink-0 ${
+                          isSelected ? 'text-[#FBBF24]' : 'text-[#B45309]'
+                        }`}
+                      >
+                        {profile.uniqueFocalCount} focal
+                      </span>
+                    </div>
+                    <p
+                      className={`text-[11px] truncate mt-0.5 ${
+                        isSelected ? 'text-white/75' : 'text-[#4B5E71]'
+                      }`}
+                    >
+                      {profile.coordinatorRole || 'Project Coordinator'}
+                    </p>
+                    <p
+                      className={`text-[11px] truncate mt-1 tabular-nums ${
+                        isSelected ? 'text-white/85' : 'text-[#4B5E71]'
+                      }`}
+                    >
+                      {profile.projects.length}{' '}
+                      {profile.projects.length === 1 ? 'project' : 'projects'} ·{' '}
+                      {profile.uniqueTeamCount} team ·{' '}
+                      {profile.totalUniqueReached.toLocaleString()} reached
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+
+          {/* Coordinator Profiles Stack */}
+          <div className="space-y-6 min-w-0">
+            {displayedProfiles.map((profile) => {
+              const firstProjectId = profile.projects[0]?.project.id ?? '';
+              const relatedAlbums = albums
+                .filter((alb) =>
+                  profile.projects.some(
+                    (l) =>
+                      resolveCanonicalProgramName(alb.program, projects).toLowerCase() ===
+                      l.project.name.trim().toLowerCase()
+                  )
+                )
+                .filter((alb) => yearFilter === 'all' || alb.eventDate.startsWith(yearFilter))
+                .sort((a, b) => b.eventDate.localeCompare(a.eventDate))
+                .slice(0, 4);
+
+              return (
+                <article
+                  key={profile.coordinatorKey}
+                  className="bg-white border border-[#DCE4EC] rounded-xl p-5 sm:p-6 space-y-6"
+                >
+                  {/* 1. Coordinator Identity & Action Header */}
+                  <header className="pb-5 border-b border-[#DCE4EC] flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
+                    <div className="space-y-1.5 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#B45309] font-semibold">
+                        <span>{profile.coordinatorRole || 'Project Coordinator'}</span>
+                        <span aria-hidden="true" className="text-[#DCE4EC]">
+                          /
+                        </span>
+                        <span className="text-[#4B5E71] font-medium tabular-nums">
+                          {profile.projects.length}{' '}
+                          {profile.projects.length === 1 ? 'linked project' : 'linked projects'} ·{' '}
+                          {profile.places.length}{' '}
+                          {profile.places.length === 1 ? 'community site' : 'community sites'}
+                        </span>
+                      </div>
+                      <h3 className="font-serif text-2xl font-semibold text-[#122334]">
+                        {profile.coordinatorName}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-[#4B5E71]">
+                        {profile.coordinatorNote ||
+                          `Coordinates field team operations and community focal point mentorship across ${profile.projects
+                            .map((l) => l.project.name)
+                            .join(', ')}.`}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <div className="grid grid-cols-3 gap-2 text-center tabular-nums mr-1">
+                        <div className="px-3 py-1.5 bg-[#F6F8FA] rounded-lg">
+                          <p className="text-[11px] text-[#4B5E71]">Team</p>
+                          <p className="font-serif text-base font-semibold text-[#163A59]">
+                            {profile.uniqueTeamCount}
+                          </p>
+                        </div>
+                        <div className="px-3 py-1.5 bg-[#FEF7EE] rounded-lg">
+                          <p className="text-[11px] text-[#8E3D05]">Focal Raised</p>
+                          <p className="font-serif text-base font-semibold text-[#122334]">
+                            {profile.uniqueFocalCount}
+                          </p>
+                        </div>
+                        <div className="px-3 py-1.5 bg-[#F6F8FA] rounded-lg">
+                          <p className="text-[11px] text-[#4B5E71]">Reached</p>
+                          <p className="font-serif text-base font-semibold text-[#163A59]">
+                            {profile.totalUniqueReached.toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+
+                      {!isViewOnly && !profile.isUnassigned && (
+                        <button
+                          type="button"
+                          onClick={() => onAddProject(profile.coordinatorName)}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
+                        >
+                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Link Project</span>
+                        </button>
+                      )}
+                    </div>
+                  </header>
+
+                  {/* 2. Linked Projects from This Coordinator */}
+                  <section className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="font-serif text-lg font-semibold text-[#163A59]">
+                        Linked Projects ({profile.projects.length})
+                      </h4>
+                      <span className="text-xs text-[#4B5E71] tabular-nums">
+                        {profile.totalEvents} events · {profile.totalPhotos} photos
+                        {profile.totalReturning > 0
+                          ? ` · +${profile.totalReturning.toLocaleString()} returning`
+                          : ''}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {profile.projects.map((link) => {
+                        const { project } = link;
+                        const fillPct =
+                          link.progressPct !== null
+                            ? Math.min(100, Math.max(4, link.progressPct))
+                            : 0;
+                        return (
+                          <div
+                            key={project.id}
+                            className="border border-[#DCE4EC] bg-[#F8FAFC] rounded-xl p-4 space-y-3"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <h5 className="font-serif text-base font-semibold text-[#122334] truncate">
+                                  {project.name}
+                                </h5>
+                                <p className="text-xs text-[#4B5E71] mt-0.5 truncate">
+                                  {[project.code, project.status, project.location]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                </p>
+                              </div>
+                              {!isViewOnly && (
+                                <button
+                                  type="button"
+                                  onClick={() => onEditProject(project)}
+                                  aria-label={`Edit ${project.name}`}
+                                  className="p-1.5 text-[#4B5E71] hover:text-[#163A59] hover:bg-white rounded-lg transition-colors shrink-0"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+
+                            {project.description && (
+                              <p className="text-xs text-[#4B5E71] leading-relaxed line-clamp-2">
+                                {project.description}
+                              </p>
+                            )}
+
+                            <div className="space-y-1 tabular-nums">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-semibold text-[#122334]">
+                                  {link.actualBeneficiaries.toLocaleString()}
+                                  {link.targetBeneficiaries > 0
+                                    ? ` / ${link.targetBeneficiaries.toLocaleString()} reached`
+                                    : ' unique reached'}
+                                  {link.returningParticipants > 0
+                                    ? ` (+${link.returningParticipants.toLocaleString()} ret)`
+                                    : ''}
+                                </span>
+                                <span className="font-semibold text-[#B45309]">
+                                  {link.progressPct !== null ? `${link.progressPct}%` : `${link.eventsCount} events`}
+                                </span>
+                              </div>
+                              {link.targetBeneficiaries > 0 && (
+                                <div className="h-1.5 w-full bg-[#E9F0F6] rounded-full overflow-hidden">
+                                  <div
+                                    className="h-full bg-[#163A59] rounded-full"
+                                    style={{ width: `${fillPct}%` }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="pt-2 border-t border-[#DCE4EC] flex flex-wrap items-center gap-2 text-xs">
+                              <button
+                                type="button"
+                                onClick={() => onOpenProjectEvents(project.name)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6] transition-colors whitespace-nowrap"
+                              >
+                                <FolderKanban className="w-3 h-3 text-[#B45309]" aria-hidden="true" />
+                                <span>Events ({link.eventsCount})</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onOpenProjectMap(project.name)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6] transition-colors whitespace-nowrap"
+                              >
+                                <MapPin className="w-3 h-3 text-[#B45309]" aria-hidden="true" />
+                                <span>Field Map</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onOpenProjectReport(project.name)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors whitespace-nowrap"
+                              >
+                                <span>Report</span>
+                                <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  {/* 3. Their Team Members */}
+                  <section className="pt-5 border-t border-[#DCE4EC] space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="font-serif text-lg font-semibold text-[#163A59]">
+                          Field Team Members ({profile.teamMembers.length})
+                        </h4>
+                        <p className="text-xs text-[#4B5E71]">
+                          Staff &amp; field officers working directly with {profile.coordinatorName}
+                        </p>
+                      </div>
+                      {!isViewOnly && firstProjectId && (
+                        <button
+                          type="button"
+                          onClick={() => openAddTeam(profile.coordinatorKey, firstProjectId)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
+                        >
+                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Add Team Member</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {addingTeamForKey === profile.coordinatorKey && (
+                      <form
+                        onSubmit={submitAddTeam}
+                        className="p-4 bg-[#F8FAFC] border border-[#C9D8E6] rounded-xl space-y-3"
+                      >
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                          {profile.projects.length > 1 && (
+                            <select
+                              aria-label="Select linked project for team member"
+                              value={teamProjectId}
+                              onChange={(e) => setTeamProjectId(e.target.value)}
+                              className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            >
+                              {profile.projects.map((l) => (
+                                <option key={l.project.id} value={l.project.id}>
+                                  {l.project.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          <input
+                            type="text"
+                            required
+                            value={teamName}
+                            onChange={(e) => setTeamName(e.target.value)}
+                            placeholder="Team member name *"
+                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={teamRole}
+                            onChange={(e) => setTeamRole(e.target.value)}
+                            placeholder="Role (e.g. WASH Field Officer)"
+                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={teamArea}
+                            onChange={(e) => setTeamArea(e.target.value)}
+                            placeholder="Assigned area / province"
+                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                          />
+                        </div>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                          <input
+                            type="text"
+                            value={teamFocusNote}
+                            onChange={(e) => setTeamFocusNote(e.target.value)}
+                            placeholder="What they work on (e.g. household mobilization & water committee coaching)"
+                            className="flex-1 px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                          />
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setAddingTeamForKey(null)}
+                              className="px-3 py-2 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={isMutating}
+                              className="px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] disabled:opacity-50"
+                            >
+                              Save Member
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    )}
+
+                    {profile.teamMembers.length === 0 ? (
+                      <p className="text-xs text-[#4B5E71] py-2">
+                        No team members listed yet. Add field officers or community mobilizers who work with this coordinator.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {profile.teamMembers.map((member) => (
+                          <div
+                            key={`${member.projectId}_${member.id}`}
+                            className="border border-[#DCE4EC] rounded-lg p-3.5 bg-white flex items-start justify-between gap-2"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <p className="text-sm font-semibold text-[#122334] truncate">
+                                {member.name}
+                              </p>
+                              <p className="text-xs text-[#163A59] font-medium truncate">
+                                {member.role || 'Field Team Member'}
+                              </p>
+                              <p className="text-[11px] text-[#4B5E71] truncate">
+                                {[member.projectName, member.area].filter(Boolean).join(' · ')}
+                              </p>
+                              {member.focusNote && (
+                                <p className="text-[11px] text-[#4B5E71] leading-relaxed">
+                                  {member.focusNote}
+                                </p>
+                              )}
+                            </div>
+                            {!isViewOnly && (
+                              <button
+                                type="button"
+                                disabled={isMutating}
+                                onClick={() => {
+                                  void removeTeamMember(member.projectId, member.id);
+                                }}
+                                aria-label={`Remove team member ${member.name}`}
+                                className="p-1 text-[#4B5E71] hover:text-red-700 rounded transition-colors shrink-0"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* 4. How They Work to Raise Community Focal People + Community Focal People Raised */}
+                  <section className="pt-5 border-t border-[#DCE4EC] space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="font-serif text-lg font-semibold text-[#163A59]">
+                          Raising Community Focal People ({profile.communityFocalPeople.length})
+                        </h4>
+                        <p className="text-xs text-[#4B5E71]">
+                          How {profile.coordinatorName} and team mentor local champions to sustain project outcomes
+                        </p>
+                      </div>
+                      {!isViewOnly && firstProjectId && (
+                        <button
+                          type="button"
+                          onClick={() => openAddFocal(profile.coordinatorKey, firstProjectId)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors whitespace-nowrap"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Add Community Focal Person</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Approach Narrative per Linked Project */}
+                    <div className="space-y-3">
+                      {profile.projects.map((link) => {
+                        const isEditingThis = editingApproachProjectId === link.project.id;
+                        return (
+                          <div
+                            key={`approach_${link.project.id}`}
+                            className="bg-[#F8FAFC] border border-[#DCE4EC] rounded-xl p-4 space-y-2"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs font-semibold text-[#163A59]">
+                                Mentorship &amp; Handover Model · {link.project.name}
+                              </p>
+                              {!isViewOnly && !isEditingThis && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingApproachProjectId(link.project.id);
+                                    setApproachDraft(link.focalRaisingApproach);
+                                  }}
+                                  className="text-xs font-semibold text-[#B45309] hover:underline"
+                                >
+                                  {link.focalRaisingApproach ? 'Edit Approach' : '+ Describe Approach'}
+                                </button>
+                              )}
+                            </div>
+
+                            {isEditingThis ? (
+                              <div className="space-y-2">
+                                <textarea
+                                  rows={3}
+                                  value={approachDraft}
+                                  onChange={(e) => setApproachDraft(e.target.value)}
+                                  maxLength={1500}
+                                  placeholder="Explain how the coordinator and team select, train, coach, and hand ownership over to community focal leaders..."
+                                  className="w-full px-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                                />
+                                <div className="flex items-center justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingApproachProjectId(null)}
+                                    className="px-3 py-1.5 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isMutating}
+                                    onClick={() => {
+                                      void saveApproachInline(link.project);
+                                    }}
+                                    className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] disabled:opacity-50"
+                                  >
+                                    Save Approach
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <p className="text-xs sm:text-sm text-[#4B5E71] leading-relaxed max-w-3xl">
+                                {link.focalRaisingApproach ||
+                                  'No mentorship methodology recorded yet. Click "+ Describe Approach" to document how this team builds community leadership.'}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {addingFocalForKey === profile.coordinatorKey && (
+                      <form
+                        onSubmit={submitAddFocal}
+                        className="p-4 bg-[#FEF9F3] border border-[#F4CFA3] rounded-xl space-y-3"
+                      >
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                          {profile.projects.length > 1 && (
+                            <select
+                              aria-label="Select project for community focal person"
+                              value={focalProjectId}
+                              onChange={(e) => setFocalProjectId(e.target.value)}
+                              className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            >
+                              {profile.projects.map((l) => (
+                                <option key={l.project.id} value={l.project.id}>
+                                  {l.project.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          <input
+                            type="text"
+                            required
+                            value={focalName}
+                            onChange={(e) => setFocalName(e.target.value)}
+                            placeholder="Community focal person name *"
+                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={focalRole}
+                            onChange={(e) => setFocalRole(e.target.value)}
+                            placeholder="Community role (e.g. Water Committee Chair)"
+                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={focalCommunity}
+                            onChange={(e) => setFocalCommunity(e.target.value)}
+                            placeholder="Village / Commune / Site"
+                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                          />
+                        </div>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                          <input
+                            type="text"
+                            value={focalMentorship}
+                            onChange={(e) => setFocalMentorship(e.target.value)}
+                            placeholder="What they were trained/raised to lead in the community..."
+                            className="flex-1 px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                          />
+                          <select
+                            aria-label="Focal leader readiness status"
+                            value={focalStatus}
+                            onChange={(e) => setFocalStatus(e.target.value as FocalPersonStatus)}
+                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                          >
+                            {FOCAL_STATUS_OPTIONS.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setAddingFocalForKey(null)}
+                              className="px-3 py-2 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={isMutating}
+                              className="px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] disabled:opacity-50"
+                            >
+                              Save Focal Leader
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    )}
+
+                    {/* Community Focal People Table */}
+                    {profile.communityFocalPeople.length === 0 ? (
+                      <p className="text-xs text-[#4B5E71] py-1">
+                        No community focal leaders added yet.
+                      </p>
+                    ) : (
+                      <div className="overflow-x-auto border border-[#DCE4EC] rounded-xl">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-[#E9F0F6] text-[#163A59] font-semibold">
+                            <tr>
+                              <th className="py-2.5 px-3.5">Community Focal Person</th>
+                              <th className="py-2.5 px-3">Community Role</th>
+                              <th className="py-2.5 px-3">Village / Community Site</th>
+                              <th className="py-2.5 px-3">Mentorship Focus</th>
+                              <th className="py-2.5 px-3">Linked Project</th>
+                              <th className="py-2.5 px-3">Readiness Stage</th>
+                              {!isViewOnly && <th className="py-2.5 px-3 text-right">Remove</th>}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#DCE4EC]">
+                            {profile.communityFocalPeople.map((fp) => (
+                              <tr key={`${fp.projectId}_${fp.id}`} className="hover:bg-[#F8FAFC]">
+                                <td className="py-2.5 px-3.5 font-semibold text-[#122334] whitespace-nowrap">
+                                  {fp.name}
+                                </td>
+                                <td className="py-2.5 px-3 text-[#4B5E71]">
+                                  {fp.role || 'Community Focal Leader'}
+                                </td>
+                                <td className="py-2.5 px-3 text-[#4B5E71]">
+                                  {fp.community || 'Partner Community'}
+                                </td>
+                                <td className="py-2.5 px-3 text-[#4B5E71] max-w-xs">
+                                  {fp.mentorshipFocus || '—'}
+                                </td>
+                                <td className="py-2.5 px-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenProjectEvents(fp.projectName)}
+                                    className="font-semibold text-[#163A59] hover:text-[#B45309] hover:underline whitespace-nowrap"
+                                  >
+                                    {fp.projectName}
+                                  </button>
+                                </td>
+                                <td className="py-2.5 px-3 whitespace-nowrap">
+                                  {!isViewOnly ? (
+                                    <select
+                                      aria-label={`Readiness stage for ${fp.name}`}
+                                      value={fp.status}
+                                      disabled={isMutating}
+                                      onChange={(e) => {
+                                        void updateFocalStatus(
+                                          fp.projectId,
+                                          fp.id,
+                                          e.target.value as FocalPersonStatus
+                                        );
+                                      }}
+                                      className="px-2 py-1 text-xs border border-[#C9D8E6] rounded bg-white text-[#163A59] font-medium"
+                                    >
+                                      {FOCAL_STATUS_OPTIONS.map((opt) => (
+                                        <option key={opt} value={opt}>
+                                          {opt}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  ) : (
+                                    <span
+                                      className={`font-semibold ${
+                                        fp.status === 'Handover Complete'
+                                          ? 'text-[#B45309]'
+                                          : 'text-[#163A59]'
+                                      }`}
+                                    >
+                                      {fp.status}
+                                    </span>
+                                  )}
+                                </td>
+                                {!isViewOnly && (
+                                  <td className="py-2.5 px-3 text-right">
+                                    <button
+                                      type="button"
+                                      disabled={isMutating}
+                                      onClick={() => {
+                                        void removeFocalPerson(fp.projectId, fp.id);
+                                      }}
+                                      aria-label={`Remove focal person ${fp.name}`}
+                                      className="p-1 text-[#4B5E71] hover:text-red-700 rounded transition-colors"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                    </button>
+                                  </td>
+                                )}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </section>
+
+                  {/* 5. Recent Field Events Conducted by This Coordinator's Projects */}
+                  {relatedAlbums.length > 0 && (
+                    <section className="pt-4 border-t border-[#DCE4EC] space-y-2.5">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-[#4B5E71]">
+                        Recent Field Events Under {profile.coordinatorName}
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {relatedAlbums.map((alb) => (
+                          <button
+                            key={alb.id}
+                            type="button"
+                            onClick={() => onOpenAlbum(alb)}
+                            className="text-left p-3 rounded-lg border border-[#DCE4EC] hover:border-[#163A59] hover:bg-[#F8FAFC] transition-colors"
+                          >
+                            <p className="text-xs font-semibold text-[#122334] truncate">
+                              {alb.title}
+                            </p>
+                            <p className="text-[11px] text-[#4B5E71] truncate mt-0.5 tabular-nums">
+                              {alb.program} · {formatReadableDate(alb.eventDate)} · {alb.place}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -714,8 +714,186 @@ test('project code and case variants canonicalize consistently across filters, s
   assert.equal(exportedCodeRow[8], '0');
 });
 
+test('projectsToRows and rowsToProjects round-trip coordinator role, team members, and community focal people', async () => {
+  const { SHEET_HEADERS } = await import('./reportLogic');
 
+  assert.equal(SHEET_HEADERS.Projects[8], 'coordinatorRole');
+  assert.equal(SHEET_HEADERS.Projects[10], 'focalRaisingApproach');
+  assert.equal(SHEET_HEADERS.Projects[11], 'teamMembersJson');
+  assert.equal(SHEET_HEADERS.Projects[12], 'communityFocalPeopleJson');
 
+  const richProjects: NgoProject[] = [
+    {
+      ...sampleProjects[0],
+      lead: 'Mr. Monyrath',
+      coordinatorRole: 'Senior WASH Coordinator',
+      coordinatorNote: 'Oversees village water committees across 12 communes.',
+      focalRaisingApproach: 'Trains 3-person village maintenance committees through shadow testing and phased handover.',
+      teamMembers: [
+        {
+          id: 'tm_1',
+          name: 'Sokha Chan',
+          role: 'Field Engineer',
+          area: 'Kumi District',
+          focusNote: 'Leads borehole siting and pump commissioning.',
+        },
+      ],
+      communityFocalPeople: [
+        {
+          id: 'cfp_1',
+          name: 'Mrs. Bopha Keo',
+          role: 'Water Committee Chair',
+          community: 'Kumi Village',
+          mentorshipFocus: 'Daily chlorination log and pump spare-part fund',
+          status: 'Active Mentor',
+        },
+      ],
+    },
+  ];
 
+  const rows = projectsToRows(richProjects);
+  const roundTripped = rowsToProjects(rows, 'u1');
+  assert.equal(roundTripped.length, 1);
+  assert.equal(roundTripped[0].coordinatorRole, 'Senior WASH Coordinator');
+  assert.equal(roundTripped[0].coordinatorNote, 'Oversees village water committees across 12 communes.');
+  assert.match(roundTripped[0].focalRaisingApproach ?? '', /shadow testing/);
+  assert.equal(roundTripped[0].teamMembers?.length, 1);
+  assert.equal(roundTripped[0].teamMembers?.[0].name, 'Sokha Chan');
+  assert.equal(roundTripped[0].teamMembers?.[0].role, 'Field Engineer');
+  assert.equal(roundTripped[0].communityFocalPeople?.length, 1);
+  assert.equal(roundTripped[0].communityFocalPeople?.[0].name, 'Mrs. Bopha Keo');
+  assert.equal(roundTripped[0].communityFocalPeople?.[0].role, 'Water Committee Chair');
+  assert.equal(roundTripped[0].communityFocalPeople?.[0].community, 'Kumi Village');
+  assert.equal(roundTripped[0].communityFocalPeople?.[0].status, 'Active Mentor');
 
+  // Plain-text semicolon-separated cells entered manually in Google Sheets / AppSheet
+  const plainSheetRows = [
+    [
+      'id',
+      'name',
+      'code',
+      'lead',
+      'location',
+      'status',
+      'targetBeneficiaries',
+      'description',
+      'coordinatorRole',
+      'coordinatorNote',
+      'focalRaisingApproach',
+      'teamMembersJson',
+      'communityFocalPeopleJson',
+    ],
+    [
+      'prj_plain',
+      'Water Access',
+      'WAP',
+      'Mr. Monyrath',
+      'Preah Vihear',
+      'Active',
+      '3500',
+      'Safe water access',
+      'WASH Lead',
+      'Coordinates province-wide drilling',
+      'Hands-on pump repair coaching',
+      'Vanna Pich (Hydrogeologist); Pisey Nhem (Community Mobilizer)',
+      'Mr. Sovann Meas (Village Focal Lead - Kulen); Mrs. Dany Ros (Hygiene Trainer)',
+    ],
+  ];
+  const parsedPlain = rowsToProjects(plainSheetRows, 'u1');
+  assert.equal(parsedPlain.length, 1);
+  assert.equal(parsedPlain[0].teamMembers?.length, 2);
+  assert.equal(parsedPlain[0].teamMembers?.[0].name, 'Vanna Pich');
+  assert.equal(parsedPlain[0].teamMembers?.[0].role, 'Hydrogeologist');
+  assert.equal(parsedPlain[0].communityFocalPeople?.length, 2);
+  assert.equal(parsedPlain[0].communityFocalPeople?.[0].name, 'Mr. Sovann Meas');
+  assert.equal(parsedPlain[0].communityFocalPeople?.[0].role, 'Village Focal Lead');
+  assert.equal(parsedPlain[0].communityFocalPeople?.[0].community, 'Kulen');
+  assert.equal(parsedPlain[0].communityFocalPeople?.[1].role, 'Hygiene Trainer');
+  assert.equal(parsedPlain[0].communityFocalPeople?.[1].status, 'Active Mentor');
+});
 
+test('buildCoordinatorProfiles groups linked projects by coordinator and computes live filtered reach and team/focal counts', async () => {
+  const { buildCoordinatorProfiles } = await import('./reportLogic');
+
+  const coordinatorProjects: NgoProject[] = [
+    {
+      ...sampleProjects[0],
+      id: 'prj_cw',
+      name: 'Clean Water',
+      code: 'CW-2026',
+      lead: 'Mr. Monyrath',
+      coordinatorRole: 'Regional Lead',
+      targetBeneficiaries: 1200,
+      teamMembers: [
+        { id: 't1', name: 'Sokha Chan', role: 'Field Engineer', area: 'Kumi District' },
+        { id: 't2', name: 'Dara Heng', role: 'Trainer', area: 'Kumi District' },
+      ],
+      communityFocalPeople: [
+        {
+          id: 'f1',
+          name: 'Mrs. Bopha Keo',
+          role: 'Water Chair',
+          community: 'Kumi Village',
+          mentorshipFocus: 'Daily water testing',
+          status: 'Active Mentor',
+        },
+      ],
+    },
+    {
+      ...sampleProjects[0],
+      id: 'prj_health',
+      name: 'Community Health',
+      code: 'CH-2026',
+      lead: 'mr. monyrath', // case variation should group together
+      targetBeneficiaries: 500,
+      teamMembers: [
+        { id: 't1b', name: 'Sokha Chan', role: 'Field Engineer', area: 'Lugania' }, // shared team member deduped
+        { id: 't3', name: 'Nary Lim', role: 'Nurse', area: 'Lugania' },
+      ],
+      communityFocalPeople: [
+        {
+          id: 'f2',
+          name: 'Mr. Rithy Prak',
+          role: 'Health Volunteer',
+          community: 'Lugania Health Post',
+          mentorshipFocus: 'Maternal checkup follow-ups',
+          status: 'Handover Complete',
+        },
+      ],
+    },
+    {
+      ...sampleProjects[0],
+      id: 'prj_lit',
+      name: 'Rural Literacy',
+      code: 'RL-2025',
+      lead: '', // unassigned
+      targetBeneficiaries: 0,
+    },
+  ];
+
+  const allProfiles = buildCoordinatorProfiles(coordinatorProjects, sampleAlbums, samplePhotos, 'all');
+  assert.equal(allProfiles.length, 2);
+
+  const monyrath = allProfiles.find((p) => p.coordinatorName === 'Mr. Monyrath');
+  assert.ok(monyrath);
+  assert.equal(monyrath.projects.length, 2);
+  assert.equal(monyrath.uniqueTeamCount, 3); // Sokha Chan deduped across the two linked projects
+  assert.equal(monyrath.uniqueFocalCount, 2);
+  assert.equal(monyrath.totalEvents, 2); // alb_1 + alb_3
+  assert.equal(monyrath.totalPhotos, 3); // p1, p2, p4
+  assert.equal(monyrath.totalUniqueReached, 730);
+  assert.equal(monyrath.coordinatorRole, 'Regional Lead');
+
+  const unassigned = allProfiles.find((p) => p.isUnassigned);
+  assert.ok(unassigned);
+  assert.equal(unassigned.projects[0].project.name, 'Rural Literacy');
+  assert.equal(unassigned.totalEvents, 1);
+
+  const scoped2026 = buildCoordinatorProfiles(coordinatorProjects, sampleAlbums, samplePhotos, '2026');
+  const monyrath2026 = scoped2026.find((p) => p.coordinatorName === 'Mr. Monyrath');
+  assert.ok(monyrath2026);
+  assert.equal(monyrath2026.totalEvents, 2);
+  const unassigned2026 = scoped2026.find((p) => p.isUnassigned);
+  assert.ok(unassigned2026);
+  assert.equal(unassigned2026.totalEvents, 0); // Rural Literacy only had a 2025 event
+});

@@ -1,6 +1,25 @@
-export type AppTab = 'albums' | 'photos' | 'map' | 'summary' | 'sheet';
+export type AppTab = 'albums' | 'photos' | 'map' | 'teams' | 'summary' | 'sheet';
 
 export type ProjectStatus = 'Active' | 'Completed' | 'Planned';
+
+export type FocalPersonStatus = 'Active Mentor' | 'In Training' | 'Handover Complete';
+
+export interface ProjectTeamMember {
+  id: string;
+  name: string;
+  role: string;
+  area: string;
+  focusNote?: string;
+}
+
+export interface CommunityFocalPerson {
+  id: string;
+  name: string;
+  role: string;
+  community: string;
+  mentorshipFocus: string;
+  status: FocalPersonStatus;
+}
 
 export interface NgoPage {
   id: string;
@@ -26,10 +45,15 @@ export interface NgoProject {
   name: string;
   code: string;
   lead: string;
+  coordinatorRole?: string;
+  coordinatorNote?: string;
   location: string;
   status: ProjectStatus;
   targetBeneficiaries: number;
   description: string;
+  focalRaisingApproach?: string;
+  teamMembers?: ProjectTeamMember[];
+  communityFocalPeople?: CommunityFocalPerson[];
 }
 
 export interface EventAlbum {
@@ -107,8 +131,13 @@ export interface ProjectFormInput {
   name: string;
   code: string;
   lead: string;
+  coordinatorRole?: string;
+  coordinatorNote?: string;
   location: string;
   status: ProjectStatus;
   targetBeneficiaries: number;
   description: string;
+  focalRaisingApproach?: string;
+  teamMembers?: ProjectTeamMember[];
+  communityFocalPeople?: CommunityFocalPerson[];
 }

@@ -101,6 +101,7 @@ interface SheetDataWorkspaceProps {
   onOpenAlbumFromSync?: (album: EventAlbum) => void;
   onEditAlbumFromSync?: (album: EventAlbum) => void;
   onOpenAnnualReport?: () => void;
+  onOpenCoordinator?: (coordinatorName: string, project: NgoProject) => void;
 }
 
 export function SheetDataWorkspace({
@@ -139,6 +140,7 @@ export function SheetDataWorkspace({
   onOpenAlbumFromSync,
   onEditAlbumFromSync,
   onOpenAnnualReport,
+  onOpenCoordinator,
 }: SheetDataWorkspaceProps) {
   const [tableTab, setTableTab] = useState<SheetTableTab>('projects');
   const [sheetUrlInput, setSheetUrlInput] = useState(page.spreadsheetId || '');
@@ -216,10 +218,15 @@ export function SheetDataWorkspace({
       name: p.name,
       code: p.code,
       lead: p.lead,
+      coordinatorRole: p.coordinatorRole ?? '',
+      coordinatorNote: p.coordinatorNote ?? '',
       location: p.location,
       status: p.status,
       targetBeneficiaries: p.targetBeneficiaries,
       description: p.description,
+      focalRaisingApproach: p.focalRaisingApproach ?? '',
+      teamMembers: p.teamMembers ?? [],
+      communityFocalPeople: p.communityFocalPeople ?? [],
     });
   };
 
@@ -950,7 +957,32 @@ export function SheetDataWorkspace({
                             <td className="py-3 px-3 font-mono text-xs text-slate-600">
                               {proj.code || '—'}
                             </td>
-                            <td className="py-3 px-3 text-slate-700">{proj.lead || '—'}</td>
+                            <td className="py-3 px-3 text-slate-700">
+                              {proj.lead ? (
+                                <div>
+                                  {onOpenCoordinator ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => onOpenCoordinator(proj.lead, proj)}
+                                      className="font-semibold text-[#163A59] hover:text-[#B45309] hover:underline text-left"
+                                    >
+                                      {proj.lead}
+                                    </button>
+                                  ) : (
+                                    <span className="font-medium text-slate-800">{proj.lead}</span>
+                                  )}
+                                  {((proj.teamMembers?.length ?? 0) > 0 ||
+                                    (proj.communityFocalPeople?.length ?? 0) > 0) && (
+                                    <p className="text-[11px] text-[#4B5E71] tabular-nums">
+                                      {proj.teamMembers?.length ?? 0} team ·{' '}
+                                      {proj.communityFocalPeople?.length ?? 0} focal
+                                    </p>
+                                  )}
+                                </div>
+                              ) : (
+                                '—'
+                              )}
+                            </td>
                             <td className="py-3 px-3 text-slate-700">{proj.location || '—'}</td>
                             <td className="py-3 px-3 text-slate-700">{proj.status}</td>
                             <td className="py-3 px-3 text-right tabular-nums text-xs text-slate-700 whitespace-nowrap">

@@ -26,10 +26,49 @@ export const SEED_PROJECTS: NgoProject[] = [
     name: 'Clean Water',
     code: 'CW-2026',
     lead: 'Dara Sok',
+    coordinatorRole: 'Senior WASH Coordinator',
+    coordinatorNote:
+      'Coordinates solar borehole engineering, village water committee formation, and technical handovers.',
     location: 'Kumi District & East Basin',
     status: 'Active',
     targetBeneficiaries: 1200,
     description: 'Solar-powered borehole tapstands and village water quality testing.',
+    focalRaisingApproach:
+      'Each village forms a 3-person Water & Maintenance Committee before commissioning. Field technicians mentor chosen focal leaders on turbidity/chlorine testing, tariff transparency, and routine solar pump checks until the village operates independently.',
+    teamMembers: [
+      {
+        id: 'tm_cw_1',
+        name: 'Vanna Keo',
+        role: 'WASH Field Engineer',
+        area: 'Kumi District, Sector 4',
+        focusNote: 'Solar pump commissioning & technical coaching',
+      },
+      {
+        id: 'tm_cw_2',
+        name: 'Sokha Phan',
+        role: 'Community Mobilizer',
+        area: 'East Basin Villages',
+        focusNote: 'Committee selection & household hygiene facilitation',
+      },
+    ],
+    communityFocalPeople: [
+      {
+        id: 'fp_cw_1',
+        name: 'Bopha Yem',
+        role: 'Village Water Committee Chair',
+        community: 'Kumi District, Sector 4 Village Square',
+        mentorshipFocus: 'Daily water quality logs & community maintenance fund oversight',
+        status: 'Active Mentor',
+      },
+      {
+        id: 'fp_cw_2',
+        name: 'Rithy Meas',
+        role: 'Community Pump Technician',
+        community: 'Kumi District, Sector 4',
+        mentorshipFocus: 'Solar inverter cleaning & tapstand valve repair',
+        status: 'Handover Complete',
+      },
+    ],
   },
   {
     id: 'prj_health',
@@ -37,10 +76,49 @@ export const SEED_PROJECTS: NgoProject[] = [
     name: 'Community Health',
     code: 'CH-2026',
     lead: 'Dr. Grace Achieng',
+    coordinatorRole: 'Medical Outreach Coordinator',
+    coordinatorNote:
+      'Leads mobile outreach nursing teams and strengthens village health volunteer referral networks.',
     location: 'Lugania & Rural Outposts',
     status: 'Active',
     targetBeneficiaries: 900,
     description: 'Quarterly open-air mobile screening clinics and maternal care.',
+    focalRaisingApproach:
+      'During each 3-day outreach clinic, nurses pair alongside respected Village Health Volunteers so local focal people gain confidence in blood pressure checks, maternal danger-sign recognition, and timely clinic referrals.',
+    teamMembers: [
+      {
+        id: 'tm_ch_1',
+        name: 'Nary Chhun',
+        role: 'Outreach Midwife',
+        area: 'Lugania & River Outposts',
+        focusNote: 'Maternal checkups & volunteer birth-plan coaching',
+      },
+      {
+        id: 'tm_ch_2',
+        name: 'Piseth Touch',
+        role: 'Screening Nurse',
+        area: 'Lugania Rural Health Pavilion',
+        focusNote: 'Hypertension screening & medication follow-up',
+      },
+    ],
+    communityFocalPeople: [
+      {
+        id: 'fp_ch_1',
+        name: 'Kanya Ouk',
+        role: 'Lead Village Health Volunteer',
+        community: 'Lugania Rural Health Pavilion',
+        mentorshipFocus: 'Monthly blood pressure follow-up & elder home visits',
+        status: 'Active Mentor',
+      },
+      {
+        id: 'fp_ch_2',
+        name: 'Sophy Leng',
+        role: 'Maternal Care Focal Point',
+        community: 'Lugania East Hamlet',
+        mentorshipFocus: 'Antenatal clinic reminders & emergency transport coordination',
+        status: 'In Training',
+      },
+    ],
   },
   {
     id: 'prj_agroforestry',
@@ -48,10 +126,34 @@ export const SEED_PROJECTS: NgoProject[] = [
     name: 'Agroforestry',
     code: 'AG-2026',
     lead: 'Samuel Okello',
+    coordinatorRole: 'Agroforestry & Climate Lead',
+    coordinatorNote:
+      'Guides farmer cooperatives in drip irrigation, soil regeneration, and farmer-to-farmer demonstration plots.',
     location: 'Highland Cooperative',
     status: 'Active',
     targetBeneficiaries: 450,
     description: 'Climate-resilient raised organic beds and gravity drip irrigation.',
+    focalRaisingApproach:
+      'We co-design demonstration plots on elected host farms and train lead farmers across two harvest cycles so each focal grower can mentor 8–10 neighboring households on composting and drip line calibration.',
+    teamMembers: [
+      {
+        id: 'tm_ag_1',
+        name: 'Davy Kem',
+        role: 'Agronomy Trainer',
+        area: 'Highland Cooperative',
+        focusNote: 'Raised organic bed layout & compost ratios',
+      },
+    ],
+    communityFocalPeople: [
+      {
+        id: 'fp_ag_1',
+        name: 'Vannak Ros',
+        role: 'Host Lead Farmer',
+        community: 'Highland Cooperative Demonstration Plot',
+        mentorshipFocus: 'Gravity drip calibration & dry-season seed saving',
+        status: 'Active Mentor',
+      },
+    ],
   },
   {
     id: 'prj_literacy',
@@ -59,10 +161,34 @@ export const SEED_PROJECTS: NgoProject[] = [
     name: 'Rural Literacy',
     code: 'RL-2025',
     lead: 'Sreymom Chan',
+    coordinatorRole: 'Community Education Coordinator',
+    coordinatorNote:
+      'Supports school directors, youth reading facilitators, and parent literacy committees.',
     location: 'Kampong Cham Riverbank',
     status: 'Completed',
     targetBeneficiaries: 300,
     description: 'Timber community reading rooms and bilingual primary storybooks.',
+    focalRaisingApproach:
+      'School teachers and older youth volunteers co-facilitate weekly reading circles for one full term before assuming full book-lending rotation and community storytelling ownership.',
+    teamMembers: [
+      {
+        id: 'tm_rl_1',
+        name: 'Malis Heng',
+        role: 'Literacy Mentor',
+        area: 'Kampong Cham Riverbank',
+        focusNote: 'Bilingual storytelling workshops & reading circle coaching',
+      },
+    ],
+    communityFocalPeople: [
+      {
+        id: 'fp_rl_1',
+        name: 'Sovannarith Pech',
+        role: 'Reading Room Coordinator',
+        community: 'Kampong Cham Riverbank Primary School',
+        mentorshipFocus: 'Weekly grade 1–6 peer reading circles & book lending',
+        status: 'Handover Complete',
+      },
+    ],
   },
 ];
 

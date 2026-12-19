@@ -91,6 +91,7 @@ import { AlbumFeedCard } from './components/AlbumFeedCard';
 import { AlbumReportView } from './components/AlbumReportView';
 import { AllPhotosGrid } from './components/AllPhotosGrid';
 import { FieldPresentationMap } from './components/FieldPresentationMap';
+import { TeamCommunityHub } from './components/TeamCommunityHub';
 import { AnnualSummaryView } from './components/AnnualSummaryView';
 import { SheetDataWorkspace } from './components/SheetDataWorkspace';
 import { PhotoLightboxModal } from './components/PhotoLightboxModal';
@@ -202,7 +203,18 @@ export default function App() {
 
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<NgoProject | null>(null);
+  const [prefillProjectLead, setPrefillProjectLead] = useState<string | undefined>(undefined);
+  const [selectedCoordinatorKey, setSelectedCoordinatorKey] = useState<string | null>(null);
   const [isSavingProject, setIsSavingProject] = useState(false);
+
+  const openCoordinatorHub = (coordinatorName?: string) => {
+    const clean = (coordinatorName ?? '').trim();
+    setSelectedCoordinatorKey(clean ? clean.toLowerCase() : null);
+    setProgramFilter('all');
+    setReportAlbumId(null);
+    setActiveTab('teams');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [uploadTargetAlbumId, setUploadTargetAlbumId] = useState<string | null>(null);
@@ -939,6 +951,7 @@ export default function App() {
 
       setProjectModalOpen(false);
       setEditingProject(null);
+      setPrefillProjectLead(undefined);
       await syncSheetIfLinked(page, nextProjects, nextAlbums, photos);
     } finally {
       setIsSavingProject(false);
@@ -2307,6 +2320,7 @@ export default function App() {
                       type="button"
                       onClick={() => {
                         setEditingProject(null);
+                        setPrefillProjectLead(undefined);
                         setProjectModalOpen(true);
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors whitespace-nowrap shrink-0"
@@ -2354,111 +2368,132 @@ export default function App() {
                       programFilter !== 'all' &&
                       resolveCanonicalProgramName(programFilter, projects).toLowerCase() ===
                         proj.name.trim().toLowerCase();
+                    const teamCount = proj.teamMembers?.length ?? 0;
+                    const focalCount = proj.communityFocalPeople?.length ?? 0;
                     return (
                       <div
                         key={proj.id}
-                        className={`flex items-start gap-1 rounded-lg transition-colors ${
+                        className={`rounded-lg transition-colors ${
                           isSelected ? 'bg-[#163A59] text-white' : 'hover:bg-[#E9F0F6]/70'
                         }`}
                       >
-                        <button
-                          type="button"
-                          onClick={() => setProgramFilter(proj.name)}
-                          className="flex-1 text-left px-3 py-2 min-w-0"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                            <span className="truncate">{proj.name}</span>
-                            <span
-                              className={`tabular-nums shrink-0 ${
-                                isSelected ? 'text-[#FBBF24]' : 'text-[#B45309]'
-                              }`}
-                            >
-                              {projEventCount} {projEventCount === 1 ? 'event' : 'events'}
-                            </span>
-                          </div>
-                          <p
-                            className={`text-[11px] truncate mt-0.5 ${
-                              isSelected ? 'text-white/75' : 'text-[#4B5E71]'
-                            }`}
-                          >
-                            {[proj.code, proj.status, proj.lead].filter(Boolean).join(' · ') || 'Active'}
-                          </p>
-                          <div className="mt-1.5 space-y-1">
-                            <div
-                              className={`flex items-center justify-between gap-2 text-[11px] tabular-nums ${
-                                isSelected ? 'text-white/90' : 'text-[#4B5E71]'
-                              }`}
-                            >
-                              {targetReached > 0 ? (
-                                <>
-                                  <span className="truncate">
-                                    {actualReached.toLocaleString()} / {targetReached.toLocaleString()} reached
-                                    {returningCount > 0 ? ` (+${returningCount.toLocaleString()} ret)` : ''}
-                                  </span>
-                                  <span
-                                    className={`font-semibold shrink-0 ${
-                                      isSelected
-                                        ? 'text-[#FBBF24]'
-                                        : progressPct !== null && progressPct >= 100
-                                          ? 'text-[#B45309]'
-                                          : 'text-[#163A59]'
-                                    }`}
-                                  >
-                                    {progressPct}%
-                                  </span>
-                                </>
-                              ) : (
-                                <>
-                                  <span className="truncate">
-                                    {actualReached.toLocaleString()} reached
-                                    {returningCount > 0 ? ` (+${returningCount.toLocaleString()} ret)` : ''}
-                                  </span>
-                                  <span
-                                    className={`shrink-0 ${
-                                      isSelected ? 'text-white/65' : 'text-[#4B5E71]/80'
-                                    }`}
-                                  >
-                                    No target
-                                  </span>
-                                </>
-                              )}
-                            </div>
-                            {targetReached > 0 && (
-                              <div
-                                className={`h-1.5 w-full rounded-full overflow-hidden ${
-                                  isSelected ? 'bg-white/20' : 'bg-[#E9F0F6]'
-                                }`}
-                              >
-                                <div
-                                  className={`h-full rounded-full transition-all duration-200 ${
-                                    isSelected
-                                      ? 'bg-[#FBBF24]'
-                                      : progressPct !== null && progressPct >= 100
-                                        ? 'bg-[#B45309]'
-                                        : 'bg-[#163A59]'
-                                  }`}
-                                  style={{ width: `${barWidthPct}%` }}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        </button>
-                        {!isViewOnly && (
+                        <div className="flex items-start gap-1">
                           <button
                             type="button"
-                            onClick={() => {
-                              setEditingProject(proj);
-                              setProjectModalOpen(true);
-                            }}
-                            aria-label={`Edit project or target for ${proj.name}`}
-                            className={`p-2 mt-1 mr-1 rounded-md shrink-0 ${
-                              isSelected
-                                ? 'text-white/90 hover:text-white hover:bg-white/10'
-                                : 'text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6]'
-                            }`}
+                            onClick={() => setProgramFilter(proj.name)}
+                            className="flex-1 text-left px-3 py-2 min-w-0"
                           >
-                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                            <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                              <span className="truncate">{proj.name}</span>
+                              <span
+                                className={`tabular-nums shrink-0 ${
+                                  isSelected ? 'text-[#FBBF24]' : 'text-[#B45309]'
+                                }`}
+                              >
+                                {projEventCount} {projEventCount === 1 ? 'event' : 'events'}
+                              </span>
+                            </div>
+                            <p
+                              className={`text-[11px] truncate mt-0.5 ${
+                                isSelected ? 'text-white/75' : 'text-[#4B5E71]'
+                              }`}
+                            >
+                              {[proj.code, proj.status].filter(Boolean).join(' · ') || 'Active'}
+                            </p>
+                            <div className="mt-1.5 space-y-1">
+                              <div
+                                className={`flex items-center justify-between gap-2 text-[11px] tabular-nums ${
+                                  isSelected ? 'text-white/90' : 'text-[#4B5E71]'
+                                }`}
+                              >
+                                {targetReached > 0 ? (
+                                  <>
+                                    <span className="truncate">
+                                      {actualReached.toLocaleString()} / {targetReached.toLocaleString()} reached
+                                      {returningCount > 0 ? ` (+${returningCount.toLocaleString()} ret)` : ''}
+                                    </span>
+                                    <span
+                                      className={`font-semibold shrink-0 ${
+                                        isSelected
+                                          ? 'text-[#FBBF24]'
+                                          : progressPct !== null && progressPct >= 100
+                                            ? 'text-[#B45309]'
+                                            : 'text-[#163A59]'
+                                      }`}
+                                    >
+                                      {progressPct}%
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="truncate">
+                                      {actualReached.toLocaleString()} reached
+                                      {returningCount > 0 ? ` (+${returningCount.toLocaleString()} ret)` : ''}
+                                    </span>
+                                    <span
+                                      className={`shrink-0 ${
+                                        isSelected ? 'text-white/65' : 'text-[#4B5E71]/80'
+                                      }`}
+                                    >
+                                      No target
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                              {targetReached > 0 && (
+                                <div
+                                  className={`h-1.5 w-full rounded-full overflow-hidden ${
+                                    isSelected ? 'bg-white/20' : 'bg-[#E9F0F6]'
+                                  }`}
+                                >
+                                  <div
+                                    className={`h-full rounded-full transition-all duration-200 ${
+                                      isSelected
+                                        ? 'bg-[#FBBF24]'
+                                        : progressPct !== null && progressPct >= 100
+                                          ? 'bg-[#B45309]'
+                                          : 'bg-[#163A59]'
+                                    }`}
+                                    style={{ width: `${barWidthPct}%` }}
+                                  />
+                                </div>
+                              )}
+                            </div>
                           </button>
+                          {!isViewOnly && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingProject(proj);
+                                setPrefillProjectLead(undefined);
+                                setProjectModalOpen(true);
+                              }}
+                              aria-label={`Edit project or target for ${proj.name}`}
+                              className={`p-2 mt-1 mr-1 rounded-md shrink-0 ${
+                                isSelected
+                                  ? 'text-white/90 hover:text-white hover:bg-white/10'
+                                  : 'text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6]'
+                              }`}
+                            >
+                              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                        {proj.lead.trim() && (
+                          <div className="px-3 pb-2 -mt-0.5 flex items-center justify-between gap-2 text-[11px]">
+                            <button
+                              type="button"
+                              onClick={() => openCoordinatorHub(proj.lead)}
+                              className={`truncate hover:underline font-medium text-left ${
+                                isSelected ? 'text-[#FBBF24]' : 'text-[#163A59]'
+                              }`}
+                            >
+                              Lead: {proj.lead}
+                              {teamCount > 0 || focalCount > 0
+                                ? ` · ${teamCount} team · ${focalCount} focal`
+                                : ' · Team & Focal →'}
+                            </button>
+                          </div>
                         )}
                       </div>
                     );
@@ -2921,6 +2956,54 @@ export default function App() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
+        ) : activeTab === 'teams' ? (
+          <TeamCommunityHub
+            projects={projects}
+            albums={albums}
+            photos={photos}
+            yearFilter={yearFilter}
+            programFilter={programFilter}
+            availableYears={availableYears}
+            projectNames={projectNames}
+            selectedCoordinatorKey={selectedCoordinatorKey}
+            isViewOnly={isViewOnly}
+            onChangeYear={setYearFilter}
+            onChangeProgram={setProgramFilter}
+            onSelectCoordinator={setSelectedCoordinatorKey}
+            onSaveProject={handleSaveProject}
+            onEditProject={(proj) => {
+              setEditingProject(proj);
+              setPrefillProjectLead(undefined);
+              setProjectModalOpen(true);
+            }}
+            onAddProject={(leadName) => {
+              setEditingProject(null);
+              setPrefillProjectLead(leadName);
+              setProjectModalOpen(true);
+            }}
+            onOpenProjectEvents={(progName) => {
+              setProgramFilter(progName);
+              setReportAlbumId(null);
+              setActiveTab('albums');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenProjectMap={(progName) => {
+              setProgramFilter(progName);
+              setActiveTab('map');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenProjectReport={(progName) => {
+              setProgramFilter(progName);
+              setReportAlbumId(null);
+              setActiveTab('summary');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenAlbum={(alb) => {
+              setActiveTab('albums');
+              setReportAlbumId(alb.id);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         ) : activeTab === 'sheet' && !isViewOnly ? (
           <SheetDataWorkspace
             page={page}
@@ -2959,6 +3042,7 @@ export default function App() {
             }}
             onAddProject={() => {
               setEditingProject(null);
+              setPrefillProjectLead(undefined);
               setProjectModalOpen(true);
             }}
             onSaveProject={handleSaveProject}
@@ -3001,6 +3085,7 @@ export default function App() {
               setReportAlbumId(null);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenCoordinator={(leadName) => openCoordinatorHub(leadName)}
           />
         ) : (
           <AnnualSummaryView
@@ -3023,6 +3108,7 @@ export default function App() {
               setReportAlbumId(alb.id);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenCoordinator={(leadName) => openCoordinatorHub(leadName)}
           />
         )}
       </main>
@@ -3129,17 +3215,21 @@ export default function App() {
       <ProjectModal
         isOpen={projectModalOpen}
         editingProject={editingProject}
+        prefillLead={prefillProjectLead}
         isSaving={isSavingProject}
         onClose={() => {
           setProjectModalOpen(false);
           setEditingProject(null);
+          setPrefillProjectLead(undefined);
         }}
         onSave={handleSaveProject}
         onDelete={(proj) => {
           setProjectModalOpen(false);
           setEditingProject(null);
+          setPrefillProjectLead(undefined);
           setPendingConfirm({ kind: 'delete-project', project: proj });
         }}
+        onOpenCoordinatorHub={(coordName) => openCoordinatorHub(coordName)}
       />
 
       <UploadPhotosModal

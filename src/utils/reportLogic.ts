@@ -3,11 +3,14 @@ import type {
   AlbumFormInput,
   AlbumPhoto,
   AnnualSummaryStats,
+  CommunityFocalPerson,
   EventAlbum,
+  FocalPersonStatus,
   NgoPage,
   NgoProject,
   ProjectFormInput,
   ProjectStatus,
+  ProjectTeamMember,
 } from '../types';
 
 export const PROGRAM_OPTIONS = [
@@ -313,6 +316,15 @@ export function validateProjectInput(input: ProjectFormInput): string | null {
   }
   if (input.description.trim().length > 1000) {
     return 'Project description must be 1,000 characters or fewer.';
+  }
+  if ((input.coordinatorRole ?? '').trim().length > 120) {
+    return 'Coordinator role must be 120 characters or fewer.';
+  }
+  if ((input.coordinatorNote ?? '').trim().length > 500) {
+    return 'Coordinator note must be 500 characters or fewer.';
+  }
+  if ((input.focalRaisingApproach ?? '').trim().length > 1500) {
+    return 'Community focal approach must be 1,500 characters or fewer.';
   }
   return null;
 }
@@ -901,6 +913,11 @@ export const SHEET_HEADERS = {
     'status',
     'targetBeneficiaries',
     'description',
+    'coordinatorRole',
+    'coordinatorNote',
+    'focalRaisingApproach',
+    'teamMembersJson',
+    'communityFocalPeopleJson',
   ],
   Events: [
     'id',
@@ -999,6 +1016,13 @@ export function projectsToRows(projects: NgoProject[]): string[][] {
       p.status,
       String(p.targetBeneficiaries ?? 0),
       p.description,
+      p.coordinatorRole ?? '',
+      p.coordinatorNote ?? '',
+      p.focalRaisingApproach ?? '',
+      p.teamMembers && p.teamMembers.length > 0 ? JSON.stringify(p.teamMembers) : '',
+      p.communityFocalPeople && p.communityFocalPeople.length > 0
+        ? JSON.stringify(p.communityFocalPeople)
+        : '',
     ]),
   ];
 }
@@ -1109,6 +1133,110 @@ export function rowsToPagePatch(rows: string[][], currentPage: NgoPage): Partial
   return patch;
 }
 
+const VALID_FOCAL_STATUSES = new Set<FocalPersonStatus>([
+  'Active Mentor',
+  'In Training',
+  'Handover Complete',
+]);
+
+function parseTeamMembersCell(raw: string, projectId: string): ProjectTeamMember[] {
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+          .map((item, idx) => ({
+            id: String(item.id || `${projectId}_tm_${idx}`),
+            name: String(item.name ?? '').trim().slice(0, 120),
+            role: String(item.role ?? '').trim().slice(0, 120),
+            area: String(item.area ?? '').trim().slice(0, 160),
+            focusNote: String(item.focusNote ?? '').trim().slice(0, 240),
+          }))
+          .filter((item) => item.name.length > 0);
+      }
+    } catch {
+      // Fallback to plain text parsing below
+    }
+  }
+  return trimmed
+    .split(/[;\n]+/)
+    .map((part, idx): ProjectTeamMember | null => {
+      const entry = part.trim();
+      if (!entry) return null;
+      const parenMatch = entry.match(/^(.+?)\((.+?)\)$/);
+      const name = (parenMatch ? parenMatch[1] : entry).trim().slice(0, 120);
+      const role = (parenMatch ? parenMatch[2] : 'Field Team Member').trim().slice(0, 120);
+      return {
+        id: `${projectId}_tm_${idx}`,
+        name,
+        role,
+        area: '',
+        focusNote: '',
+      };
+    })
+    .filter((item): item is ProjectTeamMember => Boolean(item && item.name));
+}
+
+function parseCommunityFocalPeopleCell(raw: string, projectId: string): CommunityFocalPerson[] {
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+          .map((item, idx) => {
+            const st = String(item.status ?? 'Active Mentor') as FocalPersonStatus;
+            return {
+              id: String(item.id || `${projectId}_fp_${idx}`),
+              name: String(item.name ?? '').trim().slice(0, 120),
+              role: String(item.role ?? '').trim().slice(0, 120),
+              community: String(item.community ?? '').trim().slice(0, 180),
+              mentorshipFocus: String(item.mentorshipFocus ?? '').trim().slice(0, 240),
+              status: VALID_FOCAL_STATUSES.has(st) ? st : 'Active Mentor',
+            };
+          })
+          .filter((item) => item.name.length > 0);
+      }
+    } catch {
+      // Fallback to plain text parsing below
+    }
+  }
+  return trimmed
+    .split(/[;\n]+/)
+    .map((part, idx) => {
+      const entry = part.trim();
+      if (!entry) return null;
+      const parenMatch = entry.match(/^(.+?)\((.+?)\)$/);
+      const name = (parenMatch ? parenMatch[1] : entry).trim().slice(0, 120);
+      let role = 'Community Focal Leader';
+      let community = '';
+      if (parenMatch) {
+        const inner = parenMatch[2].trim();
+        const dashSplit = inner.split(/\s+[-–]\s+/);
+        if (dashSplit.length >= 2) {
+          role = dashSplit[0].trim().slice(0, 120) || 'Community Focal Leader';
+          community = dashSplit.slice(1).join(' - ').trim().slice(0, 180);
+        } else {
+          role = inner.slice(0, 120) || 'Community Focal Leader';
+        }
+      }
+      return {
+        id: `${projectId}_fp_${idx}`,
+        name,
+        role,
+        community,
+        mentorshipFocus: '',
+        status: 'Active Mentor' as FocalPersonStatus,
+      };
+    })
+    .filter((item): item is CommunityFocalPerson => Boolean(item && item.name));
+}
+
 export function rowsToProjects(rows: string[][], ownerId: string): NgoProject[] {
   if (rows.length <= 1) return [];
   const headerMap = buildHeaderIndexMap(rows[0]);
@@ -1132,16 +1260,55 @@ export function rowsToProjects(rows: string[][], ownerId: string): NgoProject[] 
       ['targetbeneficiaries', 'target', 'targetpeople'],
       6
     );
+    const rawTeam = readMappedCell(
+      r,
+      activeMap,
+      ['teammembersjson', 'teammembers', 'team'],
+      11
+    );
+    const rawFocal = readMappedCell(
+      r,
+      activeMap,
+      ['communityfocalpeoplejson', 'communityfocalpeople', 'focalpeople', 'communityleaders'],
+      12
+    );
+
     out.push({
       id,
       ownerId,
       name: name.slice(0, 120),
       code: readMappedCell(r, activeMap, ['code', 'projectcode'], 2).trim().slice(0, 32),
       lead: readMappedCell(r, activeMap, ['lead', 'projectlead', 'coordinator'], 3).trim().slice(0, 120),
+      coordinatorRole: readMappedCell(
+        r,
+        activeMap,
+        ['coordinatorrole', 'leadrole', 'coordinatortitle'],
+        8
+      )
+        .trim()
+        .slice(0, 120),
+      coordinatorNote: readMappedCell(
+        r,
+        activeMap,
+        ['coordinatornote', 'leadbio', 'coordinatorbio'],
+        9
+      )
+        .trim()
+        .slice(0, 500),
       location: readMappedCell(r, activeMap, ['location', 'place', 'region'], 4).trim().slice(0, 180),
       status,
       targetBeneficiaries: Math.max(0, Number(rawTarget || 0) || 0),
       description: readMappedCell(r, activeMap, ['description', 'notes', 'summary'], 7).trim().slice(0, 1000),
+      focalRaisingApproach: readMappedCell(
+        r,
+        activeMap,
+        ['focalraisingapproach', 'focalapproach', 'communityapproach', 'capacitybuilding'],
+        10
+      )
+        .trim()
+        .slice(0, 1500),
+      teamMembers: parseTeamMembersCell(rawTeam, id),
+      communityFocalPeople: parseCommunityFocalPeopleCell(rawFocal, id),
     });
   }
   return out;
@@ -1567,5 +1734,204 @@ export function diffSyncedRecords(
   const addedPhotosCount = nextPhotos.filter((p) => !prevPhotoIds.has(p.id)).length;
 
   return { addedAlbums, addedPhotosCount };
+}
+
+export interface CoordinatorProjectLink {
+  project: NgoProject;
+  eventsCount: number;
+  photosCount: number;
+  actualBeneficiaries: number;
+  returningParticipants: number;
+  targetBeneficiaries: number;
+  progressPct: number | null;
+  places: string[];
+  teamMembers: ProjectTeamMember[];
+  communityFocalPeople: CommunityFocalPerson[];
+  focalRaisingApproach: string;
+}
+
+export interface CoordinatorProfile {
+  coordinatorKey: string;
+  coordinatorName: string;
+  coordinatorRole: string;
+  coordinatorNote: string;
+  isUnassigned: boolean;
+  projects: CoordinatorProjectLink[];
+  teamMembers: Array<ProjectTeamMember & { projectId: string; projectName: string }>;
+  communityFocalPeople: Array<CommunityFocalPerson & { projectId: string; projectName: string }>;
+  uniqueTeamCount: number;
+  uniqueFocalCount: number;
+  totalEvents: number;
+  totalPhotos: number;
+  totalUniqueReached: number;
+  totalReturning: number;
+  places: string[];
+}
+
+export function buildCoordinatorProfiles(
+  projects: NgoProject[],
+  albums: EventAlbum[],
+  photos: AlbumPhoto[],
+  year: string = 'all'
+): CoordinatorProfile[] {
+  const periodAlbums = filterAndSortAlbums(
+    albums,
+    { year, program: 'all', query: '' },
+    projects
+  );
+  const progressRows = computeProjectImpactProgress(projects, periodAlbums, photos);
+  const progressByProjectId = new Map<string, ProjectImpactProgress>();
+  for (const row of progressRows) {
+    if (row.projectId) {
+      progressByProjectId.set(row.projectId, row);
+    }
+  }
+
+  const lookup = buildProjectLookup(projects);
+  const placesByProjectId = new Map<string, Set<string>>();
+  for (const alb of periodAlbums) {
+    const matched = lookup.get(alb.program.trim().toLowerCase());
+    if (!matched) continue;
+    const place = alb.place.trim();
+    if (!place) continue;
+    const set = placesByProjectId.get(matched.id) ?? new Set<string>();
+    set.add(place);
+    placesByProjectId.set(matched.id, set);
+  }
+
+  interface Acc {
+    coordinatorKey: string;
+    coordinatorName: string;
+    coordinatorRole: string;
+    coordinatorNote: string;
+    isUnassigned: boolean;
+    projects: CoordinatorProjectLink[];
+    teamMembers: Array<ProjectTeamMember & { projectId: string; projectName: string }>;
+    communityFocalPeople: Array<CommunityFocalPerson & { projectId: string; projectName: string }>;
+    teamKeys: Set<string>;
+    focalKeys: Set<string>;
+    totalEvents: number;
+    totalPhotos: number;
+    totalUniqueReached: number;
+    totalReturning: number;
+    placesSet: Set<string>;
+  }
+
+  const byCoordinator = new Map<string, Acc>();
+
+  for (const project of projects) {
+    const rawLead = project.lead.trim();
+    const isUnassigned = rawLead.length === 0;
+    const coordinatorKey = isUnassigned ? '__unassigned__' : rawLead.toLowerCase();
+    const coordinatorName = isUnassigned ? 'Unassigned Coordinator' : rawLead;
+
+    const existing = byCoordinator.get(coordinatorKey) ?? {
+      coordinatorKey,
+      coordinatorName,
+      coordinatorRole: project.coordinatorRole?.trim() || '',
+      coordinatorNote: project.coordinatorNote?.trim() || '',
+      isUnassigned,
+      projects: [],
+      teamMembers: [],
+      communityFocalPeople: [],
+      teamKeys: new Set<string>(),
+      focalKeys: new Set<string>(),
+      totalEvents: 0,
+      totalPhotos: 0,
+      totalUniqueReached: 0,
+      totalReturning: 0,
+      placesSet: new Set<string>(),
+    };
+
+    if (!existing.coordinatorRole && project.coordinatorRole?.trim()) {
+      existing.coordinatorRole = project.coordinatorRole.trim();
+    }
+    if (!existing.coordinatorNote && project.coordinatorNote?.trim()) {
+      existing.coordinatorNote = project.coordinatorNote.trim();
+    }
+
+    const prog = progressByProjectId.get(project.id);
+    const projectPlaces = Array.from(placesByProjectId.get(project.id) ?? []).sort((a, b) =>
+      a.localeCompare(b)
+    );
+    for (const pl of projectPlaces) {
+      existing.placesSet.add(pl);
+    }
+
+    const team = project.teamMembers ?? [];
+    const focal = project.communityFocalPeople ?? [];
+
+    existing.projects.push({
+      project,
+      eventsCount: prog?.eventsCount ?? 0,
+      photosCount: prog?.photosCount ?? 0,
+      actualBeneficiaries: prog?.actualBeneficiaries ?? 0,
+      returningParticipants: prog?.returningParticipants ?? 0,
+      targetBeneficiaries: Math.max(0, Math.round(project.targetBeneficiaries || 0)),
+      progressPct: prog?.progressPct ?? null,
+      places: projectPlaces,
+      teamMembers: team,
+      communityFocalPeople: focal,
+      focalRaisingApproach: project.focalRaisingApproach?.trim() || '',
+    });
+
+    for (const member of team) {
+      const mName = (member.name ?? '').trim();
+      const mRole = (member.role ?? '').trim();
+      const mKey = `${mName.toLowerCase()}|${mRole.toLowerCase()}`;
+      if (mName) existing.teamKeys.add(mKey);
+      existing.teamMembers.push({
+        ...member,
+        projectId: project.id,
+        projectName: project.name,
+      });
+    }
+
+    for (const fp of focal) {
+      const fName = (fp.name ?? '').trim();
+      const fCommunity = (fp.community ?? '').trim();
+      const fKey = `${fName.toLowerCase()}|${fCommunity.toLowerCase()}`;
+      if (fName) existing.focalKeys.add(fKey);
+      existing.communityFocalPeople.push({
+        ...fp,
+        projectId: project.id,
+        projectName: project.name,
+      });
+    }
+
+    existing.totalEvents += prog?.eventsCount ?? 0;
+    existing.totalPhotos += prog?.photosCount ?? 0;
+    existing.totalUniqueReached += prog?.actualBeneficiaries ?? 0;
+    existing.totalReturning += prog?.returningParticipants ?? 0;
+
+    byCoordinator.set(coordinatorKey, existing);
+  }
+
+  return Array.from(byCoordinator.values())
+    .map((acc) => ({
+      coordinatorKey: acc.coordinatorKey,
+      coordinatorName: acc.coordinatorName,
+      coordinatorRole: acc.coordinatorRole,
+      coordinatorNote: acc.coordinatorNote,
+      isUnassigned: acc.isUnassigned,
+      projects: acc.projects,
+      teamMembers: acc.teamMembers,
+      communityFocalPeople: acc.communityFocalPeople,
+      uniqueTeamCount: acc.teamKeys.size,
+      uniqueFocalCount: acc.focalKeys.size,
+      totalEvents: acc.totalEvents,
+      totalPhotos: acc.totalPhotos,
+      totalUniqueReached: acc.totalUniqueReached,
+      totalReturning: acc.totalReturning,
+      places: Array.from(acc.placesSet).sort((a, b) => a.localeCompare(b)),
+    }))
+    .sort((a, b) => {
+      if (a.isUnassigned !== b.isUnassigned) return a.isUnassigned ? 1 : -1;
+      return (
+        b.projects.length - a.projects.length ||
+        b.totalUniqueReached - a.totalUniqueReached ||
+        a.coordinatorName.localeCompare(b.coordinatorName)
+      );
+    });
 }
 

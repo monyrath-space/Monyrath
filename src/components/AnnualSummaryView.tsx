@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { AlbumPhoto, EventAlbum, NgoPage, NgoProject } from '../types';
 import {
+  buildCoordinatorProfiles,
   buildCsvReport,
   computeAnnualNarrativeSummary,
   computeAnnualSummaryStats,
@@ -37,6 +38,7 @@ interface AnnualSummaryViewProps {
   accessToken: string | null;
   onEditAlbum?: (album: EventAlbum) => void;
   onOpenAlbum?: (album: EventAlbum) => void;
+  onOpenCoordinator?: (coordinatorName: string) => void;
 }
 
 export function AnnualSummaryView({
@@ -53,6 +55,7 @@ export function AnnualSummaryView({
   accessToken,
   onEditAlbum,
   onOpenAlbum,
+  onOpenCoordinator,
 }: AnnualSummaryViewProps) {
   const availableYears = getAvailableYears(albums);
   const [internalYear, setInternalYear] = useState<string>('all');
@@ -121,6 +124,16 @@ export function AnnualSummaryView({
     () => computeArchiveOverview(reportAlbums, projects, photos),
     [reportAlbums, projects, photos]
   );
+
+  const coordinatorProfiles = useMemo(() => {
+    const all = buildCoordinatorProfiles(projects, albums, photos, selectedYear);
+    if (selectedProgram === 'all') return all;
+    return all.filter((profile) =>
+      profile.projects.some(
+        (l) => l.project.name.trim().toLowerCase() === selectedProgram.trim().toLowerCase()
+      )
+    );
+  }, [projects, albums, photos, selectedYear, selectedProgram]);
 
   const maxProgramBeneficiaries = useMemo(
     () =>
@@ -626,6 +639,85 @@ ${reportAlbums
                   </article>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* 3B. Field Coordinators, Teams & Community Focal People Raised */}
+        {coordinatorProfiles.some(
+          (c) => !c.isUnassigned || c.uniqueTeamCount > 0 || c.uniqueFocalCount > 0
+        ) && (
+          <div className="pt-6 border-t border-[#DCE4EC] space-y-4 print-avoid-break">
+            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
+              <div>
+                <h3 className="font-serif text-lg font-semibold text-[#163A59]">
+                  Field Leadership &amp; Community Focal People
+                </h3>
+                <p className="text-xs text-[#4B5E71] mt-0.5">
+                  Project coordinators, field team members, and local community champions raised to sustain project outcomes
+                </p>
+              </div>
+              {onOpenCoordinator && (
+                <button
+                  type="button"
+                  onClick={() => onOpenCoordinator('')}
+                  className="no-print text-xs font-semibold text-[#B45309] hover:underline shrink-0"
+                >
+                  Open Teams &amp; Focal Hub →
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {coordinatorProfiles.map((profile) => (
+                <article
+                  key={`rep_coord_${profile.coordinatorKey}`}
+                  className="rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-4 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      {onOpenCoordinator && !profile.isUnassigned ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenCoordinator(profile.coordinatorName)}
+                          className="font-serif text-base font-semibold text-[#163A59] hover:text-[#B45309] hover:underline text-left"
+                        >
+                          {profile.coordinatorName}
+                        </button>
+                      ) : (
+                        <h4 className="font-serif text-base font-semibold text-[#122334]">
+                          {profile.coordinatorName}
+                        </h4>
+                      )}
+                      <p className="text-xs text-[#4B5E71]">
+                        {profile.coordinatorRole || 'Project Coordinator'} ·{' '}
+                        {profile.projects.map((l) => l.project.name).join(', ')}
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold text-[#B45309] tabular-nums shrink-0">
+                      {profile.uniqueTeamCount} team · {profile.uniqueFocalCount} focal
+                    </span>
+                  </div>
+
+                  {profile.projects.some((l) => l.focalRaisingApproach) && (
+                    <p className="text-xs text-[#4B5E71] leading-relaxed">
+                      {profile.projects
+                        .map((l) => l.focalRaisingApproach)
+                        .filter(Boolean)
+                        .join(' ')}
+                    </p>
+                  )}
+
+                  {profile.communityFocalPeople.length > 0 && (
+                    <p className="text-[11px] text-[#122334]">
+                      <span className="font-semibold text-[#163A59]">Community Focal Leaders:</span>{' '}
+                      {profile.communityFocalPeople
+                        .map((f) => `${f.name} (${f.role || f.community || 'Focal Leader'})`)
+                        .join(' · ')}
+                    </p>
+                  )}
+                </article>
+              ))}
             </div>
           </div>
         )}
