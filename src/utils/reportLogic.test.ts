@@ -341,7 +341,7 @@ test('computeSingleAlbumReportSummary extracts album photos, locations, and mult
 });
 
 test('AppSheet row parsing normalizes MM/DD/YYYY dates and extracts Drive file IDs', async () => {
-  const { normalizeSheetDate, extractDriveFileIdFromUrl } = await import('./reportLogic');
+  const { normalizeSheetDate, extractDriveFileIdFromUrl, appSheetImageReference } = await import('./reportLogic');
   assert.equal(normalizeSheetDate('4/5/2026'), '2026-04-05');
   assert.equal(normalizeSheetDate('12/16/2026 09:30:00'), '2026-12-16');
   assert.equal(normalizeSheetDate('2026-08-22'), '2026-08-22');
@@ -384,6 +384,7 @@ test('AppSheet row parsing normalizes MM/DD/YYYY dates and extracts Drive file I
   );
   assert.equal(appSheetPhoto[0].driveFileId, '1DurableDrivePhoto88');
   assert.equal(appSheetPhoto[0].imageUrl, 'https://lh3.googleusercontent.com/d/1DurableDrivePhoto88=w1600');
+  assert.equal(appSheetImageReference(appSheetPhoto[0]), 'Photos_Images/p-relative.jpg');
 });
 
 test('AppSheet shifted/renamed columns and public gviz JSON table parse accurately', async () => {

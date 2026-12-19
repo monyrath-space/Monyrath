@@ -49,9 +49,11 @@ interface SheetDataWorkspaceProps {
   autoSyncSheet: boolean;
   isSyncingSheet: boolean;
   isCreatingDriveFolders?: boolean;
+  isPreparingAppSheetPhotos?: boolean;
   onToggleAutoSyncSheet: (enabled: boolean) => void;
   onSignIn: () => void;
   onCreateDriveFolders: () => Promise<void>;
+  onPrepareAppSheetMobilePhotos: () => Promise<void>;
   onCreateSpreadsheet: () => Promise<void>;
   onLinkSpreadsheet: (spreadsheetId: string, mode: 'pull' | 'push') => Promise<void>;
   onPushSpreadsheet: () => Promise<void>;
@@ -117,9 +119,11 @@ export function SheetDataWorkspace({
   autoSyncSheet,
   isSyncingSheet,
   isCreatingDriveFolders = false,
+  isPreparingAppSheetPhotos = false,
   onToggleAutoSyncSheet,
   onSignIn,
   onCreateDriveFolders,
+  onPrepareAppSheetMobilePhotos,
   onCreateSpreadsheet,
   onLinkSpreadsheet,
   onPushSpreadsheet,
@@ -489,6 +493,17 @@ export function SheetDataWorkspace({
                     >
                       <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Pull from Sheet</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void onPrepareAppSheetMobilePhotos();
+                      }}
+                      disabled={isSyncingSheet || isPreparingAppSheetPhotos}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-[#F4F8F1] border border-[#BBD6B5] rounded-lg hover:bg-[#E7F2E1] transition-colors disabled:opacity-50 whitespace-nowrap"
+                    >
+                      <ImagePlus className="w-3.5 h-3.5 text-[#397542]" aria-hidden="true" />
+                      <span>{isPreparingAppSheetPhotos ? 'Preparing Mobile Photos...' : 'Prepare AppSheet Mobile Photos'}</span>
                     </button>
                     <a
                       href={`https://docs.google.com/spreadsheets/d/${page.spreadsheetId}/edit`}

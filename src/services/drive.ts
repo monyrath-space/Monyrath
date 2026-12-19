@@ -120,6 +120,74 @@ export async function uploadPhotoToDrive(
   };
 }
 
+/** Return the folder AppSheet uses for native Image values beside its Sheet. */
+export async function ensureAppSheetPhotosFolder(
+  accessToken: string,
+  spreadsheetId: string
+): Promise<string> {
+  const res = await fetch(
+    `${DRIVE_FILES_API}/${encodeURIComponent(spreadsheetId)}?fields=parents`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Could not locate the linked Google Sheet folder (${res.status}): ${errText}`);
+  }
+  const data = (await res.json()) as { parents?: string[] };
+  return ensureDriveFolder(accessToken, 'Photos_Images', data.parents?.[0]);
+}
+
+/**
+ * Make one private AppSheet-compatible copy of an existing Drive image. The
+ * deterministic destination name makes reruns safe: existing copies are reused.
+ */
+export async function ensureDriveImageCopy(
+  accessToken: string,
+  sourceFileId: string,
+  destinationFolderId: string,
+  destinationName: string
+): Promise<DriveUploadResult> {
+  const q = [
+    `name = '${escapeDriveQuery(destinationName)}'`,
+    `'${escapeDriveQuery(destinationFolderId)}' in parents`,
+    `trashed = false`,
+  ].join(' and ');
+  const existingRes = await fetch(
+    `${DRIVE_FILES_API}?q=${encodeURIComponent(q)}&fields=files(id,name,mimeType,webViewLink)&pageSize=1`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!existingRes.ok) {
+    const errText = await existingRes.text();
+    throw new Error(`Could not inspect AppSheet image storage (${existingRes.status}): ${errText}`);
+  }
+  const existing = ((await existingRes.json()) as {
+    files?: Array<{ id: string; name: string; mimeType?: string; webViewLink?: string }>;
+  }).files?.[0];
+  const copied = existing ?? await (async () => {
+    const copyRes = await fetch(
+      `${DRIVE_FILES_API}/${encodeURIComponent(sourceFileId)}/copy?fields=id,name,mimeType,webViewLink`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: destinationName, parents: [destinationFolderId] }),
+      }
+    );
+    if (!copyRes.ok) {
+      const errText = await copyRes.text();
+      throw new Error(`Could not create an AppSheet image copy (${copyRes.status}): ${errText}`);
+    }
+    return (await copyRes.json()) as { id: string; name: string; mimeType?: string; webViewLink?: string };
+  })();
+
+  return {
+    driveFileId: copied.id,
+    driveWebViewLink: copied.webViewLink || `https://drive.google.com/file/d/${copied.id}/view`,
+    imageUrl: `https://lh3.googleusercontent.com/d/${copied.id}=w1600`,
+    fileName: copied.name || destinationName,
+    mimeType: copied.mimeType || 'image/jpeg',
+  };
+}
+
 export async function fetchDriveImageObjectUrl(
   accessToken: string,
   driveFileId: string

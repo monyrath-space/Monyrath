@@ -1209,7 +1209,7 @@ export function photosToRows(photos: AlbumPhoto[]): string[][] {
       p.caption,
       p.takenDate,
       p.place,
-      p.imageUrl,
+      appSheetImageReference(p),
       p.driveFileId,
       p.driveWebViewLink,
       p.mimeType,
@@ -1217,6 +1217,23 @@ export function photosToRows(photos: AlbumPhoto[]): string[][] {
       p.submittedBy ?? '',
     ]),
   ];
+}
+
+/**
+ * AppSheet's native iOS and Android apps need an Image column to contain a
+ * filename relative to the Sheet's storage folder. The website retains the
+ * durable Drive ID separately, so it can display the original private image
+ * without depending on AppSheet's mobile-only attachment URL.
+ */
+export function appSheetImageReference(photo: AlbumPhoto): string {
+  const current = (photo.imageUrl ?? '').trim();
+  if (!photo.driveFileId) return current;
+
+  const sourceName = (photo.fileName || '').trim();
+  const extensionMatch = sourceName.match(/\.([a-zA-Z0-9]{1,8})$/);
+  const extension = extensionMatch?.[1]?.toLowerCase() || 'jpg';
+  const safeId = normalizeFirestoreId(photo.id, 'photo', `${photo.albumId}_${sourceName}`);
+  return `Photos_Images/${safeId}.${extension}`;
 }
 
 export function rowsToPagePatch(rows: string[][], currentPage: NgoPage): Partial<NgoPage> {

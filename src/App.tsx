@@ -26,6 +26,8 @@ import {
 } from './firebase';
 import {
   deleteDriveFile,
+  ensureAppSheetPhotosFolder,
+  ensureDriveImageCopy,
   ensureDriveFolder,
   extractDriveFileIdFromUrl,
   grantDriveFileReader,
@@ -85,6 +87,7 @@ import {
   computeArchiveOverview,
   computeProjectImpactProgress,
   computeScopedProjectTargetBreakdown,
+  appSheetImageReference,
   diffSyncedRecords,
   filterAndSortAlbums,
   formatViewerSignInError,
@@ -216,6 +219,7 @@ export default function App() {
   const [autoSyncSheet, setAutoSyncSheet] = useState(true);
   const [isSyncingSheet, setIsSyncingSheet] = useState(false);
   const [isCreatingDriveFolders, setIsCreatingDriveFolders] = useState(false);
+  const [isPreparingAppSheetPhotos, setIsPreparingAppSheetPhotos] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [recentTeamUpdates, setRecentTeamUpdates] = useState<{
     albums: EventAlbum[];
@@ -1398,6 +1402,20 @@ export default function App() {
         localPreviewUrl: staged.previewUrl,
       };
 
+      // Keep an AppSheet-native copy beside the linked Sheet. iOS and Android
+      // require this relative Image attachment, while the website continues
+      // to use the original Drive ID above for approved viewers.
+      if (token && driveFileId && nextPage.spreadsheetId) {
+        const appSheetFolderId = await ensureAppSheetPhotosFolder(token, nextPage.spreadsheetId);
+        const appSheetReference = appSheetImageReference(photoRecord);
+        await ensureDriveImageCopy(
+          token,
+          driveFileId,
+          appSheetFolderId,
+          appSheetReference.split('/').pop() || photoRecord.id
+        );
+      }
+
       if (user && isCloudSynced) {
         await savePhotoDoc(user.uid, { ...photoRecord, localPreviewUrl: undefined }, true);
       }
@@ -1674,6 +1692,46 @@ export default function App() {
       });
     } finally {
       setIsCreatingDriveFolders(false);
+    }
+  };
+
+  const handlePrepareAppSheetMobilePhotos = async () => {
+    const token = getAccessToken();
+    if (!token || !page.spreadsheetId) {
+      setStatusBanner({
+        type: 'error',
+        text: 'Connect Google Drive and link the Google Sheet before preparing AppSheet mobile photos.',
+      });
+      return;
+    }
+    setIsPreparingAppSheetPhotos(true);
+    try {
+      const appSheetFolderId = await ensureAppSheetPhotosFolder(token, page.spreadsheetId);
+      let copied = 0;
+      for (const photo of photos) {
+        if (!photo.driveFileId) continue;
+        const reference = appSheetImageReference(photo);
+        await ensureDriveImageCopy(
+          token,
+          photo.driveFileId,
+          appSheetFolderId,
+          reference.split('/').pop() || photo.id
+        );
+        copied += 1;
+      }
+      await syncSheetIfLinked(page, projects, albums, photos);
+      setStatusBanner({
+        type: 'success',
+        text: `Prepared ${copied} secure AppSheet mobile image${copied === 1 ? '' : 's'} and updated the linked Sheet.`,
+      });
+    } catch (err) {
+      if (handleGoogleApiAuthFailure(err)) return;
+      setStatusBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to prepare AppSheet mobile images.',
+      });
+    } finally {
+      setIsPreparingAppSheetPhotos(false);
     }
   };
 
@@ -3601,11 +3659,13 @@ export default function App() {
             autoSyncSheet={autoSyncSheet}
             isSyncingSheet={isSyncingSheet}
             isCreatingDriveFolders={isCreatingDriveFolders}
+            isPreparingAppSheetPhotos={isPreparingAppSheetPhotos}
             onToggleAutoSyncSheet={setAutoSyncSheet}
             onSignIn={() => {
               void handleSignIn();
             }}
             onCreateDriveFolders={handleCreateDriveFolders}
+            onPrepareAppSheetMobilePhotos={handlePrepareAppSheetMobilePhotos}
             onCreateSpreadsheet={handleCreateSpreadsheet}
             onLinkSpreadsheet={async (spreadsheetId, mode) => {
               if (mode === 'pull') {
