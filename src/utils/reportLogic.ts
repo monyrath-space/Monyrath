@@ -1899,19 +1899,66 @@ export function computeScopedProjectTargetBreakdown(
   };
 }
 
+function stableSyncRecordSignature(record: Record<string, unknown>): string {
+  const { createdAtIso: _createdAtIso, localPreviewUrl: _localPreviewUrl, ...persisted } = record;
+  const normalize = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(normalize);
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(
+        Object.entries(value as Record<string, unknown>)
+          .filter(([, child]) => child !== undefined)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([key, child]) => [key, normalize(child)])
+      );
+    }
+    return value;
+  };
+  return JSON.stringify(normalize(persisted));
+}
+
+export function hasSyncedRecordChanged<T extends { id: string }>(
+  previous: T | undefined,
+  next: T
+): boolean {
+  if (!previous) return true;
+  return (
+    stableSyncRecordSignature(previous as T & Record<string, unknown>) !==
+    stableSyncRecordSignature(next as T & Record<string, unknown>)
+  );
+}
+
+function changedSyncedRecords<T extends { id: string }>(previous: T[], next: T[]): T[] {
+  const previousById = new Map(previous.map((record) => [record.id, record]));
+  return next.filter((record) => hasSyncedRecordChanged(previousById.get(record.id), record));
+}
+
 export function diffSyncedRecords(
   prevAlbums: EventAlbum[],
   nextAlbums: EventAlbum[],
   prevPhotos: AlbumPhoto[],
-  nextPhotos: AlbumPhoto[]
-): { addedAlbums: EventAlbum[]; addedPhotosCount: number } {
+  nextPhotos: AlbumPhoto[],
+  prevProjects: NgoProject[] = [],
+  nextProjects: NgoProject[] = []
+): {
+  addedAlbums: EventAlbum[];
+  addedPhotosCount: number;
+  changedProjects: NgoProject[];
+  changedAlbums: EventAlbum[];
+  changedPhotos: AlbumPhoto[];
+} {
   const prevAlbumIds = new Set(prevAlbums.map((a) => a.id));
   const prevPhotoIds = new Set(prevPhotos.map((p) => p.id));
 
   const addedAlbums = nextAlbums.filter((a) => !prevAlbumIds.has(a.id));
   const addedPhotosCount = nextPhotos.filter((p) => !prevPhotoIds.has(p.id)).length;
 
-  return { addedAlbums, addedPhotosCount };
+  return {
+    addedAlbums,
+    addedPhotosCount,
+    changedProjects: changedSyncedRecords(prevProjects, nextProjects),
+    changedAlbums: changedSyncedRecords(prevAlbums, nextAlbums),
+    changedPhotos: changedSyncedRecords(prevPhotos, nextPhotos),
+  };
 }
 
 export interface CoordinatorProjectLink {

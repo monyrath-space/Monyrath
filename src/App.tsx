@@ -99,6 +99,7 @@ import {
   computeScopedProjectTargetBreakdown,
   appSheetImageReference,
   diffSyncedRecords,
+  hasSyncedRecordChanged,
   filterAndSortAlbums,
   formatViewerSignInError,
   generateSafeId,
@@ -270,6 +271,7 @@ export default function App() {
   const pageRef = useRef(page);
   const userRef = useRef<User | null>(user);
   const cloudSyncedRef = useRef(isCloudSynced);
+  const projectsRef = useRef(projects);
   const albumsRef = useRef(albums);
   const photosRef = useRef(photos);
   const sheetPullInProgressRef = useRef(false);
@@ -279,6 +281,7 @@ export default function App() {
   pageRef.current = page;
   userRef.current = user;
   cloudSyncedRef.current = isCloudSynced;
+  projectsRef.current = projects;
   albumsRef.current = albums;
   photosRef.current = photos;
 
@@ -2164,10 +2167,14 @@ export default function App() {
         spreadsheetId: targetSpreadsheetId,
       };
 
-      if (currentUser && isCurrentWorkspaceCloudSynced) {
+      if (
+        currentUser &&
+        isCurrentWorkspaceCloudSynced &&
+        hasSyncedRecordChanged(currentPage, nextPage)
+      ) {
         await saveNgoPageDoc(nextPage, false);
       }
-      setPage(nextPage);
+      if (hasSyncedRecordChanged(currentPage, nextPage)) setPage(nextPage);
 
       const syncTimestamp = new Date().toISOString();
       setLastSyncedAt(syncTimestamp);
@@ -2177,23 +2184,25 @@ export default function App() {
           albumsRef.current,
           result.albums,
           photosRef.current,
-          acceptedPhotos
+          acceptedPhotos,
+          projectsRef.current,
+          result.projects
         );
 
         if (currentUser && isCurrentWorkspaceCloudSynced) {
-          for (const prj of result.projects) {
+          for (const prj of diff.changedProjects) {
             await upsertProjectDoc(currentUser.uid, prj);
           }
-          for (const alb of result.albums) {
+          for (const alb of diff.changedAlbums) {
             await upsertAlbumDoc(currentUser.uid, alb);
           }
-          for (const ph of acceptedPhotos) {
+          for (const ph of diff.changedPhotos) {
             await upsertPhotoDoc(currentUser.uid, ph);
           }
         }
-        if (result.projects.length > 0) setProjects(result.projects);
-        if (result.albums.length > 0) setAlbums(result.albums);
-        if (acceptedPhotos.length > 0) setPhotos(acceptedPhotos);
+        if (diff.changedProjects.length > 0) setProjects(result.projects);
+        if (diff.changedAlbums.length > 0) setAlbums(result.albums);
+        if (diff.changedPhotos.length > 0) setPhotos(acceptedPhotos);
 
         if (diff.addedAlbums.length > 0 || diff.addedPhotosCount > 0) {
           setRecentTeamUpdates((prev) => {

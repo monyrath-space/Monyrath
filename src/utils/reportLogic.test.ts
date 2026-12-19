@@ -498,7 +498,7 @@ test('computeProjectImpactProgress calculates target percentages and pairs up to
 });
 
 test('isUnresolvedAppSheetPhoto and diffSyncedRecords detect pending Drive paths and new team entries', async () => {
-  const { diffSyncedRecords, isUnresolvedAppSheetPhoto } = await import('./reportLogic');
+  const { diffSyncedRecords, hasSyncedRecordChanged, isUnresolvedAppSheetPhoto } = await import('./reportLogic');
   assert.equal(
     isUnresolvedAppSheetPhoto({
       ...samplePhotos[0],
@@ -526,6 +526,30 @@ test('isUnresolvedAppSheetPhoto and diffSyncedRecords detect pending Drive paths
   assert.equal(diff.addedAlbums.length, 1);
   assert.equal(diff.addedAlbums[0].id, 'alb_3');
   assert.equal(diff.addedPhotosCount, 1);
+  assert.equal(diff.changedAlbums.length, 1);
+  assert.equal(diff.changedPhotos.length, 1);
+  assert.equal(hasSyncedRecordChanged(sampleAlbums[0], { ...sampleAlbums[0] }), false);
+  assert.equal(
+    hasSyncedRecordChanged(
+      { ...sampleAlbums[0], createdAtIso: '2026-01-01T00:00:00.000Z' },
+      { ...sampleAlbums[0], createdAtIso: '2026-12-31T00:00:00.000Z' }
+    ),
+    false
+  );
+  assert.equal(
+    hasSyncedRecordChanged(
+      { ...samplePhotos[0], localPreviewUrl: 'blob:temporary-preview' },
+      { ...samplePhotos[0] }
+    ),
+    false
+  );
+  assert.equal(
+    hasSyncedRecordChanged(sampleAlbums[0], {
+      ...sampleAlbums[0],
+      description: 'Updated safely from AppSheet.',
+    }),
+    true
+  );
 });
 
 test('returning participants track repeat trainings without inflating project target progress', async () => {
