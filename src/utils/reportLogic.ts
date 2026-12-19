@@ -1582,9 +1582,14 @@ export function rowsToPhotos(rows: string[][], ownerId: string): AlbumPhoto[] {
       rawDriveFileId ||
       extractDriveFileIdFromUrl(rawImageUrl) ||
       extractDriveFileIdFromUrl(driveWebViewLink);
-    const imageUrl =
-      normalizeDriveImageUrl(rawImageUrl) ||
-      (driveFileId ? `https://lh3.googleusercontent.com/d/${driveFileId}=w1600` : '');
+    // AppSheet Image fields can store a relative attachment name such as
+    // "Photos_Images/abc.imageUrl.123456.jpg". That path only works inside
+    // AppSheet; for the website and shared viewers, use the row's verified
+    // Drive file ID whenever it is present. This also makes the same record
+    // portable across phone, tablet, browser, and the published website.
+    const imageUrl = driveFileId
+      ? `https://lh3.googleusercontent.com/d/${driveFileId}=w1600`
+      : normalizeDriveImageUrl(rawImageUrl);
 
     if (!albumId || !imageUrl) continue;
 

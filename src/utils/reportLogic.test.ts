@@ -371,6 +371,19 @@ test('AppSheet row parsing normalizes MM/DD/YYYY dates and extracts Drive file I
   assert.equal(parsedPhoto[0].takenDate, '2026-12-16');
   assert.equal(parsedPhoto[0].driveFileId, '1DrivePhoto77');
   assert.equal(parsedPhoto[0].imageUrl, 'https://lh3.googleusercontent.com/d/1DrivePhoto77=w1600');
+
+  // AppSheet stores uploaded images as a relative attachment filename, but
+  // this archive also stores the durable Drive ID. Prefer that ID so mobile,
+  // tablet, and public website previews all use one real image URL.
+  const appSheetPhoto = rowsToPhotos(
+    [
+      ['id', 'album_id', 'file_name', 'caption', 'taken_date', 'place', 'image_url', 'drive_file_id'],
+      ['p-relative', 'a1b2c3d4', 'photo.jpg', 'AppSheet upload', '12/16/2026', 'Stung Treng Town', 'Photos_Images/p-relative.imageUrl.123456.jpg', '1DurableDrivePhoto88'],
+    ],
+    'u1'
+  );
+  assert.equal(appSheetPhoto[0].driveFileId, '1DurableDrivePhoto88');
+  assert.equal(appSheetPhoto[0].imageUrl, 'https://lh3.googleusercontent.com/d/1DurableDrivePhoto88=w1600');
 });
 
 test('AppSheet shifted/renamed columns and public gviz JSON table parse accurately', async () => {
