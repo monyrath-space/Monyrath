@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -199,9 +199,8 @@ export function UploadPhotosModal({
     setStaged((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   };
 
-  const stagedToUpload = useMemo(
-    () => staged.filter((item) => !item.duplicateOf || item.duplicateAction === 'upload'),
-    [staged]
+  const stagedToUpload = staged.filter(
+    (item) => !item.duplicateOf || item.duplicateAction === 'upload'
   );
   const skippedDuplicateCount = staged.length - stagedToUpload.length;
 
