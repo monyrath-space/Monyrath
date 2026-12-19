@@ -72,8 +72,9 @@ import type {
 } from './types';
 import {
   computeAnnualSummaryStats,
-  computeOverallTargetSummary,
+  computeArchiveOverview,
   computeProjectImpactProgress,
+  computeScopedProjectTargetBreakdown,
   diffSyncedRecords,
   filterAndSortAlbums,
   generateSafeId,
@@ -81,6 +82,7 @@ import {
   getProjectNamesList,
   isUnresolvedAppSheetPhoto,
   parseShareIdFromSearch,
+  resolveCanonicalProgramName,
   sanitizeDriveFolderName,
 } from './utils/reportLogic';
 import { TopBar } from './components/TopBar';
@@ -763,14 +765,32 @@ export default function App() {
     [projects, albums]
   );
   const availableYears = useMemo(() => getAvailableYears(albums), [albums]);
+  const scopedAlbumsNoSearch = useMemo(
+    () =>
+      filterAndSortAlbums(
+        albums,
+        {
+          year: yearFilter,
+          program: programFilter,
+          query: '',
+        },
+        projects
+      ),
+    [albums, projects, yearFilter, programFilter]
+  );
+
   const filteredAlbums = useMemo(
     () =>
-      filterAndSortAlbums(albums, {
-        year: yearFilter,
-        program: programFilter,
-        query: searchQuery,
-      }),
-    [albums, yearFilter, programFilter, searchQuery]
+      filterAndSortAlbums(
+        albums,
+        {
+          year: yearFilter,
+          program: programFilter,
+          query: searchQuery,
+        },
+        projects
+      ),
+    [albums, projects, yearFilter, programFilter, searchQuery]
   );
 
   const photosByAlbumId = useMemo(() => {
@@ -783,46 +803,69 @@ export default function App() {
     return map;
   }, [photos]);
 
+  const linkedPhotosCount = useMemo(() => {
+    const albumIds = new Set(albums.map((a) => a.id));
+    return photos.filter((p) => albumIds.has(p.albumId)).length;
+  }, [albums, photos]);
+
   const displayedAlbums = useMemo(
     () => filteredAlbums.slice(0, visibleAlbumLimit),
     [filteredAlbums, visibleAlbumLimit]
   );
 
   const summaryStats = useMemo(
-    () => computeAnnualSummaryStats(albums, photos, yearFilter, programFilter),
-    [albums, photos, yearFilter, programFilter]
+    () => computeAnnualSummaryStats(albums, photos, yearFilter, programFilter, projects),
+    [albums, photos, yearFilter, programFilter, projects]
   );
 
-  const allTimeProjectProgress = useMemo(
-    () => computeProjectImpactProgress(projects, albums, photos),
-    [projects, albums, photos]
+  const periodAlbumsForSidebar = useMemo(
+    () =>
+      filterAndSortAlbums(
+        albums,
+        {
+          year: yearFilter,
+          program: 'all',
+          query: '',
+        },
+        projects
+      ),
+    [albums, projects, yearFilter]
+  );
+
+  const sidebarProjectRows = useMemo(
+    () => computeProjectImpactProgress(projects, periodAlbumsForSidebar, photos),
+    [projects, periodAlbumsForSidebar, photos]
+  );
+
+  const archiveOverview = useMemo(
+    () => computeArchiveOverview(albums, projects, photos),
+    [albums, projects, photos]
   );
 
   const projectProgressByName = useMemo(() => {
-    const map = new Map<string, (typeof allTimeProjectProgress)[number]>();
-    for (const row of allTimeProjectProgress) {
+    const map = new Map<string, (typeof sidebarProjectRows)[number]>();
+    for (const row of sidebarProjectRows) {
       map.set(row.projectName.trim().toLowerCase(), row);
     }
     return map;
-  }, [allTimeProjectProgress]);
+  }, [sidebarProjectRows]);
 
-  const sidebarTargetSummary = useMemo(() => {
-    const periodAlbums = filterAndSortAlbums(albums, {
-      year: yearFilter,
-      program: programFilter,
-      query: '',
-    });
-    const scopedProjects =
-      programFilter === 'all'
-        ? projects
-        : projects.filter((p) => p.name === programFilter);
-    const progressRows = computeProjectImpactProgress(
-      scopedProjects,
-      periodAlbums,
-      photos
-    );
-    return computeOverallTargetSummary(progressRows);
-  }, [projects, albums, photos, yearFilter, programFilter]);
+  const unmappedSidebarProjectRows = useMemo(
+    () => sidebarProjectRows.filter((row) => !row.projectId && row.eventsCount > 0),
+    [sidebarProjectRows]
+  );
+
+  const sidebarTargetSummary = useMemo(
+    () =>
+      computeScopedProjectTargetBreakdown(
+        projects,
+        albums,
+        photos,
+        yearFilter,
+        programFilter
+      ).overall,
+    [projects, albums, photos, yearFilter, programFilter]
+  );
 
   const unresolvedDrivePhotosCount = useMemo(
     () => photos.filter((ph) => isUnresolvedAppSheetPhoto(ph)).length,
@@ -846,11 +889,17 @@ export default function App() {
         }
         nextProjects = projects.map((p) => (p.id === updated.id ? updated : p));
 
-        // Propagate renamed project title to linked event albums
+        // Propagate renamed project title to linked event albums (matching old name or code)
         if (existing.name !== updated.name) {
+          const existingNameLower = existing.name.trim().toLowerCase();
+          const existingCodeLower = existing.code.trim().toLowerCase();
           const renamedAlbums: EventAlbum[] = [];
           nextAlbums = albums.map((a) => {
-            if (a.program === existing.name) {
+            const progLower = a.program.trim().toLowerCase();
+            if (
+              progLower === existingNameLower ||
+              (existingCodeLower && progLower === existingCodeLower)
+            ) {
               const patched = { ...a, program: updated.name };
               renamedAlbums.push(patched);
               return patched;
@@ -863,7 +912,11 @@ export default function App() {
             }
           }
           setAlbums(nextAlbums);
-          if (programFilter === existing.name) {
+          const activeFilterLower = programFilter.trim().toLowerCase();
+          if (
+            activeFilterLower === existingNameLower ||
+            (existingCodeLower && activeFilterLower === existingCodeLower)
+          ) {
             setProgramFilter(updated.name);
           }
         }
@@ -1694,10 +1747,29 @@ export default function App() {
         }
 
         const nextPhotos = photos.filter((p) => p.id !== target.id);
+        const remainingInParent = nextPhotos.filter((p) => p.albumId === target.albumId);
+        let nextAlbums = albums;
+        const parentAlbum = albums.find((a) => a.id === target.albumId);
+        if (parentAlbum) {
+          const nextCover =
+            parentAlbum.coverPhotoUrl === target.imageUrl
+              ? remainingInParent[0]?.imageUrl ?? ''
+              : parentAlbum.coverPhotoUrl;
+          const patchedAlbum: EventAlbum = {
+            ...parentAlbum,
+            photoCount: remainingInParent.length,
+            coverPhotoUrl: nextCover,
+          };
+          nextAlbums = albums.map((a) => (a.id === parentAlbum.id ? patchedAlbum : a));
+          setAlbums(nextAlbums);
+          if (user && isCloudSynced) {
+            await saveAlbumDoc(user.uid, patchedAlbum, false);
+          }
+        }
         setPhotos(nextPhotos);
         setLightboxState(null);
         setStatusBanner({ type: 'info', text: `Deleted "${target.fileName}".` });
-        await syncSheetIfLinked(page, projects, albums, nextPhotos);
+        await syncSheetIfLinked(page, projects, nextAlbums, nextPhotos);
       } else if (pendingConfirm.kind === 'delete-project') {
         const target = pendingConfirm.project;
         if (user && isCloudSynced) {
@@ -1808,6 +1880,7 @@ export default function App() {
     tagline: string;
     mission: string;
     headquarters: string;
+    reportingNote?: string;
     coverImageUrl?: string;
     coverFile?: File;
     logoUrl?: string;
@@ -1861,6 +1934,10 @@ export default function App() {
         tagline: updates.tagline,
         mission: updates.mission,
         headquarters: updates.headquarters,
+        reportingNote:
+          updates.reportingNote !== undefined
+            ? updates.reportingNote
+            : page.reportingNote ?? '',
         coverImageUrl: resolvedCoverUrl,
         logoUrl: resolvedLogoUrl,
         driveRootFolderId: rootFolderId,
@@ -2000,7 +2077,7 @@ export default function App() {
       <PageProfileHeader
         page={page}
         albumCount={albums.length}
-        photoCount={photos.length}
+        photoCount={linkedPhotosCount}
         activeTab={activeTab}
         isViewOnly={isViewOnly}
         isPreviewingShare={isPreviewingShare}
@@ -2100,11 +2177,43 @@ export default function App() {
                     </button>
                   )}
                 </div>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#4B5E71]">
+                <p className="mt-2.5 text-sm leading-relaxed text-[#4B5E71] whitespace-pre-line">
                   {page.mission}
                 </p>
 
-                <div className="mt-4 pt-4 border-t border-[#DCE4EC] space-y-2 text-xs text-[#4B5E71]">
+                <div className="mt-3.5 pt-3.5 border-t border-[#DCE4EC] space-y-2">
+                  {archiveOverview.eventsCount > 0 && (
+                    <p className="text-xs leading-relaxed text-[#163A59] tabular-nums">
+                      <span className="font-semibold">
+                        Live Reach
+                        {archiveOverview.latestMonthLabel
+                          ? ` (Through ${archiveOverview.latestMonthLabel})`
+                          : ''}
+                        :
+                      </span>{' '}
+                      <span className="font-semibold text-[#122334]">
+                        {archiveOverview.totalUniqueReached.toLocaleString()} unique people reached
+                      </span>
+                      {archiveOverview.totalReturning > 0 && (
+                        <span className="text-[#8E3D05] font-medium">
+                          {' '}
+                          · +{archiveOverview.totalReturning.toLocaleString()} returning
+                        </span>
+                      )}{' '}
+                      across {archiveOverview.eventsCount.toLocaleString()}{' '}
+                      {archiveOverview.eventsCount === 1 ? 'event' : 'events'} ·{' '}
+                      {archiveOverview.photosCount.toLocaleString()}{' '}
+                      {archiveOverview.photosCount === 1 ? 'photo' : 'photos'} ·{' '}
+                      {archiveOverview.projectsCount}{' '}
+                      {archiveOverview.projectsCount === 1 ? 'project' : 'projects'}.
+                    </p>
+                  )}
+                  <p className="text-[11px] leading-relaxed text-[#4B5E71] tabular-nums">
+                    {page.reportingNote?.trim() || archiveOverview.defaultReportingNote}
+                  </p>
+                </div>
+
+                <div className="mt-3.5 pt-3.5 border-t border-[#DCE4EC] space-y-2 text-xs text-[#4B5E71]">
                   <div className="flex items-center gap-2">
                     <MapPin className="w-3.5 h-3.5 text-[#163A59] shrink-0" aria-hidden="true" />
                     <span>{page.headquarters}</span>
@@ -2185,9 +2294,14 @@ export default function App() {
               {/* Dynamic Projects Manager Card */}
               <div className="bg-white border border-[#DCE4EC] rounded-xl p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-serif text-[17px] font-semibold text-[#163A59] whitespace-nowrap">
-                    NGO Projects ({projects.length})
-                  </h2>
+                  <div>
+                    <h2 className="font-serif text-[17px] font-semibold text-[#163A59] whitespace-nowrap">
+                      NGO Projects ({projects.length})
+                    </h2>
+                    <p className="text-[11px] text-[#4B5E71]">
+                      Scope: {yearFilter === 'all' ? 'All Years' : yearFilter}
+                    </p>
+                  </div>
                   {!isViewOnly && (
                     <button
                       type="button"
@@ -2219,16 +2333,16 @@ export default function App() {
                         programFilter === 'all' ? 'text-[#FBBF24]' : 'text-[#4B5E71]'
                       }`}
                     >
-                      {albums.length} events
+                      {periodAlbumsForSidebar.length}{' '}
+                      {periodAlbumsForSidebar.length === 1 ? 'event' : 'events'}
                     </span>
                   </button>
 
                   {projects.map((proj) => {
                     const progStats = projectProgressByName.get(proj.name.trim().toLowerCase());
-                    const projEventCount =
-                      progStats?.eventsCount ??
-                      albums.filter((a) => a.program === proj.name).length;
+                    const projEventCount = progStats?.eventsCount ?? 0;
                     const actualReached = progStats?.actualBeneficiaries ?? 0;
+                    const returningCount = progStats?.returningParticipants ?? 0;
                     const targetReached = Math.max(0, Math.round(proj.targetBeneficiaries || 0));
                     const progressPct =
                       targetReached > 0
@@ -2236,7 +2350,10 @@ export default function App() {
                         : null;
                     const barWidthPct =
                       progressPct === null ? 0 : Math.min(100, Math.max(0, progressPct));
-                    const isSelected = programFilter === proj.name;
+                    const isSelected =
+                      programFilter !== 'all' &&
+                      resolveCanonicalProgramName(programFilter, projects).toLowerCase() ===
+                        proj.name.trim().toLowerCase();
                     return (
                       <div
                         key={proj.id}
@@ -2276,6 +2393,7 @@ export default function App() {
                                 <>
                                   <span className="truncate">
                                     {actualReached.toLocaleString()} / {targetReached.toLocaleString()} reached
+                                    {returningCount > 0 ? ` (+${returningCount.toLocaleString()} ret)` : ''}
                                   </span>
                                   <span
                                     className={`font-semibold shrink-0 ${
@@ -2293,6 +2411,7 @@ export default function App() {
                                 <>
                                   <span className="truncate">
                                     {actualReached.toLocaleString()} reached
+                                    {returningCount > 0 ? ` (+${returningCount.toLocaleString()} ret)` : ''}
                                   </span>
                                   <span
                                     className={`shrink-0 ${
@@ -2342,6 +2461,45 @@ export default function App() {
                           </button>
                         )}
                       </div>
+                    );
+                  })}
+
+                  {unmappedSidebarProjectRows.map((row) => {
+                    const isSelected =
+                      programFilter !== 'all' &&
+                      resolveCanonicalProgramName(programFilter, projects).toLowerCase() ===
+                        row.projectName.trim().toLowerCase();
+                    return (
+                      <button
+                        key={`unmapped_${row.projectName}`}
+                        type="button"
+                        onClick={() => setProgramFilter(row.projectName)}
+                        className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+                          isSelected ? 'bg-[#163A59] text-white' : 'hover:bg-[#E9F0F6]/70'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                          <span className="truncate">{row.projectName}</span>
+                          <span
+                            className={`tabular-nums shrink-0 ${
+                              isSelected ? 'text-[#FBBF24]' : 'text-[#B45309]'
+                            }`}
+                          >
+                            {row.eventsCount} {row.eventsCount === 1 ? 'event' : 'events'}
+                          </span>
+                        </div>
+                        <p
+                          className={`text-[11px] truncate mt-0.5 tabular-nums ${
+                            isSelected ? 'text-white/80' : 'text-[#4B5E71]'
+                          }`}
+                        >
+                          {row.actualBeneficiaries.toLocaleString()} reached
+                          {row.returningParticipants > 0
+                            ? ` (+${row.returningParticipants.toLocaleString()} ret)`
+                            : ''}{' '}
+                          · From events
+                        </p>
+                      </button>
                     );
                   })}
                 </div>
@@ -2415,7 +2573,11 @@ export default function App() {
                   </label>
                   <select
                     id="program-filter-select"
-                    value={programFilter}
+                    value={
+                      programFilter === 'all'
+                        ? 'all'
+                        : resolveCanonicalProgramName(programFilter, projects)
+                    }
                     onChange={(e) => setProgramFilter(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
                   >
@@ -2431,14 +2593,25 @@ export default function App() {
 
               {/* Impact Metrics Box */}
               <div className="bg-white border border-[#DCE4EC] rounded-xl p-5">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-serif text-lg font-semibold text-[#163A59]">
-                    {yearFilter === 'all' ? 'Archive Totals' : `${yearFilter} Summary`}
-                  </h2>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-serif text-lg font-semibold text-[#163A59]">
+                      {yearFilter === 'all' ? 'Archive Totals' : `${yearFilter} Summary`}
+                    </h2>
+                    {programFilter !== 'all' && (
+                      <p className="text-[11px] text-[#4B5E71] mt-0.5 truncate max-w-[160px]">
+                        {resolveCanonicalProgramName(programFilter, projects)}
+                      </p>
+                    )}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('summary')}
-                    className="text-xs font-bold text-[#B45309] hover:underline"
+                    onClick={() => {
+                      setActiveTab('summary');
+                      setReportAlbumId(null);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="text-xs font-bold text-[#B45309] hover:underline shrink-0"
                   >
                     Full Report →
                   </button>
@@ -2698,8 +2871,19 @@ export default function App() {
           <AllPhotosGrid
             albums={filteredAlbums}
             photos={photos}
+            yearFilter={yearFilter}
+            programFilter={programFilter}
+            availableYears={availableYears}
+            projectNames={projectNames}
             isViewOnly={isViewOnly}
             accessToken={accessToken}
+            onChangeYear={setYearFilter}
+            onChangeProgram={setProgramFilter}
+            onOpenAnnualReport={() => {
+              setActiveTab('summary');
+              setReportAlbumId(null);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onOpenPhoto={(alb, idx) =>
               setLightboxState({ albumId: alb.id, index: idx })
             }
@@ -2715,10 +2899,21 @@ export default function App() {
         ) : activeTab === 'map' ? (
           <FieldPresentationMap
             page={page}
-            albums={albums}
+            albums={scopedAlbumsNoSearch}
             photos={photos}
+            yearFilter={yearFilter}
+            programFilter={programFilter}
+            availableYears={availableYears}
+            projectNames={projectNames}
             isViewOnly={isViewOnly}
             accessToken={accessToken}
+            onChangeYear={setYearFilter}
+            onChangeProgram={setProgramFilter}
+            onOpenAnnualReport={() => {
+              setActiveTab('summary');
+              setReportAlbumId(null);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onSaveMapConfig={handleSaveMapConfig}
             onOpenAlbumReport={(alb) => {
               setActiveTab('albums');
@@ -2801,6 +2996,11 @@ export default function App() {
               setEditingAlbum(alb);
               setEventModalOpen(true);
             }}
+            onOpenAnnualReport={() => {
+              setActiveTab('summary');
+              setReportAlbumId(null);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         ) : (
           <AnnualSummaryView
@@ -2809,6 +3009,10 @@ export default function App() {
             albums={albums}
             photos={photos}
             projectNames={projectNames}
+            selectedYear={yearFilter}
+            selectedProgram={programFilter}
+            onChangeYear={setYearFilter}
+            onChangeProgram={setProgramFilter}
             isViewOnly={isViewOnly}
             accessToken={accessToken}
             onEditAlbum={(alb) => {

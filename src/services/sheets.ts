@@ -79,7 +79,7 @@ function reconcilePhotosAndAlbums(
     const child = photosByAlbum.get(alb.id) ?? [];
     return {
       ...alb,
-      photoCount: child.length > 0 ? child.length : alb.photoCount,
+      photoCount: child.length,
       coverPhotoUrl: alb.coverPhotoUrl || child[0]?.imageUrl || '',
     };
   });
@@ -272,7 +272,7 @@ export async function pushAllToSpreadsheet(params: {
 
   await clearAndWriteTab(accessToken, spreadsheetId, 'Page_Info', pageToRows(page));
   await clearAndWriteTab(accessToken, spreadsheetId, 'Projects', projectsToRows(projects));
-  await clearAndWriteTab(accessToken, spreadsheetId, 'Events', albumsToRows(albums));
+  await clearAndWriteTab(accessToken, spreadsheetId, 'Events', albumsToRows(albums, photos));
   await clearAndWriteTab(accessToken, spreadsheetId, 'Photos', photosToRows(photos));
 }
 

@@ -12,8 +12,8 @@ import {
   buildCsvReport,
   computeAnnualNarrativeSummary,
   computeAnnualSummaryStats,
-  computeOverallTargetSummary,
-  computeProjectImpactProgress,
+  computeArchiveOverview,
+  computeScopedProjectTargetBreakdown,
   filterAndSortAlbums,
   formatEventReachLabel,
   formatReadableDate,
@@ -29,6 +29,10 @@ interface AnnualSummaryViewProps {
   albums: EventAlbum[];
   photos: AlbumPhoto[];
   projectNames: string[];
+  selectedYear?: string;
+  selectedProgram?: string;
+  onChangeYear?: (year: string) => void;
+  onChangeProgram?: (program: string) => void;
   isViewOnly?: boolean;
   accessToken: string | null;
   onEditAlbum?: (album: EventAlbum) => void;
@@ -41,51 +45,81 @@ export function AnnualSummaryView({
   albums,
   photos,
   projectNames,
+  selectedYear: controlledYear,
+  selectedProgram: controlledProgram,
+  onChangeYear,
+  onChangeProgram,
   isViewOnly = false,
   accessToken,
   onEditAlbum,
   onOpenAlbum,
 }: AnnualSummaryViewProps) {
   const availableYears = getAvailableYears(albums);
-  const [selectedYear, setSelectedYear] = useState<string>(availableYears[0] || 'all');
-  const [selectedProgram, setSelectedProgram] = useState<string>('all');
+  const [internalYear, setInternalYear] = useState<string>('all');
+  const [internalProgram, setInternalProgram] = useState<string>('all');
+  const selectedYear = controlledYear ?? internalYear;
+  const selectedProgram = controlledProgram ?? internalProgram;
+
+  const setSelectedYear = (next: string) => {
+    if (onChangeYear) onChangeYear(next);
+    else setInternalYear(next);
+  };
+  const setSelectedProgram = (next: string | ((prev: string) => string)) => {
+    const resolved = typeof next === 'function' ? next(selectedProgram) : next;
+    if (onChangeProgram) onChangeProgram(resolved);
+    else setInternalProgram(resolved);
+  };
+
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   const reportAlbums = useMemo(
     () =>
-      filterAndSortAlbums(albums, {
-        year: selectedYear,
-        program: selectedProgram,
-        query: '',
-      }),
-    [albums, selectedYear, selectedProgram]
+      filterAndSortAlbums(
+        albums,
+        {
+          year: selectedYear,
+          program: selectedProgram,
+          query: '',
+        },
+        projects
+      ),
+    [albums, selectedYear, selectedProgram, projects]
   );
 
   const stats = useMemo(
-    () => computeAnnualSummaryStats(albums, photos, selectedYear, selectedProgram),
-    [albums, photos, selectedYear, selectedProgram]
+    () =>
+      computeAnnualSummaryStats(
+        albums,
+        photos,
+        selectedYear,
+        selectedProgram,
+        projects
+      ),
+    [albums, photos, selectedYear, selectedProgram, projects]
   );
 
-  const periodTitle = selectedYear === 'all' ? 'Cumulative' : selectedYear;
+  const periodTitle = selectedYear === 'all' ? 'All Years' : selectedYear;
 
   const narrative = useMemo(
     () => computeAnnualNarrativeSummary(reportAlbums, stats, periodTitle),
     [reportAlbums, stats, periodTitle]
   );
 
-  const projectProgress = useMemo(() => {
-    const scopedProjects =
-      selectedProgram === 'all'
-        ? projects
-        : projects.filter((p) => p.name === selectedProgram);
-    return computeProjectImpactProgress(scopedProjects, reportAlbums, photos).filter(
-      (row) => row.eventsCount > 0 || (selectedYear === 'all' && row.targetBeneficiaries > 0)
-    );
-  }, [projects, reportAlbums, photos, selectedProgram, selectedYear]);
+  const { rows: projectProgress, overall: overallTargetSummary } = useMemo(
+    () =>
+      computeScopedProjectTargetBreakdown(
+        projects,
+        albums,
+        photos,
+        selectedYear,
+        selectedProgram
+      ),
+    [projects, albums, photos, selectedYear, selectedProgram]
+  );
 
-  const overallTargetSummary = useMemo(
-    () => computeOverallTargetSummary(projectProgress),
-    [projectProgress]
+  const archiveOverview = useMemo(
+    () => computeArchiveOverview(reportAlbums, projects, photos),
+    [reportAlbums, projects, photos]
   );
 
   const maxProgramBeneficiaries = useMemo(
@@ -114,6 +148,7 @@ export function AnnualSummaryView({
         photos,
         stats,
         yearLabel: selectedYear,
+        programLabel: selectedProgram,
         accessToken,
       });
     } finally {
@@ -155,9 +190,10 @@ export function AnnualSummaryView({
 </head>
 <body>
 <h1>${page.name} — ${periodTitle} Annual Field Narrative</h1>
-<p class="meta">${page.headquarters} · ${stats.totalEvents} Events · ${stats.totalPhotos} Photos · ${stats.totalBeneficiaries.toLocaleString()} Unique Reached${stats.totalReturningParticipants > 0 ? ` · ${stats.totalReturningParticipants.toLocaleString()} Returning` : ''}</p>
+<p class="meta">${page.headquarters} · ${stats.totalEvents} Events · ${stats.totalPhotos} Photos · ${stats.totalBeneficiaries.toLocaleString()} Unique Reached${stats.totalReturningParticipants > 0 ? ` · ${stats.totalReturningParticipants.toLocaleString()} Returning` : ''}${overallTargetSummary.totalTargetBeneficiaries > 0 ? ` · Target: ${overallTargetSummary.targetedActualBeneficiaries.toLocaleString()}/${overallTargetSummary.totalTargetBeneficiaries.toLocaleString()} (${overallTargetSummary.overallProgressPct}%)` : ''}</p>
 <p class="lead">${narrative.narrativeParagraph}</p>
 <p>${page.mission}</p>
+<p class="meta">${page.reportingNote?.trim() || archiveOverview.defaultReportingNote}</p>
 ${reportAlbums
   .map((alb, idx) => {
     const reach = formatEventReachLabel(alb);
@@ -229,6 +265,19 @@ ${reportAlbums
               ))}
             </select>
           </div>
+
+          {(selectedYear !== 'all' || selectedProgram !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedYear('all');
+                setSelectedProgram('all');
+              }}
+              className="self-end px-3 py-1.5 text-xs font-semibold text-[#B45309] hover:underline"
+            >
+              Reset Filters
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

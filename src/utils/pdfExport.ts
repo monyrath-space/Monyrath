@@ -3,7 +3,7 @@ import { fetchDriveImageObjectUrl } from '../services/drive';
 import type { AlbumPhoto, AnnualSummaryStats, EventAlbum, NgoPage, NgoProject } from '../types';
 import { computeCoverCropRect, computePdfPhotoGridRowGeometry } from './pdfLayout';
 import {
-  computeProjectImpactProgress,
+  computeScopedProjectTargetBreakdown,
   formatEventReachLabel,
   formatReadableDate,
 } from './reportLogic';
@@ -236,9 +236,19 @@ export async function exportAnnualSummaryPdf(params: {
   photos: AlbumPhoto[];
   stats: AnnualSummaryStats;
   yearLabel: string;
+  programLabel?: string;
   accessToken?: string | null;
 }): Promise<void> {
-  const { page, projects = [], albums, photos, stats, yearLabel, accessToken } = params;
+  const {
+    page,
+    projects = [],
+    albums,
+    photos,
+    stats,
+    yearLabel,
+    programLabel = 'all',
+    accessToken,
+  } = params;
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     await document.fonts.ready;
   }
@@ -312,7 +322,8 @@ export async function exportAnnualSummaryPdf(params: {
     fontFamily: 'sans',
     colorRgb: [75, 94, 113],
   };
-  const metaLine = `${page.headquarters || 'Field Operations'}  ·  Generated ${new Date().toLocaleDateString('en-US', {
+  const scopeDetail = programLabel !== 'all' ? `${programLabel}  ·  ` : '';
+  const metaLine = `${page.headquarters || 'Field Operations'}  ·  ${scopeDetail}Generated ${new Date().toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -399,9 +410,14 @@ export async function exportAnnualSummaryPdf(params: {
     y += retPrep.lines.length * 13 + 8;
   }
 
-  const targetedProjects = computeProjectImpactProgress(projects, albums, photos).filter(
-    (p) => p.targetBeneficiaries > 0 && (p.eventsCount > 0 || yearLabel === 'all')
+  const { rows: targetedRows } = computeScopedProjectTargetBreakdown(
+    projects,
+    albums,
+    photos,
+    yearLabel,
+    programLabel
   );
+  const targetedProjects = targetedRows.filter((p) => p.targetBeneficiaries > 0);
   if (targetedProjects.length > 0) {
     const progSummarySpec: TextStyleSpec = {
       fontSize: 9,

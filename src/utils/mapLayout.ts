@@ -47,6 +47,7 @@ export interface HydratedFieldMapPin extends FieldMapPin {
   eventsCount: number;
   photosCount: number;
   beneficiariesCount: number;
+  returningParticipants: number;
   latestDate: string;
   albums: EventAlbum[];
 }
@@ -357,10 +358,17 @@ export function hydrateFieldMapPins(
 
     const eventsCount = groupAlbums.length;
     const photosCount = groupAlbums.reduce(
-      (sum, a) => sum + (photosPerAlbum.get(a.id) ?? a.photoCount),
+      (sum, a) => sum + (photosPerAlbum.get(a.id) ?? 0),
       0
     );
-    const beneficiariesCount = groupAlbums.reduce((sum, a) => sum + (a.beneficiariesCount || 0), 0);
+    const beneficiariesCount = groupAlbums.reduce(
+      (sum, a) => sum + Math.max(0, Math.round(a.beneficiariesCount || 0)),
+      0
+    );
+    const returningParticipants = groupAlbums.reduce(
+      (sum, a) => sum + Math.max(0, Math.round(a.returningParticipants || 0)),
+      0
+    );
     const latestDate = primaryAlbum?.eventDate ?? '';
 
     if (existing) {
@@ -369,6 +377,7 @@ export function hydrateFieldMapPins(
         eventsCount,
         photosCount,
         beneficiariesCount,
+        returningParticipants,
         latestDate,
         albums: [...groupAlbums].reverse(),
       });
@@ -388,6 +397,7 @@ export function hydrateFieldMapPins(
         eventsCount,
         photosCount,
         beneficiariesCount,
+        returningParticipants,
         latestDate,
         albums: [...groupAlbums].reverse(),
       });
@@ -402,6 +412,7 @@ export function hydrateFieldMapPins(
         eventsCount: 0,
         photosCount: 0,
         beneficiariesCount: 0,
+        returningParticipants: 0,
         latestDate: '',
         albums: [],
       });

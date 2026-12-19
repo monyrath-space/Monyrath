@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calendar, ImagePlus, MapPin, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowRight, Calendar, ImagePlus, MapPin, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import type { AlbumPhoto, EventAlbum } from '../types';
 import { formatReadableDate } from '../utils/reportLogic';
 import { ResilientPhoto } from './ResilientPhoto';
@@ -9,6 +9,13 @@ interface AllPhotosGridProps {
   photos: AlbumPhoto[];
   isViewOnly: boolean;
   accessToken: string | null;
+  yearFilter?: string;
+  programFilter?: string;
+  availableYears?: string[];
+  projectNames?: string[];
+  onChangeYear?: (year: string) => void;
+  onChangeProgram?: (program: string) => void;
+  onOpenAnnualReport?: () => void;
   onOpenPhoto: (album: EventAlbum, photoIndexInAlbum: number) => void;
   onOpenUpload: (albumId?: string | null) => void;
   onReplacePhotoFile: (photo: AlbumPhoto, file: File) => Promise<void>;
@@ -20,6 +27,13 @@ export function AllPhotosGrid({
   photos,
   isViewOnly,
   accessToken,
+  yearFilter = 'all',
+  programFilter = 'all',
+  availableYears = [],
+  projectNames = [],
+  onChangeYear,
+  onChangeProgram,
+  onOpenAnnualReport,
   onOpenPhoto,
   onOpenUpload,
   onReplacePhotoFile,
@@ -32,6 +46,12 @@ export function AllPhotosGrid({
   useEffect(() => {
     setVisibleLimit(40);
   }, [selectedAlbumId, albums.length]);
+
+  useEffect(() => {
+    if (selectedAlbumId !== 'all' && !albums.some((a) => a.id === selectedAlbumId)) {
+      setSelectedAlbumId('all');
+    }
+  }, [albums, selectedAlbumId]);
 
   const albumMap = useMemo(() => new Map(albums.map((a) => [a.id, a])), [albums]);
 
@@ -70,47 +90,127 @@ export function AllPhotosGrid({
 
   return (
     <section className="space-y-5">
-      <div className="bg-white border border-[#DCE4EC] rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div>
-          <h2 className="font-serif text-xl font-semibold text-[#163A59]">
-            Field Photography Archive
-          </h2>
-          <p className="text-xs text-[#4B5E71] mt-0.5 tabular-nums">
-            Showing {visiblePhotos.length} {visiblePhotos.length === 1 ? 'photograph' : 'photographs'} organized by event
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2">
-            <label htmlFor="photos-album-filter" className="text-xs font-semibold text-[#163A59] shrink-0">
-              Filter by Event:
-            </label>
-            <select
-              id="photos-album-filter"
-              value={selectedAlbumId}
-              onChange={(e) => setSelectedAlbumId(e.target.value)}
-              className="px-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59] max-w-[240px]"
-            >
-              <option value="all">All Event Albums ({albums.length})</option>
-              {albums.map((alb) => (
-                <option key={alb.id} value={alb.id}>
-                  {alb.eventDate} — {alb.title}
-                </option>
-              ))}
-            </select>
+      <div className="bg-white border border-[#DCE4EC] rounded-xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-xl font-semibold text-[#163A59]">
+              Field Photography Archive
+            </h2>
+            <p className="text-xs text-[#4B5E71] mt-0.5 tabular-nums">
+              Showing {visiblePhotos.length} {visiblePhotos.length === 1 ? 'photograph' : 'photographs'} across{' '}
+              {selectedAlbumId === 'all' ? `${albums.length} event ${albums.length === 1 ? 'album' : 'albums'}` : '1 selected event'}
+            </p>
           </div>
 
-          {!isViewOnly && (
-            <button
-              type="button"
-              onClick={() => onOpenUpload(selectedAlbumId === 'all' ? albums[0]?.id ?? null : selectedAlbumId)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap"
-            >
-              <ImagePlus className="w-4 h-4" aria-hidden="true" />
-              <span>Add Photos</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <label htmlFor="photos-album-filter" className="text-xs font-semibold text-[#163A59] shrink-0">
+                Event:
+              </label>
+              <select
+                id="photos-album-filter"
+                value={selectedAlbumId}
+                onChange={(e) => setSelectedAlbumId(e.target.value)}
+                className="px-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59] max-w-[240px]"
+              >
+                <option value="all">All Event Albums ({albums.length})</option>
+                {albums.map((alb) => (
+                  <option key={alb.id} value={alb.id}>
+                    {alb.eventDate} — {alb.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {onOpenAnnualReport && (
+              <button
+                type="button"
+                onClick={onOpenAnnualReport}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
+              >
+                <span>Annual Report</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+
+            {!isViewOnly && (
+              <button
+                type="button"
+                onClick={() => onOpenUpload(selectedAlbumId === 'all' ? albums[0]?.id ?? null : selectedAlbumId)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap"
+              >
+                <ImagePlus className="w-4 h-4" aria-hidden="true" />
+                <span>Add Photos</span>
+              </button>
+            )}
+          </div>
         </div>
+
+        {(onChangeYear || onChangeProgram) && (
+          <div className="pt-2.5 border-t border-[#DCE4EC] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {onChangeYear && (
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="photos-year-filter" className="font-semibold text-[#163A59]">
+                    Year:
+                  </label>
+                  <select
+                    id="photos-year-filter"
+                    value={yearFilter}
+                    onChange={(e) => onChangeYear(e.target.value)}
+                    className="px-2.5 py-1 text-xs border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+                  >
+                    <option value="all">All Years</option>
+                    {availableYears.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {onChangeProgram && (
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="photos-program-filter" className="font-semibold text-[#163A59]">
+                    Project:
+                  </label>
+                  <select
+                    id="photos-program-filter"
+                    value={programFilter}
+                    onChange={(e) => onChangeProgram(e.target.value)}
+                    className="px-2.5 py-1 text-xs border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+                  >
+                    <option value="all">All Projects</option>
+                    {projectNames.map((prog) => (
+                      <option key={prog} value={prog}>
+                        {prog}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {(yearFilter !== 'all' || programFilter !== 'all' || selectedAlbumId !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChangeYear?.('all');
+                    onChangeProgram?.('all');
+                    setSelectedAlbumId('all');
+                  }}
+                  className="text-xs font-semibold text-[#B45309] hover:underline"
+                >
+                  Reset Filters
+                </button>
+              )}
+            </div>
+
+            <span className="text-[11px] text-[#4B5E71]">
+              Matches active Event Albums &amp; Annual Summary scope
+            </span>
+          </div>
+        )}
       </div>
 
       {visiblePhotos.length === 0 ? (

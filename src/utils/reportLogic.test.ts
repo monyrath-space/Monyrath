@@ -575,6 +575,147 @@ test('returning participants track repeat trainings without inflating project ta
   assert.equal(legacyParsed[0].returningParticipants, 0);
 });
 
+test('computeArchiveOverview builds live totals, latest month, and dynamic reporting note', async () => {
+  const { computeArchiveOverview, rowsToPagePatch } = await import('./reportLogic');
+
+  const empty = computeArchiveOverview([], sampleProjects);
+  assert.equal(empty.eventsCount, 0);
+  assert.equal(empty.totalUniqueReached, 0);
+  assert.match(empty.defaultReportingNote, /as field events and photos are added/i);
+
+  const overviewNoReturning = computeArchiveOverview(sampleAlbums, sampleProjects);
+  assert.equal(overviewNoReturning.totalUniqueReached, 915);
+  assert.equal(overviewNoReturning.totalReturning, 0);
+  assert.equal(overviewNoReturning.projectsCount, 3);
+  assert.equal(overviewNoReturning.latestEventDate, '2026-08-03');
+  assert.equal(overviewNoReturning.latestMonthLabel, 'August 2026');
+  assert.match(overviewNoReturning.defaultReportingNote, /through August 2026/);
+  assert.match(overviewNoReturning.defaultReportingNote, /verified individual IDs/);
+
+  const withReturning: EventAlbum[] = [
+    ...sampleAlbums,
+    {
+      ...sampleAlbums[0],
+      id: 'alb_ret',
+      eventDate: '2026-10-15',
+      beneficiariesCount: 25,
+      returningParticipants: 40,
+    },
+  ];
+  const overviewWithReturning = computeArchiveOverview(withReturning, sampleProjects);
+  assert.equal(overviewWithReturning.totalUniqueReached, 940);
+  assert.equal(overviewWithReturning.totalReturning, 40);
+  assert.equal(overviewWithReturning.latestMonthLabel, 'October 2026');
+  assert.match(overviewWithReturning.defaultReportingNote, /940 unique people reached/);
+  assert.match(overviewWithReturning.defaultReportingNote, /40 returning participant visits/);
+
+  const pageWithNote: NgoPage = {
+    ...samplePage,
+    reportingNote: 'Custom donor reporting methodology.',
+  };
+  const pageRows = pageToRows(pageWithNote);
+  const patched = rowsToPagePatch(pageRows, samplePage);
+  assert.equal(patched.reportingNote, 'Custom donor reporting methodology.');
+});
+
+test('project code and case variants canonicalize consistently across filters, summary, overview, and target breakdown', async () => {
+  const {
+    computeScopedProjectTargetBreakdown,
+    resolveCanonicalProgramName,
+  } = await import('./reportLogic');
+
+  const codeLinkedAlbums: EventAlbum[] = [
+    ...sampleAlbums,
+    {
+      id: 'alb_code_ref',
+      ownerId: 'u1',
+      title: 'Borehole Expansion By Code',
+      description: 'Event entered in AppSheet using project code instead of name.',
+      eventDate: '2026-09-05',
+      place: 'Kumi North',
+      program: 'cw-2026', // matches sampleProjects[0].code
+      beneficiariesCount: 80,
+      returningParticipants: 25,
+      driveFolderId: 'fld_code',
+      photoCount: 99, // intentionally stale
+      coverPhotoUrl: '',
+    },
+  ];
+
+  assert.equal(resolveCanonicalProgramName('cw-2026', sampleProjects), 'Clean Water');
+
+  // filterAndSortAlbums matches code-linked event when filtering by canonical project name
+  const cwFiltered = filterAndSortAlbums(
+    codeLinkedAlbums,
+    { year: '2026', program: 'Clean Water', query: '' },
+    sampleProjects
+  );
+  assert.equal(cwFiltered.length, 2);
+  assert.ok(cwFiltered.some((a) => a.id === 'alb_code_ref'));
+
+  // computeAnnualSummaryStats resolves programBreakdown to canonical name & ignores stale photoCount
+  const stats2026 = computeAnnualSummaryStats(
+    codeLinkedAlbums,
+    samplePhotos,
+    '2026',
+    'all',
+    sampleProjects
+  );
+  const cwBreakdown = stats2026.programBreakdown.find((r) => r.program === 'Clean Water');
+  assert.ok(cwBreakdown);
+  assert.equal(cwBreakdown.events, 2);
+  assert.equal(cwBreakdown.beneficiaries, 500);
+  assert.equal(cwBreakdown.returningParticipants, 25);
+  assert.equal(cwBreakdown.photos, 2); // live photos from samplePhotos only
+
+  // computeScopedProjectTargetBreakdown keeps denominator aligned across year & program scopes
+  const multiProjects: NgoProject[] = [
+    ...sampleProjects,
+    {
+      id: 'prj_health',
+      ownerId: 'u1',
+      name: 'Community Health',
+      code: 'CH-2026',
+      lead: 'Dr. Grace',
+      location: 'Lugania',
+      status: 'Active',
+      targetBeneficiaries: 500,
+      description: 'Clinics',
+    },
+  ];
+
+  const scoped2025 = computeScopedProjectTargetBreakdown(
+    multiProjects,
+    codeLinkedAlbums,
+    samplePhotos,
+    '2025',
+    'all'
+  );
+  // Neither Clean Water nor Community Health had events in 2025, so targeted projects for 2025 is 0
+  assert.equal(scoped2025.overall.totalTargetedProjects, 0);
+  assert.equal(scoped2025.overall.totalTargetBeneficiaries, 0);
+
+  const scoped2026CleanWater = computeScopedProjectTargetBreakdown(
+    multiProjects,
+    codeLinkedAlbums,
+    samplePhotos,
+    '2026',
+    'Clean Water'
+  );
+  assert.equal(scoped2026CleanWater.rows.length, 1);
+  assert.equal(scoped2026CleanWater.overall.totalTargetedProjects, 1);
+  assert.equal(scoped2026CleanWater.overall.targetedActualBeneficiaries, 500);
+  assert.equal(scoped2026CleanWater.overall.totalTargetBeneficiaries, 1200);
+
+  // albumsToRows(albums, photos) writes live per-album photoCount instead of stale album.photoCount
+  const exportedRows = albumsToRows(codeLinkedAlbums, samplePhotos);
+  const exportedCodeRow = exportedRows.find((r) => r[0] === 'alb_code_ref');
+  assert.ok(exportedCodeRow);
+  assert.equal(exportedCodeRow[8], '0');
+});
+
+
+
 
 
 

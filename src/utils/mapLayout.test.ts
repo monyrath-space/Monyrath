@@ -154,3 +154,27 @@ test('computeDefaultScenicPosition snakes row 2 right-to-left for 6 stops so rou
   assert.equal(pts[3].x, pts[2].x);
   assert.ok(pts[3].x > pts[4].x && pts[4].x > pts[5].x);
 });
+
+test('hydrateFieldMapPins uses live linked photo counts and aggregates returningParticipants', () => {
+  const albumsWithStaleAndReturning = SEED_ALBUMS.slice(0, 2).map((alb, idx) => ({
+    ...alb,
+    photoCount: 99, // intentionally stale count
+    returningParticipants: idx === 0 ? 35 : 12,
+  }));
+  const onlyFirstPhoto = SEED_PHOTOS.filter((p) => p.albumId === albumsWithStaleAndReturning[0].id);
+
+  const pins = hydrateFieldMapPins(
+    parseFieldMapConfig(''),
+    albumsWithStaleAndReturning,
+    onlyFirstPhoto
+  );
+
+  const firstPin = pins.find((p) => p.place === albumsWithStaleAndReturning[0].place);
+  const secondPin = pins.find((p) => p.place === albumsWithStaleAndReturning[1].place);
+  assert.ok(firstPin && secondPin);
+  assert.equal(firstPin.photosCount, onlyFirstPhoto.length);
+  assert.equal(firstPin.returningParticipants, 35);
+  assert.equal(secondPin.photosCount, 0); // ignores stale album.photoCount = 99
+  assert.equal(secondPin.returningParticipants, 12);
+});
+

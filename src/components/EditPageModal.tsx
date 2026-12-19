@@ -15,6 +15,7 @@ interface EditPageModalProps {
     tagline: string;
     mission: string;
     headquarters: string;
+    reportingNote?: string;
     coverImageUrl: string;
     coverFile?: File;
     logoUrl: string;
@@ -35,6 +36,7 @@ export function EditPageModal({
   const [tagline, setTagline] = useState(page.tagline);
   const [mission, setMission] = useState(page.mission);
   const [headquarters, setHeadquarters] = useState(page.headquarters);
+  const [reportingNote, setReportingNote] = useState(page.reportingNote ?? '');
   const [coverImageUrl, setCoverImageUrl] = useState(page.coverImageUrl);
   const [coverFile, setCoverFile] = useState<File | undefined>(undefined);
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export function EditPageModal({
     setTagline(page.tagline);
     setMission(page.mission);
     setHeadquarters(page.headquarters);
+    setReportingNote(page.reportingNote ?? '');
     setCoverImageUrl(page.coverImageUrl);
     setCoverFile(undefined);
     setCoverPreviewUrl(null);
@@ -106,6 +109,7 @@ export function EditPageModal({
         tagline: tagline.trim(),
         mission: mission.trim(),
         headquarters: headquarters.trim(),
+        reportingNote: reportingNote.trim(),
         coverImageUrl: coverImageUrl.trim() || page.coverImageUrl,
         coverFile,
         logoUrl: logoUrl.trim(),
@@ -304,6 +308,26 @@ export function EditPageModal({
               onChange={(e) => setMission(e.target.value)}
               maxLength={1200}
               className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+            />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Keep this focused on your mission statement — live reach totals update automatically from your Events.
+            </p>
+          </div>
+          <div>
+            <label
+              htmlFor="ngo-reporting-note"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
+              Reporting Note (Optional)
+            </label>
+            <textarea
+              id="ngo-reporting-note"
+              rows={2}
+              value={reportingNote}
+              onChange={(e) => setReportingNote(e.target.value)}
+              placeholder="Leave blank to automatically generate a live methodology note from your archived events."
+              maxLength={600}
+              className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
             />
           </div>
 

@@ -17,6 +17,7 @@ export interface NgoPage {
   mapLayoutJson?: string;
   shareId: string;
   isPublicShared: boolean;
+  reportingNote?: string;
 }
 
 export interface NgoProject {

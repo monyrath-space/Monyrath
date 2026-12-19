@@ -19,13 +19,49 @@ export const PROGRAM_OPTIONS = [
   'Youth & Women',
 ] as const;
 
+export function buildProjectLookup(projects: NgoProject[]): Map<string, NgoProject> {
+  const lookup = new Map<string, NgoProject>();
+  for (const proj of projects) {
+    const nameKey = proj.name.trim().toLowerCase();
+    if (nameKey && !lookup.has(nameKey)) {
+      lookup.set(nameKey, proj);
+    }
+  }
+  for (const proj of projects) {
+    const codeKey = proj.code.trim().toLowerCase();
+    if (codeKey && !lookup.has(codeKey)) {
+      lookup.set(codeKey, proj);
+    }
+  }
+  return lookup;
+}
+
+export function resolveCanonicalProgramName(
+  program: string,
+  projects: NgoProject[] = []
+): string {
+  const clean = program.trim();
+  if (!clean) return 'General Field Work';
+  if (projects.length > 0) {
+    const match = buildProjectLookup(projects).get(clean.toLowerCase());
+    if (match && match.name.trim()) {
+      return match.name.trim();
+    }
+  }
+  return clean;
+}
+
 export function getProjectNamesList(projects: NgoProject[], albums: EventAlbum[]): string[] {
   const names = new Set<string>();
+  const lookup = buildProjectLookup(projects);
   for (const p of projects) {
     if (p.name.trim()) names.add(p.name.trim());
   }
   for (const a of albums) {
-    if (a.program.trim()) names.add(a.program.trim());
+    const raw = a.program.trim();
+    if (!raw) continue;
+    const canonical = lookup.get(raw.toLowerCase())?.name.trim() || raw;
+    names.add(canonical);
   }
   if (names.size === 0) {
     for (const def of PROGRAM_OPTIONS) names.add(def);
@@ -45,20 +81,32 @@ export function getAvailableYears(albums: EventAlbum[]): string[] {
 
 export function filterAndSortAlbums(
   albums: EventAlbum[],
-  filters: AlbumFilterState
+  filters: AlbumFilterState,
+  projects: NgoProject[] = []
 ): EventAlbum[] {
   const q = filters.query.trim().toLowerCase();
+  const targetProgramKey =
+    filters.program !== 'all'
+      ? resolveCanonicalProgramName(filters.program, projects).toLowerCase()
+      : null;
 
   return albums
     .filter((album) => {
       if (filters.year !== 'all' && !album.eventDate.startsWith(filters.year)) {
         return false;
       }
-      if (filters.program !== 'all' && album.program !== filters.program) {
-        return false;
+      if (targetProgramKey !== null) {
+        const albumProgramKey = resolveCanonicalProgramName(
+          album.program,
+          projects
+        ).toLowerCase();
+        if (albumProgramKey !== targetProgramKey) {
+          return false;
+        }
       }
       if (q.length > 0) {
-        const hay = `${album.title} ${album.description} ${album.place} ${album.program}`.toLowerCase();
+        const canonicalProj = resolveCanonicalProgramName(album.program, projects);
+        const hay = `${album.title} ${album.description} ${album.place} ${album.program} ${canonicalProj}`.toLowerCase();
         if (!hay.includes(q)) {
           return false;
         }
@@ -72,13 +120,18 @@ export function computeAnnualSummaryStats(
   albums: EventAlbum[],
   photos: AlbumPhoto[],
   year: string,
-  program: string = 'all'
+  program: string = 'all',
+  projects: NgoProject[] = []
 ): AnnualSummaryStats {
-  const filteredAlbums = filterAndSortAlbums(albums, {
-    year,
-    program,
-    query: '',
-  });
+  const filteredAlbums = filterAndSortAlbums(
+    albums,
+    {
+      year,
+      program,
+      query: '',
+    },
+    projects
+  );
   const albumIds = new Set(filteredAlbums.map((a) => a.id));
   const filteredPhotos = photos.filter((p) => albumIds.has(p.albumId));
 
@@ -111,8 +164,9 @@ export function computeAnnualSummaryStats(
     totalBeneficiaries += ben;
     totalReturningParticipants += ret;
 
-    const existing = programMap.get(album.program) ?? {
-      program: album.program,
+    const canonicalProgram = resolveCanonicalProgramName(album.program, projects);
+    const existing = programMap.get(canonicalProgram) ?? {
+      program: canonicalProgram,
       events: 0,
       photos: 0,
       beneficiaries: 0,
@@ -121,12 +175,15 @@ export function computeAnnualSummaryStats(
     existing.events += 1;
     existing.beneficiaries += ben;
     existing.returningParticipants += ret;
-    programMap.set(album.program, existing);
+    programMap.set(canonicalProgram, existing);
   }
 
   const albumProgramLookup = new Map<string, string>();
   for (const album of filteredAlbums) {
-    albumProgramLookup.set(album.id, album.program);
+    albumProgramLookup.set(
+      album.id,
+      resolveCanonicalProgramName(album.program, projects)
+    );
   }
 
   for (const photo of filteredPhotos) {
@@ -282,6 +339,102 @@ export function formatReadableDate(dateStr: string): string {
     day: 'numeric',
     timeZone: 'UTC',
   }).format(dt);
+}
+
+export function formatMonthYear(dateStr: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return '';
+  }
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(dt);
+}
+
+export interface ArchiveOverviewSummary {
+  totalUniqueReached: number;
+  totalReturning: number;
+  totalAttendance: number;
+  eventsCount: number;
+  photosCount: number;
+  placesCount: number;
+  projectsCount: number;
+  definedProjectsCount: number;
+  latestEventDate: string;
+  latestMonthLabel: string;
+  defaultReportingNote: string;
+}
+
+export function computeArchiveOverview(
+  albums: EventAlbum[],
+  projects: NgoProject[],
+  photos: AlbumPhoto[] = []
+): ArchiveOverviewSummary {
+  let totalUniqueReached = 0;
+  let totalReturning = 0;
+  let latestEventDate = '';
+  const activeProjectKeys = new Set<string>();
+  const placeSet = new Set<string>();
+  const albumIds = new Set<string>();
+  const lookup = buildProjectLookup(projects);
+
+  for (const album of albums) {
+    albumIds.add(album.id);
+    const unique = Number.isFinite(album.beneficiariesCount)
+      ? Math.max(0, Math.round(album.beneficiariesCount))
+      : 0;
+    const returning = Number.isFinite(album.returningParticipants)
+      ? Math.max(0, Math.round(album.returningParticipants!))
+      : 0;
+    totalUniqueReached += unique;
+    totalReturning += returning;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(album.eventDate) && album.eventDate > latestEventDate) {
+      latestEventDate = album.eventDate;
+    }
+    const cleanPlace = album.place.trim();
+    if (cleanPlace) placeSet.add(cleanPlace);
+    const rawProg = album.program.trim();
+    if (rawProg) {
+      const canonical = lookup.get(rawProg.toLowerCase())?.name.trim() || rawProg;
+      activeProjectKeys.add(canonical.toLowerCase());
+    }
+  }
+
+  const photosCount = photos.filter((p) => albumIds.has(p.albumId)).length;
+  const projectsCount = activeProjectKeys.size || projects.length;
+  const latestMonthLabel = latestEventDate ? formatMonthYear(latestEventDate) : '';
+  const eventsCount = albums.length;
+  const eventNoun = eventsCount === 1 ? 'event' : 'events';
+
+  let defaultReportingNote: string;
+  if (eventsCount === 0) {
+    defaultReportingNote =
+      'Reporting note: Reach figures are compiled automatically as field events and photos are added.';
+  } else {
+    const throughClause = latestMonthLabel ? ` through ${latestMonthLabel}` : '';
+    const returningClause =
+      totalReturning > 0
+        ? ` ${totalUniqueReached.toLocaleString()} unique people reached are tracked separately from ${totalReturning.toLocaleString()} returning participant visits.`
+        : ' Figures represent event-reported reach rather than verified individual IDs.';
+    defaultReportingNote = `Reporting note: Compiled automatically from ${eventsCount} archived field ${eventNoun}${throughClause}.${returningClause}`;
+  }
+
+  return {
+    totalUniqueReached,
+    totalReturning,
+    totalAttendance: totalUniqueReached + totalReturning,
+    eventsCount,
+    photosCount,
+    placesCount: placeSet.size,
+    projectsCount,
+    definedProjectsCount: projects.length,
+    latestEventDate,
+    latestMonthLabel,
+    defaultReportingNote,
+  };
 }
 
 export function escapeCsvCell(value: string | number): string {
@@ -737,6 +890,7 @@ export const SHEET_HEADERS = {
     'shareId',
     'isPublicShared',
     'logoUrl',
+    'reportingNote',
   ],
   Projects: [
     'id',
@@ -828,6 +982,7 @@ export function pageToRows(page: NgoPage): string[][] {
       page.shareId,
       String(page.isPublicShared),
       page.logoUrl ?? '',
+      page.reportingNote ?? '',
     ],
   ];
 }
@@ -848,7 +1003,17 @@ export function projectsToRows(projects: NgoProject[]): string[][] {
   ];
 }
 
-export function albumsToRows(albums: EventAlbum[]): string[][] {
+export function albumsToRows(
+  albums: EventAlbum[],
+  photos?: AlbumPhoto[]
+): string[][] {
+  let photosPerAlbum: Map<string, number> | null = null;
+  if (photos) {
+    photosPerAlbum = new Map<string, number>();
+    for (const p of photos) {
+      photosPerAlbum.set(p.albumId, (photosPerAlbum.get(p.albumId) ?? 0) + 1);
+    }
+  }
   return [
     [...SHEET_HEADERS.Events],
     ...albums.map((a) => [
@@ -860,7 +1025,7 @@ export function albumsToRows(albums: EventAlbum[]): string[][] {
       String(a.beneficiariesCount ?? 0),
       a.description,
       a.driveFolderId,
-      String(a.photoCount ?? 0),
+      String(photosPerAlbum ? (photosPerAlbum.get(a.id) ?? 0) : (a.photoCount ?? 0)),
       a.coverPhotoUrl,
       a.submittedBy ?? '',
       String(a.returningParticipants ?? 0),
@@ -914,6 +1079,12 @@ export function rowsToPagePatch(rows: string[][], currentPage: NgoPage): Partial
   const rawShareId = readMappedCell(r, activeMap, ['shareid'], 7).trim();
   const rawPublic = readMappedCell(r, activeMap, ['ispublicshared', 'publicshared'], 8).trim().toLowerCase();
   const rawLogo = readMappedCell(r, activeMap, ['logourl', 'logo', 'avatarurl'], 9).trim();
+  const rawReportingNote = readMappedCell(
+    r,
+    activeMap,
+    ['reportingnote', 'methodologynote', 'note'],
+    10
+  ).trim();
 
   const patch: Partial<NgoPage> = {};
   if (name) patch.name = name.slice(0, 120);
@@ -922,6 +1093,11 @@ export function rowsToPagePatch(rows: string[][], currentPage: NgoPage): Partial
   if (headquarters) patch.headquarters = headquarters.slice(0, 180);
   if (rawCover) patch.coverImageUrl = normalizeDriveImageUrl(rawCover).slice(0, 1500);
   if (rawLogo) patch.logoUrl = normalizeDriveImageUrl(rawLogo).slice(0, 1500);
+  const hasReportingNoteCol =
+    activeMap.has('reportingnote') || activeMap.has('methodologynote') || activeMap.has('note');
+  if (hasReportingNoteCol || rawReportingNote) {
+    patch.reportingNote = rawReportingNote.slice(0, 600);
+  }
   if (driveRootFolderId) patch.driveRootFolderId = driveRootFolderId.slice(0, 200);
   if (rawShareId && /^[a-zA-Z0-9_-]{8,64}$/.test(rawShareId)) {
     patch.shareId = rawShareId;
@@ -1167,13 +1343,7 @@ export function computeProjectImpactProgress(
   albums: EventAlbum[],
   photos: AlbumPhoto[]
 ): ProjectImpactProgress[] {
-  const projectByKey = new Map<string, NgoProject>();
-  for (const proj of projects) {
-    const key = proj.name.trim().toLowerCase();
-    if (key && !projectByKey.has(key)) {
-      projectByKey.set(key, proj);
-    }
-  }
+  const projectByKey = buildProjectLookup(projects);
 
   const photosByAlbum = new Map<string, AlbumPhoto[]>();
   for (const photo of photos) {
@@ -1211,11 +1381,14 @@ export function computeProjectImpactProgress(
   }
 
   for (const album of albums) {
-    const cleanProgram = album.program.trim() || 'General Field Work';
-    const key = cleanProgram.toLowerCase();
+    const rawProgram = album.program.trim() || 'General Field Work';
+    const matchedProject = projectByKey.get(rawProgram.toLowerCase()) ?? null;
+    const key = matchedProject
+      ? matchedProject.name.trim().toLowerCase()
+      : rawProgram.toLowerCase();
     const bucket = buckets.get(key) ?? {
-      project: projectByKey.get(key) ?? null,
-      displayName: projectByKey.get(key)?.name.trim() || cleanProgram,
+      project: matchedProject,
+      displayName: matchedProject?.name.trim() || rawProgram,
       albums: [],
       actualBeneficiaries: 0,
       returningParticipants: 0,
@@ -1340,6 +1513,44 @@ export function computeOverallTargetSummary(
     targetedActualBeneficiaries,
     totalTargetBeneficiaries,
     overallProgressPct,
+  };
+}
+
+export function computeScopedProjectTargetBreakdown(
+  projects: NgoProject[],
+  albums: EventAlbum[],
+  photos: AlbumPhoto[],
+  year: string,
+  program: string = 'all'
+): {
+  rows: ProjectImpactProgress[];
+  overall: OverallTargetSummary;
+} {
+  const periodAlbums = filterAndSortAlbums(
+    albums,
+    { year, program, query: '' },
+    projects
+  );
+  const targetProgramKey =
+    program !== 'all'
+      ? resolveCanonicalProgramName(program, projects).toLowerCase()
+      : null;
+  const scopedProjects =
+    targetProgramKey === null
+      ? projects
+      : projects.filter((p) => p.name.trim().toLowerCase() === targetProgramKey);
+
+  const rows = computeProjectImpactProgress(
+    scopedProjects,
+    periodAlbums,
+    photos
+  ).filter(
+    (row) => row.eventsCount > 0 || (year === 'all' && row.targetBeneficiaries > 0)
+  );
+
+  return {
+    rows,
+    overall: computeOverallTargetSummary(rows),
   };
 }
 

@@ -84,6 +84,7 @@ interface SheetDataWorkspaceProps {
     tagline: string;
     mission: string;
     headquarters: string;
+    reportingNote?: string;
     coverImageUrl: string;
     coverFile?: File;
     logoUrl: string;
@@ -99,6 +100,7 @@ interface SheetDataWorkspaceProps {
   onClearRecentUpdates?: () => void;
   onOpenAlbumFromSync?: (album: EventAlbum) => void;
   onEditAlbumFromSync?: (album: EventAlbum) => void;
+  onOpenAnnualReport?: () => void;
 }
 
 export function SheetDataWorkspace({
@@ -136,6 +138,7 @@ export function SheetDataWorkspace({
   onClearRecentUpdates,
   onOpenAlbumFromSync,
   onEditAlbumFromSync,
+  onOpenAnnualReport,
 }: SheetDataWorkspaceProps) {
   const [tableTab, setTableTab] = useState<SheetTableTab>('projects');
   const [sheetUrlInput, setSheetUrlInput] = useState(page.spreadsheetId || '');
@@ -175,6 +178,7 @@ export function SheetDataWorkspace({
   const [logoFile, setLogoFile] = useState<File | undefined>(undefined);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
   const [pageMission, setPageMission] = useState(page.mission);
+  const [pageReportingNote, setPageReportingNote] = useState(page.reportingNote ?? '');
   const [isSavingRow, setIsSavingRow] = useState(false);
 
   useEffect(() => {
@@ -185,6 +189,7 @@ export function SheetDataWorkspace({
     setPageCover(page.coverImageUrl);
     setPageLogo(page.logoUrl ?? '');
     setPageMission(page.mission);
+    setPageReportingNote(page.reportingNote ?? '');
   }, [page]);
 
   useEffect(() => {
@@ -327,6 +332,7 @@ export function SheetDataWorkspace({
         name: pageName.trim(),
         tagline: pageTagline.trim(),
         headquarters: pageHq.trim(),
+        reportingNote: pageReportingNote.trim(),
         coverImageUrl: pageCover.trim() || page.coverImageUrl,
         coverFile,
         logoUrl: pageLogo.trim(),
@@ -341,6 +347,19 @@ export function SheetDataWorkspace({
   };
 
   const albumTitleLookup = new Map(albums.map((a) => [a.id, a.title]));
+  const livePhotoCountByAlbumId = new Map<string, number>();
+  let orphanedPhotosCount = 0;
+  for (const ph of photos) {
+    if (albumTitleLookup.has(ph.albumId)) {
+      livePhotoCountByAlbumId.set(
+        ph.albumId,
+        (livePhotoCountByAlbumId.get(ph.albumId) ?? 0) + 1
+      );
+    } else {
+      orphanedPhotosCount += 1;
+    }
+  }
+  const linkedPhotosCount = photos.length - orphanedPhotosCount;
   const projectProgressLookup = new Map(
     computeProjectImpactProgress(projects, albums, photos).map((p) => [
       p.projectName.trim().toLowerCase(),
@@ -713,7 +732,7 @@ export function SheetDataWorkspace({
                   : 'border-transparent text-[#4B5E71] hover:text-[#163A59]'
               }`}
             >
-              Photos ({photos.length})
+              Photos ({linkedPhotosCount}{orphanedPhotosCount > 0 ? ` + ${orphanedPhotosCount} unlinked` : ''})
             </button>
             <button
               type="button"
@@ -733,7 +752,17 @@ export function SheetDataWorkspace({
             </button>
           </div>
 
-          <div className="pb-3 sm:pb-2 flex items-center gap-2">
+          <div className="pb-3 sm:pb-2 flex flex-wrap items-center gap-2">
+            {onOpenAnnualReport && (
+              <button
+                type="button"
+                onClick={onOpenAnnualReport}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
+              >
+                <span>Open Annual Report</span>
+                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
             {tableTab === 'projects' && (
               <button
                 type="button"
@@ -928,6 +957,12 @@ export function SheetDataWorkspace({
                               <span className="font-semibold text-[#163A59]">
                                 {(prog?.actualBeneficiaries ?? 0).toLocaleString()}
                               </span>
+                              {(prog?.returningParticipants ?? 0) > 0 && (
+                                <span className="text-[#8E3D05]">
+                                  {' '}
+                                  +{prog?.returningParticipants.toLocaleString()} ret
+                                </span>
+                              )}
                               {proj.targetBeneficiaries > 0 && prog?.progressPct !== null ? (
                                 <span className="text-slate-500">
                                   {' '}
@@ -994,6 +1029,7 @@ export function SheetDataWorkspace({
                     <th className="py-3 px-3">Place</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">New / Unique</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">Returning</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">Photos</th>
                     <th className="py-3 px-3">Description</th>
                     <th className="py-3 px-3">Cover URL</th>
                     <th className="sticky right-0 bg-[#163A59] border-l border-[#0F2B44] py-3 px-4 text-right">Actions</th>
@@ -1002,6 +1038,7 @@ export function SheetDataWorkspace({
                 <tbody className="divide-y divide-[#DCE4EC]">
                   {albums.map((alb) => {
                     const isEditing = editingAlbumId === alb.id && albumDraft;
+                    const livePhotoCount = livePhotoCountByAlbumId.get(alb.id) ?? 0;
                     return (
                       <tr key={alb.id} className="hover:bg-slate-50/70 align-top">
                         {isEditing ? (
@@ -1085,6 +1122,9 @@ export function SheetDataWorkspace({
                                 className="w-20 px-2 py-1.5 text-xs text-right tabular-nums border border-slate-300 rounded focus:outline-none focus:border-[#163A59]"
                               />
                             </td>
+                            <td className="p-2.5 text-right tabular-nums text-xs text-slate-600 whitespace-nowrap">
+                              {livePhotoCount}
+                            </td>
                             <td className="p-2.5">
                               <input
                                 type="text"
@@ -1145,6 +1185,9 @@ export function SheetDataWorkspace({
                             </td>
                             <td className="py-3 px-3 text-right tabular-nums text-slate-600">
                               {(alb.returningParticipants ?? 0).toLocaleString()}
+                            </td>
+                            <td className="py-3 px-3 text-right tabular-nums text-slate-700 font-medium">
+                              {livePhotoCount}
                             </td>
                             <td className="py-3 px-3 text-slate-600 max-w-xs truncate">
                               {alb.description}
@@ -1541,6 +1584,23 @@ export function SheetDataWorkspace({
                 onChange={(e) => setPageMission(e.target.value)}
                 maxLength={1200}
                 className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="sheet-page-reporting-note"
+                className="block text-xs font-semibold text-slate-700 mb-1.5"
+              >
+                Reporting Note (Optional)
+              </label>
+              <textarea
+                id="sheet-page-reporting-note"
+                rows={2}
+                value={pageReportingNote}
+                onChange={(e) => setPageReportingNote(e.target.value)}
+                placeholder="Leave blank to automatically generate a live note from your Events."
+                maxLength={600}
+                className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
               />
             </div>
             <div className="pt-2">

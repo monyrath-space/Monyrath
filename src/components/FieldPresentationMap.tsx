@@ -50,7 +50,7 @@ import {
   type MapIconKind,
   type MapPinTone,
 } from '../utils/mapLayout';
-import { formatReadableDate } from '../utils/reportLogic';
+import { formatEventReachLabel, formatReadableDate } from '../utils/reportLogic';
 import { ResilientPhoto } from './ResilientPhoto';
 
 interface FieldPresentationMapProps {
@@ -59,6 +59,13 @@ interface FieldPresentationMapProps {
   photos: AlbumPhoto[];
   isViewOnly: boolean;
   accessToken: string | null;
+  yearFilter?: string;
+  programFilter?: string;
+  availableYears?: string[];
+  projectNames?: string[];
+  onChangeYear?: (year: string) => void;
+  onChangeProgram?: (program: string) => void;
+  onOpenAnnualReport?: () => void;
   onSaveMapConfig: (nextMapJson: string) => Promise<void>;
   onOpenAlbumReport: (album: EventAlbum) => void;
 }
@@ -362,6 +369,13 @@ export function FieldPresentationMap({
   photos,
   isViewOnly,
   accessToken,
+  yearFilter = 'all',
+  programFilter = 'all',
+  availableYears = [],
+  projectNames = [],
+  onChangeYear,
+  onChangeProgram,
+  onOpenAnnualReport,
   onSaveMapConfig,
   onOpenAlbumReport,
 }: FieldPresentationMapProps) {
@@ -434,9 +448,42 @@ export function FieldPresentationMap({
     [hydratedPins]
   );
 
+  const totalReturningOnMap = useMemo(
+    () => hydratedPins.reduce((sum, p) => sum + p.returningParticipants, 0),
+    [hydratedPins]
+  );
+
+  const totalEventsOnMap = useMemo(
+    () => hydratedPins.reduce((sum, p) => sum + p.eventsCount, 0),
+    [hydratedPins]
+  );
+
+  const totalPhotosOnMap = useMemo(
+    () => hydratedPins.reduce((sum, p) => sum + p.photosCount, 0),
+    [hydratedPins]
+  );
+
   const persistConfig = (nextConfig: FieldMapConfig) => {
     setConfig(nextConfig);
     void onSaveMapConfig(serializeFieldMapConfig(nextConfig));
+  };
+
+  const mergeWithOffFilterPins = (
+    baseConfig: FieldMapConfig,
+    updatedVisiblePins: FieldMapPin[]
+  ): FieldMapPin[] => {
+    const visibleIds = new Set(updatedVisiblePins.map((p) => p.id));
+    const visiblePlaces = new Set(
+      updatedVisiblePins.map((p) => p.place.trim().toLowerCase()).filter(Boolean)
+    );
+    const preservedOffFilterPins = baseConfig.pins.filter((p) => {
+      // Custom pins are always hydrated regardless of active album filters,
+      // so any missing custom pin was explicitly removed by the user.
+      if (p.isCustom) return false;
+      const placeKey = p.place.trim().toLowerCase();
+      return !visibleIds.has(p.id) && (!placeKey || !visiblePlaces.has(placeKey));
+    });
+    return [...updatedVisiblePins, ...preservedOffFilterPins];
   };
 
   const upsertPinsIntoConfig = (
@@ -456,12 +503,12 @@ export function FieldPresentationMap({
       order: hp.order,
       isCustom: hp.isCustom,
     }));
-    const nextPins = mutator(basePins);
+    const nextVisiblePins = mutator(basePins);
     return {
       showRoute: extra?.showRoute ?? config.showRoute,
       showMetrics: extra?.showMetrics ?? config.showMetrics,
       hiddenPlaces: extra?.hiddenPlaces ?? config.hiddenPlaces ?? [],
-      pins: nextPins,
+      pins: mergeWithOffFilterPins(config, nextVisiblePins),
     };
   };
 
@@ -509,7 +556,7 @@ export function FieldPresentationMap({
 
     setConfig((prev) => {
       const existingHydrated = hydrateFieldMapPins(prev, albums, photos);
-      const updatedPins: FieldMapPin[] = existingHydrated.map((hp) => ({
+      const updatedVisiblePins: FieldMapPin[] = existingHydrated.map((hp) => ({
         id: hp.id,
         place: hp.place,
         label: hp.label,
@@ -522,7 +569,7 @@ export function FieldPresentationMap({
         order: hp.order,
         isCustom: hp.isCustom,
       }));
-      return { ...prev, pins: updatedPins };
+      return { ...prev, pins: mergeWithOffFilterPins(prev, updatedVisiblePins) };
     });
   };
 
@@ -675,111 +722,198 @@ export function FieldPresentationMap({
   return (
     <section className={containerClass} aria-label="Field work locations presentation map">
       {/* Top Toolbar */}
-      <div className="bg-white border border-[#DCE4EC] rounded-xl px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shrink-0">
-        <div className="flex items-start sm:items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-[#163A59] text-[#FBBF24] flex items-center justify-center shrink-0">
-            <Compass className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#163A59]">
-                Field Work Locations Board
-              </h2>
-              <span className="text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] px-2 py-0.5 rounded-md tabular-nums">
-                {hydratedPins.length} {hydratedPins.length === 1 ? 'Location' : 'Locations'} ·{' '}
-                {totalReachedOnMap.toLocaleString()} Reached
-              </span>
+      <div className="bg-white border border-[#DCE4EC] rounded-xl px-4 sm:px-6 py-3.5 space-y-3 shrink-0">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#163A59] text-[#FBBF24] flex items-center justify-center shrink-0">
+              <Compass className="w-5 h-5" aria-hidden="true" />
             </div>
-            <p className="text-xs text-[#4B5E71] mt-0.5">
-              {isViewOnly
-                ? 'Click any location pin to preview field stories and open event reports.'
-                : 'Drag and drop any location card to arrange your presentation flow, or click a pin to customize its icon and story.'}
-            </p>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#163A59]">
+                  Field Work Locations Board
+                </h2>
+                <span className="text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] px-2 py-0.5 rounded-md tabular-nums">
+                  {hydratedPins.length} {hydratedPins.length === 1 ? 'Location' : 'Locations'} ·{' '}
+                  {totalEventsOnMap} {totalEventsOnMap === 1 ? 'Event' : 'Events'} ·{' '}
+                  {totalPhotosOnMap} {totalPhotosOnMap === 1 ? 'Photo' : 'Photos'} ·{' '}
+                  {totalReachedOnMap.toLocaleString()} Unique Reached
+                  {totalReturningOnMap > 0
+                    ? ` · +${totalReturningOnMap.toLocaleString()} Returning`
+                    : ''}
+                  {hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''}
+                </span>
+              </div>
+              <p className="text-xs text-[#4B5E71] mt-0.5">
+                {isViewOnly
+                  ? 'Click any location pin to preview field stories and open event reports.'
+                  : 'Drag and drop any location card to arrange your presentation flow, or click a pin to customize its icon and story.'}
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() =>
-              persistConfig(upsertPinsIntoConfig((p) => p, { showRoute: !config.showRoute }))
-            }
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-              config.showRoute
-                ? 'bg-[#E9F0F6] border-[#163A59] text-[#163A59]'
-                : 'bg-white border-[#C9D8E6] text-[#4B5E71] hover:bg-[#F2F6FA]'
-            }`}
-          >
-            <Route className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
-            <span>Journey Path</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                persistConfig(upsertPinsIntoConfig((p) => p, { showRoute: !config.showRoute }))
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                config.showRoute
+                  ? 'bg-[#E9F0F6] border-[#163A59] text-[#163A59]'
+                  : 'bg-white border-[#C9D8E6] text-[#4B5E71] hover:bg-[#F2F6FA]'
+              }`}
+            >
+              <Route className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+              <span>Journey Path</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              persistConfig(upsertPinsIntoConfig((p) => p, { showMetrics: !config.showMetrics }))
-            }
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-              config.showMetrics
-                ? 'bg-[#E9F0F6] border-[#163A59] text-[#163A59]'
-                : 'bg-white border-[#C9D8E6] text-[#4B5E71] hover:bg-[#F2F6FA]'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
-            <span>Show Counts</span>
-          </button>
+            <button
+              type="button"
+              onClick={() =>
+                persistConfig(upsertPinsIntoConfig((p) => p, { showMetrics: !config.showMetrics }))
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                config.showMetrics
+                  ? 'bg-[#E9F0F6] border-[#163A59] text-[#163A59]'
+                  : 'bg-white border-[#C9D8E6] text-[#4B5E71] hover:bg-[#F2F6FA]'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+              <span>Show Counts</span>
+            </button>
 
-          {!isViewOnly && (
-            <>
-              <button
-                type="button"
-                onClick={() => setIsAddingStop((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Add Stop</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleResetLayout}
-                title="Arrange all locations cleanly along the scenic path"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Reset Layout</span>
-              </button>
-              {hiddenCount > 0 && (
+            {!isViewOnly && (
+              <>
                 <button
                   type="button"
-                  onClick={handleRestoreHiddenPins}
-                  title="Show event locations previously hidden from this map"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors tabular-nums"
+                  onClick={() => setIsAddingStop((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors"
                 >
-                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Show Hidden ({hiddenCount})</span>
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Add Stop</span>
                 </button>
-              )}
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setIsFullPreview((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors"
-          >
-            {isFullPreview ? (
-              <>
-                <Minimize2 className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
-                <span>Exit Full Preview</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
-                <span>Full Preview</span>
+                <button
+                  type="button"
+                  onClick={handleResetLayout}
+                  title="Arrange all locations cleanly along the scenic path"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Reset Layout</span>
+                </button>
+                {hiddenCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleRestoreHiddenPins}
+                    title="Show event locations previously hidden from this map"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors tabular-nums"
+                  >
+                    <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Show Hidden ({hiddenCount})</span>
+                  </button>
+                )}
               </>
             )}
-          </button>
+
+            {onOpenAnnualReport && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFullPreview(false);
+                  onOpenAnnualReport();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+              >
+                <span>Annual Report</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsFullPreview((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors"
+            >
+              {isFullPreview ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  <span>Exit Full Preview</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  <span>Full Preview</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
+
+        {(onChangeYear || onChangeProgram) && (
+          <div className="pt-2.5 border-t border-[#DCE4EC] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              {onChangeYear && (
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="map-year-filter" className="font-semibold text-[#163A59]">
+                    Year:
+                  </label>
+                  <select
+                    id="map-year-filter"
+                    value={yearFilter}
+                    onChange={(e) => onChangeYear(e.target.value)}
+                    className="px-2.5 py-1 text-xs border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+                  >
+                    <option value="all">All Years</option>
+                    {availableYears.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {onChangeProgram && (
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="map-program-filter" className="font-semibold text-[#163A59]">
+                    Project:
+                  </label>
+                  <select
+                    id="map-program-filter"
+                    value={programFilter}
+                    onChange={(e) => onChangeProgram(e.target.value)}
+                    className="px-2.5 py-1 text-xs border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+                  >
+                    <option value="all">All Projects</option>
+                    {projectNames.map((prog) => (
+                      <option key={prog} value={prog}>
+                        {prog}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {(yearFilter !== 'all' || programFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChangeYear?.('all');
+                    onChangeProgram?.('all');
+                  }}
+                  className="text-xs font-semibold text-[#B45309] hover:underline"
+                >
+                  Reset Filters
+                </button>
+              )}
+            </div>
+
+            <span className="text-[11px] text-[#4B5E71]">
+              Synced live with Event Albums, Photos &amp; Annual Summary
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Add Custom Stop Inline Drawer */}
@@ -1111,7 +1245,12 @@ export function FieldPresentationMap({
                     {config.showMetrics && (
                       <p className="text-[11px] font-semibold text-[#B45309] mt-0.5 tabular-nums truncate">
                         {pin.eventsCount > 0
-                          ? `${pin.eventsCount} ${pin.eventsCount === 1 ? 'event' : 'events'} · ${pin.beneficiariesCount.toLocaleString()} reached`
+                          ? `${pin.eventsCount} ${pin.eventsCount === 1 ? 'event' : 'events'} · ${
+                              formatEventReachLabel({
+                                beneficiariesCount: pin.beneficiariesCount,
+                                returningParticipants: pin.returningParticipants,
+                              }) || '0 reached'
+                            }`
                           : 'Presentation Stop'}
                       </p>
                     )}
@@ -1221,10 +1360,15 @@ export function FieldPresentationMap({
                     </p>
                   </div>
                   <div className="p-2.5 bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg">
-                    <p className="text-[11px] font-semibold text-[#8E3D05]">Reached</p>
+                    <p className="text-[11px] font-semibold text-[#8E3D05]">Unique Reached</p>
                     <p className="font-serif text-lg font-semibold text-[#122334]">
                       {selectedPin.beneficiariesCount.toLocaleString()}
                     </p>
+                    {selectedPin.returningParticipants > 0 && (
+                      <p className="text-[10px] font-semibold text-[#8E3D05] mt-0.5">
+                        +{selectedPin.returningParticipants.toLocaleString()} returning
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -1354,14 +1498,14 @@ export function FieldPresentationMap({
                             <p className="font-serif text-sm font-semibold text-[#122334] mt-0.5">
                               {alb.title}
                             </p>
-                            <div className="mt-1.5 flex items-center gap-3 text-[11px] text-[#4B5E71] tabular-nums">
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#4B5E71] tabular-nums">
                               <span className="inline-flex items-center gap-1">
                                 <Calendar className="w-3 h-3" aria-hidden="true" />
                                 {formatReadableDate(alb.eventDate)}
                               </span>
                               <span className="inline-flex items-center gap-1">
                                 <Users className="w-3 h-3" aria-hidden="true" />
-                                {alb.beneficiariesCount.toLocaleString()}
+                                {formatEventReachLabel(alb) || '0 reached'}
                               </span>
                             </div>
                             <button

@@ -210,6 +210,7 @@ export async function loadPageBundle(pageId: string): Promise<{
       mapLayoutJson: String(d.mapLayoutJson ?? ''),
       shareId: String(d.shareId),
       isPublicShared: Boolean(d.isPublicShared),
+      reportingNote: String(d.reportingNote ?? ''),
     };
 
     const [projectsSnap, albumsSnap, photosSnap] = await Promise.all([
@@ -295,6 +296,7 @@ export async function saveNgoPageDoc(page: NgoPage, isNew: boolean): Promise<voi
       mapLayoutJson: (page.mapLayoutJson ?? '').slice(0, 120000),
       shareId: page.shareId,
       isPublicShared: page.isPublicShared,
+      reportingNote: (page.reportingNote ?? '').slice(0, 600),
       updatedAt: serverTimestamp(),
     };
     if (isNew) {
