@@ -97,17 +97,30 @@ export function TopBar({
             Annual Summary
           </button>
           {!isViewOnly && (
-            <button
-              type="button"
-              onClick={() => onSelectTab('sheet')}
-              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'sheet'
-                  ? 'border-[#FBBF24] text-white font-semibold'
-                  : 'border-transparent hover:text-white hover:border-white/35'
-              }`}
-            >
-              Sheet &amp; Data
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => onSelectTab('sheet')}
+                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  activeTab === 'sheet'
+                    ? 'border-[#FBBF24] text-white font-semibold'
+                    : 'border-transparent hover:text-white hover:border-white/35'
+                }`}
+              >
+                Sheet &amp; Data
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTab('activity')}
+                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  activeTab === 'activity'
+                    ? 'border-[#FBBF24] text-white font-semibold'
+                    : 'border-transparent hover:text-white hover:border-white/35'
+                }`}
+              >
+                Activity
+              </button>
+            </>
           )}
           <button
             type="button"

@@ -1,4 +1,4 @@
-export type AppTab = 'albums' | 'photos' | 'map' | 'teams' | 'summary' | 'sheet';
+export type AppTab = 'albums' | 'photos' | 'map' | 'teams' | 'summary' | 'sheet' | 'activity';
 
 export type ProjectStatus = 'Active' | 'Completed' | 'Planned';
 
@@ -160,4 +160,47 @@ export interface TrashItem {
   photo?: AlbumPhoto;
   parentAlbumTitle?: string;
   project?: NgoProject;
+}
+
+export type ActivityAction = 'view' | 'download' | 'print';
+
+export type ActivityTargetType = 'archive' | 'album' | 'photo' | 'report' | 'summary';
+
+export type ActivitySource = 'owner' | 'shared_link';
+
+export interface ActivityEvent {
+  id: string;
+  ownerId: string;
+  action: ActivityAction;
+  targetType: ActivityTargetType;
+  targetId: string;
+  targetTitle: string;
+  actorId: string; // Firebase UID when signed in, otherwise ''
+  actorEmail: string; // Lowercase email when available, otherwise ''
+  actorName: string; // Display name when available, otherwise 'Anonymous Visitor'
+  visitorKey: string; // Stable privacy-safe key ('user:<uid>' or 'anon:<random>')
+  sessionId: string; // Session identifier for distinguishing returning visits
+  source: ActivitySource;
+  occurredAt: string; // ISO-8601 timestamp
+}
+
+export type UploadItemStatus = 'pending' | 'uploading' | 'completed' | 'failed';
+
+export interface UploadProgressItem {
+  id: string;
+  fileName: string;
+  status: UploadItemStatus;
+  progressPct: number; // 0-100
+  error?: string;
+}
+
+export interface BatchUploadProgressState {
+  total: number;
+  completed: number;
+  failed: number;
+  remaining: number;
+  percent: number; // 0-100 overall
+  status: 'idle' | 'uploading' | 'completed' | 'partial' | 'failed';
+  currentFileName: string;
+  items: UploadProgressItem[];
 }

@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
-import { FolderPlus, ImagePlus, Trash2, Upload, X } from 'lucide-react';
-import type { EventAlbum } from '../types';
+import {
+  AlertCircle,
+  CheckCircle2,
+  FolderPlus,
+  ImagePlus,
+  Loader2,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import type { BatchUploadProgressState, EventAlbum } from '../types';
 import { PROGRAM_OPTIONS, sanitizeDriveFolderName } from '../utils/reportLogic';
 
 export interface StagedPhotoFile {
@@ -10,6 +19,11 @@ export interface StagedPhotoFile {
   caption: string;
   takenDate: string;
   place: string;
+}
+
+export interface UploadPhotosResult {
+  completedCount: number;
+  failedCount: number;
 }
 
 interface UploadPhotosModalProps {
@@ -32,7 +46,8 @@ interface UploadPhotosModalProps {
       returningParticipants?: number;
     };
     stagedPhotos: StagedPhotoFile[];
-  }) => Promise<void>;
+    onProgress?: (progress: BatchUploadProgressState) => void;
+  }) => Promise<UploadPhotosResult | void>;
 }
 
 export function UploadPhotosModal({
@@ -61,6 +76,7 @@ export function UploadPhotosModal({
   const [staged, setStaged] = useState<StagedPhotoFile[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<BatchUploadProgressState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -76,6 +92,7 @@ export function UploadPhotosModal({
       setSelectedAlbumId(albums[0].id);
     }
     setStaged([]);
+    setUploadProgress(null);
     setError(null);
     setNewTitle('');
     setNewPlace('');
@@ -92,7 +109,7 @@ export function UploadPhotosModal({
   const selectedAlbum = albums.find((a) => a.id === selectedAlbumId) ?? null;
 
   const handleFilesSelected = (fileList: FileList | null) => {
-    if (!fileList) return;
+    if (!fileList || isUploading) return;
     const defaultDate =
       mode === 'existing' && selectedAlbum
         ? selectedAlbum.eventDate
@@ -118,10 +135,12 @@ export function UploadPhotosModal({
       return;
     }
     setError(null);
+    setUploadProgress(null);
     setStaged((prev) => [...prev, ...added]);
   };
 
   const removeStaged = (id: string) => {
+    if (isUploading) return;
     setStaged((prev) => {
       const target = prev.find((item) => item.id === id);
       if (target) URL.revokeObjectURL(target.previewUrl);
@@ -158,6 +177,22 @@ export function UploadPhotosModal({
 
     setError(null);
     setIsUploading(true);
+    setUploadProgress({
+      total: staged.length,
+      completed: 0,
+      failed: 0,
+      remaining: staged.length,
+      percent: 0,
+      status: 'uploading',
+      currentFileName: staged[0]?.file.name ?? '',
+      items: staged.map((s) => ({
+        id: s.id,
+        fileName: s.file.name,
+        status: 'pending',
+        progressPct: 0,
+      })),
+    });
+
     try {
       let chosenProject = newProgram;
       if (mode === 'new' && isAddingProject && customProjectName.trim()) {
@@ -167,7 +202,7 @@ export function UploadPhotosModal({
         }
       }
 
-      await onUploadComplete({
+      const result = await onUploadComplete({
         targetAlbumId: mode === 'existing' ? selectedAlbumId : '',
         newEventInput:
           mode === 'new'
@@ -182,10 +217,27 @@ export function UploadPhotosModal({
               }
             : undefined,
         stagedPhotos: staged,
+        onProgress: (nextProgress) => setUploadProgress(nextProgress),
       });
-      onClose();
+
+      const failedCount = result?.failedCount ?? 0;
+      if (failedCount > 0) {
+        setError(
+          failedCount === staged.length
+            ? 'All selected photos failed to upload. Review the details below and try again.'
+            : `${result?.completedCount ?? 0} uploaded, ${failedCount} failed. Review the items below before closing.`
+        );
+      } else {
+        await new Promise((resolve) => window.setTimeout(resolve, 450));
+        onClose();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
+      setUploadProgress((prev) =>
+        prev && prev.status === 'uploading'
+          ? { ...prev, status: 'failed' }
+          : prev
+      );
     } finally {
       setIsUploading(false);
     }
@@ -195,6 +247,33 @@ export function UploadPhotosModal({
     mode === 'existing' && selectedAlbum
       ? sanitizeDriveFolderName(selectedAlbum.eventDate, selectedAlbum.title)
       : sanitizeDriveFolderName(newDate, newTitle || 'New Event');
+
+  const progressBarColor =
+    uploadProgress?.status === 'completed'
+      ? 'bg-emerald-600'
+      : uploadProgress?.status === 'failed'
+      ? 'bg-red-600'
+      : uploadProgress?.status === 'partial'
+      ? 'bg-[#B45309]'
+      : 'bg-[#163A59]';
+
+  const progressStatusLabel =
+    uploadProgress?.status === 'completed'
+      ? 'Completed'
+      : uploadProgress?.status === 'failed'
+      ? 'Failed'
+      : uploadProgress?.status === 'partial'
+      ? 'Completed with errors'
+      : 'Uploading';
+
+  const progressStatusTextColor =
+    uploadProgress?.status === 'completed'
+      ? 'text-emerald-700'
+      : uploadProgress?.status === 'failed'
+      ? 'text-red-700'
+      : uploadProgress?.status === 'partial'
+      ? 'text-[#B45309]'
+      : 'text-[#163A59]';
 
   return (
     <div
@@ -220,7 +299,7 @@ export function UploadPhotosModal({
             onClick={onClose}
             disabled={isUploading}
             aria-label="Close upload dialog"
-            className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+            className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors disabled:opacity-40"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -233,6 +312,120 @@ export function UploadPhotosModal({
               className="p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg"
             >
               {error}
+            </div>
+          )}
+
+          {/* Real-Time Batch Upload Progress Panel */}
+          {uploadProgress && uploadProgress.total > 0 && (
+            <div
+              aria-live="polite"
+              className="p-4 bg-[#F6F8FA] border border-[#C9D8E6] rounded-xl space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  {uploadProgress.status === 'uploading' && (
+                    <Loader2 className="w-4 h-4 text-[#163A59] animate-spin shrink-0" aria-hidden="true" />
+                  )}
+                  {uploadProgress.status === 'completed' && (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                  )}
+                  {(uploadProgress.status === 'failed' || uploadProgress.status === 'partial') && (
+                    <AlertCircle
+                      className={`w-4 h-4 shrink-0 ${
+                        uploadProgress.status === 'failed' ? 'text-red-700' : 'text-[#B45309]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className={`text-sm font-semibold ${progressStatusTextColor}`}>
+                    Status: {progressStatusLabel}
+                  </span>
+                </div>
+                <span className="font-serif text-lg font-semibold text-[#122334] tabular-nums">
+                  {uploadProgress.percent}%
+                </span>
+              </div>
+
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={uploadProgress.percent}
+                aria-label="Photo upload progress"
+                className="w-full h-2.5 bg-[#DCE4EC] rounded-full overflow-hidden"
+              >
+                <div
+                  className={`h-full rounded-full transition-all duration-200 ${progressBarColor}`}
+                  style={{ width: `${uploadProgress.percent}%` }}
+                />
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 text-xs tabular-nums">
+                <div className="bg-white border border-[#DCE4EC] rounded-lg px-2.5 py-2">
+                  <p className="text-[#4B5E71]">Uploaded</p>
+                  <p className="font-semibold text-emerald-700 text-sm">
+                    {uploadProgress.completed} / {uploadProgress.total}
+                  </p>
+                </div>
+                <div className="bg-white border border-[#DCE4EC] rounded-lg px-2.5 py-2">
+                  <p className="text-[#4B5E71]">Remaining</p>
+                  <p className="font-semibold text-[#163A59] text-sm">
+                    {uploadProgress.remaining}
+                  </p>
+                </div>
+                <div className="bg-white border border-[#DCE4EC] rounded-lg px-2.5 py-2">
+                  <p className="text-[#4B5E71]">Failed</p>
+                  <p
+                    className={`font-semibold text-sm ${
+                      uploadProgress.failed > 0 ? 'text-red-700' : 'text-[#4B5E71]'
+                    }`}
+                  >
+                    {uploadProgress.failed}
+                  </p>
+                </div>
+                <div className="hidden sm:block bg-white border border-[#DCE4EC] rounded-lg px-2.5 py-2">
+                  <p className="text-[#4B5E71]">Total Photos</p>
+                  <p className="font-semibold text-[#122334] text-sm">{uploadProgress.total}</p>
+                </div>
+              </div>
+
+              {uploadProgress.status === 'uploading' && uploadProgress.currentFileName && (
+                <p className="text-xs text-[#4B5E71] truncate">
+                  Current file: <span className="font-medium text-[#122334]">{uploadProgress.currentFileName}</span>
+                </p>
+              )}
+
+              {uploadProgress.items.length > 0 && (
+                <ul className="max-h-36 overflow-y-auto divide-y divide-[#DCE4EC] border border-[#DCE4EC] rounded-lg bg-white">
+                  {uploadProgress.items.map((item) => (
+                    <li
+                      key={item.id}
+                      className="px-3 py-1.5 flex items-center justify-between gap-3 text-xs"
+                    >
+                      <span className="truncate text-[#122334] font-medium">{item.fileName}</span>
+                      <span
+                        className={`shrink-0 font-semibold tabular-nums ${
+                          item.status === 'completed'
+                            ? 'text-emerald-700'
+                            : item.status === 'failed'
+                            ? 'text-red-700'
+                            : item.status === 'uploading'
+                            ? 'text-[#163A59]'
+                            : 'text-[#4B5E71]'
+                        }`}
+                      >
+                        {item.status === 'completed'
+                          ? 'Completed (100%)'
+                          : item.status === 'failed'
+                          ? `Failed${item.error ? ` — ${item.error}` : ''}`
+                          : item.status === 'uploading'
+                          ? `Uploading (${item.progressPct}%)`
+                          : 'Waiting'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
 

@@ -43,6 +43,7 @@ import {
   pushAllToSpreadsheet,
 } from './services/sheets';
 import {
+  clearActivityEvents,
   clearTrashItemsDocs,
   deleteTrashItemDoc,
   deleteViewerAccessRequest,
@@ -51,6 +52,7 @@ import {
   hasViewerAccessRequest,
   isFirestorePermissionDeniedError,
   listViewerAccessRequests,
+  loadActivityEvents,
   loadPageBundle,
   loadTrashItems,
   moveAlbumToTrashDocs,
@@ -58,6 +60,7 @@ import {
   moveProjectToTrashDocs,
   addViewerEmail,
   approveViewerAccessRequest,
+  recordActivityEvent,
   removeViewerEmail,
   requestViewerAccess,
   restoreTrashItemDocs,
@@ -73,14 +76,19 @@ import {
 } from './services/firestoreArchive';
 import { SEED_ALBUMS, SEED_PAGE, SEED_PHOTOS, SEED_PROJECTS } from './data/seedData';
 import type {
+  ActivityAction,
+  ActivityEvent,
+  ActivityTargetType,
   AlbumFormInput,
   AlbumPhoto,
   AppTab,
+  BatchUploadProgressState,
   EventAlbum,
   NgoPage,
   NgoProject,
   ProjectFormInput,
   TrashItem,
+  UploadProgressItem,
 } from './types';
 import {
   computeAnnualSummaryStats,
@@ -105,6 +113,7 @@ import {
   buildProjectTrashItem,
   computeRestoreTrashState,
 } from './utils/trashLogic';
+import { computeUploadBatchProgress } from './utils/activityLogic';
 import { compressAvatarToDataUrl } from './utils/avatarUtils';
 import { TopBar } from './components/TopBar';
 import { PageProfileHeader } from './components/PageProfileHeader';
@@ -115,10 +124,15 @@ import { FieldPresentationMap } from './components/FieldPresentationMap';
 import { TeamCommunityHub } from './components/TeamCommunityHub';
 import { AnnualSummaryView } from './components/AnnualSummaryView';
 import { SheetDataWorkspace } from './components/SheetDataWorkspace';
+import { ActivityDashboard } from './components/ActivityDashboard';
 import { PhotoLightboxModal } from './components/PhotoLightboxModal';
 import { EventAlbumModal } from './components/EventAlbumModal';
 import { ProjectModal } from './components/ProjectModal';
-import { UploadPhotosModal, type StagedPhotoFile } from './components/UploadPhotosModal';
+import {
+  UploadPhotosModal,
+  type StagedPhotoFile,
+  type UploadPhotosResult,
+} from './components/UploadPhotosModal';
 import { ShareModal } from './components/ShareModal';
 import { EditPageModal } from './components/EditPageModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
@@ -127,6 +141,33 @@ import { HowToUseModal } from './components/HowToUseModal';
 import { TrashModal } from './components/TrashModal';
 
 const LOCAL_TRASH_STORAGE_KEY = 'horizon_trash_v1';
+const LOCAL_ACTIVITY_STORAGE_KEY = 'horizon_activity_events_v1';
+const ANON_VISITOR_KEY_STORAGE = 'horizon_visitor_key_v1';
+const SESSION_ID_STORAGE = 'horizon_session_id_v1';
+
+function getOrCreateAnonVisitorKey(): string {
+  try {
+    const existing = localStorage.getItem(ANON_VISITOR_KEY_STORAGE);
+    if (existing && existing.length <= 120) return existing;
+    const fresh = generateSafeId('anon');
+    localStorage.setItem(ANON_VISITOR_KEY_STORAGE, fresh);
+    return fresh;
+  } catch {
+    return generateSafeId('anon');
+  }
+}
+
+function getOrCreateSessionId(): string {
+  try {
+    const existing = sessionStorage.getItem(SESSION_ID_STORAGE);
+    if (existing && existing.length <= 80) return existing;
+    const fresh = generateSafeId('ses');
+    sessionStorage.setItem(SESSION_ID_STORAGE, fresh);
+    return fresh;
+  } catch {
+    return generateSafeId('ses');
+  }
+}
 
 type PendingConfirm =
   | { kind: 'delete-album'; album: EventAlbum }
@@ -134,6 +175,7 @@ type PendingConfirm =
   | { kind: 'delete-project'; project: NgoProject }
   | { kind: 'permanent-delete-trash'; item: TrashItem }
   | { kind: 'empty-trash' }
+  | { kind: 'clear-activity' }
   | { kind: 'remove-viewer'; email: string }
   | { kind: 'push-overwrite-sheet'; spreadsheetId: string }
   | null;
@@ -199,6 +241,24 @@ export default function App() {
   const [trashModalOpen, setTrashModalOpen] = useState(false);
   const [busyTrashId, setBusyTrashId] = useState<string | null>(null);
   const [isTrashBulkBusy, setIsTrashBulkBusy] = useState(false);
+
+  // Activity Analytics & Tracking State
+  const [activityEvents, setActivityEvents] = useState<ActivityEvent[]>(() => {
+    try {
+      const saved = localStorage.getItem(LOCAL_ACTIVITY_STORAGE_KEY);
+      if (!saved) return [];
+      const parsed = JSON.parse(saved) as unknown;
+      return Array.isArray(parsed) ? (parsed as ActivityEvent[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isLoadingActivity, setIsLoadingActivity] = useState(false);
+  const [isClearingActivity, setIsClearingActivity] = useState(false);
+  const sessionIdRef = useRef<string>(getOrCreateSessionId());
+  const anonVisitorKeyRef = useRef<string>(getOrCreateAnonVisitorKey());
+  const lastTrackedArchiveKeyRef = useRef<string | null>(null);
+  const lastTrackedReportIdRef = useRef<string | null>(null);
 
   // Sheet polling intentionally works from the owner's signed-in browser. Keep
   // the latest workspace values in refs so a scheduled pull never overwrites a
@@ -288,10 +348,124 @@ export default function App() {
   }, [trashItems, isCloudSynced, isViewOnly]);
 
   useEffect(() => {
-    if (isViewOnly && activeTab === 'sheet') {
+    if (isCloudSynced || isViewOnly) return;
+    try {
+      localStorage.setItem(LOCAL_ACTIVITY_STORAGE_KEY, JSON.stringify(activityEvents.slice(0, 250)));
+    } catch {
+      // Ignore storage quota errors in local preview
+    }
+  }, [activityEvents, isCloudSynced, isViewOnly]);
+
+  useEffect(() => {
+    if (isViewOnly && (activeTab === 'sheet' || activeTab === 'activity')) {
       setActiveTab('albums');
     }
   }, [isViewOnly, activeTab]);
+
+  const refreshActivityEvents = useCallback(
+    async (overridePageId?: string) => {
+      const targetPageId = overridePageId ?? userRef.current?.uid;
+      if (!targetPageId || (!cloudSyncedRef.current && !overridePageId)) return;
+      setIsLoadingActivity(true);
+      try {
+        const items = await loadActivityEvents(targetPageId, 1000);
+        setActivityEvents(items);
+      } catch {
+        // Non-blocking: leave current activity list visible
+      } finally {
+        setIsLoadingActivity(false);
+      }
+    },
+    []
+  );
+
+  const trackActivity = useCallback(
+    (input: {
+      action: ActivityAction;
+      targetType: ActivityTargetType;
+      targetId: string;
+      targetTitle: string;
+    }) => {
+      const activeUser = userRef.current;
+      const isSharedViewerSession = Boolean(shareSlugFromUrl && hasShareAccess && sharePageId);
+      const source = shareSlugFromUrl && !isPreviewingShare ? 'shared_link' : 'owner';
+      const actorEmail = (activeUser?.email ?? '').trim().toLowerCase();
+      const actorName =
+        (activeUser?.displayName ?? '').trim() ||
+        (actorEmail ? actorEmail.split('@')[0] : 'Anonymous Visitor');
+      const visitorKey = activeUser?.uid ? `user:${activeUser.uid}` : anonVisitorKeyRef.current;
+
+      const event: ActivityEvent = {
+        id: generateSafeId('act'),
+        ownerId: isSharedViewerSession && sharePageId ? sharePageId : activeUser?.uid ?? pageRef.current.ownerId,
+        action: input.action,
+        targetType: input.targetType,
+        targetId: (input.targetId || 'archive').slice(0, 128),
+        targetTitle: (input.targetTitle || pageRef.current.name || 'Archive').slice(0, 240),
+        actorId: activeUser?.uid ?? '',
+        actorEmail,
+        actorName: actorName.slice(0, 120),
+        visitorKey: visitorKey.slice(0, 160),
+        sessionId: sessionIdRef.current.slice(0, 80),
+        source,
+        occurredAt: new Date().toISOString(),
+      };
+
+      if (activeUser && (cloudSyncedRef.current || isSharedViewerSession)) {
+        const targetPageId = isSharedViewerSession && sharePageId ? sharePageId : activeUser.uid;
+        if (!isSharedViewerSession) {
+          setActivityEvents((prev) => [event, ...prev].slice(0, 1000));
+        }
+        void recordActivityEvent(targetPageId, event).catch(() => {
+          // Never interrupt user actions if telemetry fails
+        });
+      } else if (!shareSlugFromUrl) {
+        setActivityEvents((prev) => [event, ...prev].slice(0, 250));
+      }
+    },
+    [hasShareAccess, isPreviewingShare, sharePageId, shareSlugFromUrl]
+  );
+
+  // Track archive view once per page + session when loaded.
+  useEffect(() => {
+    if (!authReady || isLoadingPage) return;
+    if (shareSlugFromUrl && !hasShareAccess) return;
+    const targetId = shareSlugFromUrl && sharePageId ? sharePageId : page.id || 'archive';
+    const trackKey = `${targetId}:${sessionIdRef.current}:${shareSlugFromUrl ? 'shared' : 'owner'}`;
+    if (lastTrackedArchiveKeyRef.current === trackKey) return;
+    lastTrackedArchiveKeyRef.current = trackKey;
+    trackActivity({
+      action: 'view',
+      targetType: 'archive',
+      targetId,
+      targetTitle: page.name || 'NGO Field Work Archive',
+    });
+  }, [authReady, isLoadingPage, shareSlugFromUrl, hasShareAccess, sharePageId, page.id, page.name, trackActivity]);
+
+  // Track album report view when opened.
+  useEffect(() => {
+    if (!reportAlbumId) {
+      lastTrackedReportIdRef.current = null;
+      return;
+    }
+    if (lastTrackedReportIdRef.current === reportAlbumId) return;
+    const alb = albums.find((a) => a.id === reportAlbumId);
+    if (!alb) return;
+    lastTrackedReportIdRef.current = reportAlbumId;
+    trackActivity({
+      action: 'view',
+      targetType: 'report',
+      targetId: alb.id,
+      targetTitle: alb.title,
+    });
+  }, [reportAlbumId, albums, trackActivity]);
+
+  // Load fresh activity history whenever owner switches to Activity tab.
+  useEffect(() => {
+    if (activeTab === 'activity' && !isViewOnly && isCloudSynced && user) {
+      void refreshActivityEvents(user.uid);
+    }
+  }, [activeTab, isViewOnly, isCloudSynced, user, refreshActivityEvents]);
 
   const handleGoogleApiAuthFailure = useCallback((error: unknown): boolean => {
     if (!isGoogleApiAuthError(error)) return false;
@@ -583,6 +757,7 @@ export default function App() {
               // Non-blocking: owner can still toggle sharing from Share View-Only.
             });
           }
+          void refreshActivityEvents(nextPage.id);
           await refreshViewerManagement(nextPage.id);
           return;
         }
@@ -621,6 +796,7 @@ export default function App() {
         setPhotos([]);
         setTrashItems([]);
         setIsCloudSynced(true);
+        setActivityEvents([]);
         await refreshViewerManagement(freshPage.id);
         setStatusBanner({
           type: 'success',
@@ -640,7 +816,7 @@ export default function App() {
         setIsLoadingPage(false);
       }
     },
-    [refreshViewerManagement]
+    [refreshViewerManagement, refreshActivityEvents]
   );
 
   // Keep Firebase authentication active for both owner mode and protected share links.
@@ -1303,17 +1479,31 @@ export default function App() {
     }
   };
 
-  // Upload & Organize Photos into Event Album (with Google Drive sync when connected)
+  // Upload & Organize Photos into Event Album (with real-time progress + Google Drive sync when connected)
   const handleUploadPhotos = async (params: {
     targetAlbumId: string;
     newEventInput?: AlbumFormInput;
     stagedPhotos: StagedPhotoFile[];
-  }) => {
+    onProgress?: (progress: BatchUploadProgressState) => void;
+  }): Promise<UploadPhotosResult> => {
     const token = getAccessToken();
     let targetAlbum = albums.find((a) => a.id === params.targetAlbumId) ?? null;
     let nextPage = page;
     let updatedRootId = page.driveRootFolderId;
     let nextAlbums = [...albums];
+
+    // Initialize live per-photo progress list
+    const progressItems: UploadProgressItem[] = params.stagedPhotos.map((staged) => ({
+      id: staged.id,
+      fileName: staged.file.name,
+      status: 'pending',
+      progressPct: 0,
+    }));
+    const emitProgress = (index: number, patch: Partial<UploadProgressItem>) => {
+      progressItems[index] = { ...progressItems[index], ...patch };
+      params.onProgress?.(computeUploadBatchProgress(progressItems.map((item) => ({ ...item }))));
+    };
+    params.onProgress?.(computeUploadBatchProgress(progressItems.map((item) => ({ ...item }))));
 
     // 1. Ensure Google Drive root folder if Drive token is active
     if (token && user && isCloudSynced && !updatedRootId) {
@@ -1362,90 +1552,133 @@ export default function App() {
       );
     }
 
-    // 4. Upload each photo
+    // 4. Upload each photo independently so a single failure doesn't block remaining photos
     const uploadedPhotos: AlbumPhoto[] = [];
-    for (const staged of params.stagedPhotos) {
-      let imageUrl = staged.previewUrl;
-      let driveFileId = '';
-      let driveWebViewLink = '';
-      let fileName = staged.file.name;
-      let mimeType = staged.file.type || 'image/jpeg';
+    let failedCount = 0;
 
-      if (token && eventFolderId) {
-        const driveRes = await uploadPhotoToDrive(token, staged.file, eventFolderId);
-        imageUrl = driveRes.imageUrl;
-        driveFileId = driveRes.driveFileId;
-        driveWebViewLink = driveRes.driveWebViewLink;
-        fileName = driveRes.fileName;
-        mimeType = driveRes.mimeType;
-        await grantNewDriveFileToApprovedViewers(
-          token,
+    for (let i = 0; i < params.stagedPhotos.length; i += 1) {
+      const staged = params.stagedPhotos[i];
+      emitProgress(i, { status: 'uploading', progressPct: 5, error: undefined });
+
+      try {
+        let imageUrl = staged.previewUrl;
+        let driveFileId = '';
+        let driveWebViewLink = '';
+        let fileName = staged.file.name;
+        let mimeType = staged.file.type || 'image/jpeg';
+
+        if (token && eventFolderId) {
+          const driveRes = await uploadPhotoToDrive(
+            token,
+            staged.file,
+            eventFolderId,
+            (fraction) => {
+              emitProgress(i, {
+                status: 'uploading',
+                progressPct: Math.max(5, Math.min(85, Math.round(fraction * 85))),
+              });
+            }
+          );
+          imageUrl = driveRes.imageUrl;
+          driveFileId = driveRes.driveFileId;
+          driveWebViewLink = driveRes.driveWebViewLink;
+          fileName = driveRes.fileName;
+          mimeType = driveRes.mimeType;
+          await grantNewDriveFileToApprovedViewers(
+            token,
+            driveFileId,
+            nextPage.isPublicShared
+          );
+        } else {
+          emitProgress(i, { status: 'uploading', progressPct: 60 });
+        }
+
+        const photoRecord: AlbumPhoto = {
+          id: generateSafeId('pho'),
+          ownerId: user?.uid ?? nextPage.ownerId,
+          albumId: targetAlbum.id,
+          caption: staged.caption.trim(),
+          takenDate: staged.takenDate || targetAlbum.eventDate,
+          place: staged.place.trim() || targetAlbum.place,
+          imageUrl,
           driveFileId,
-          nextPage.isPublicShared
-        );
+          driveWebViewLink,
+          fileName,
+          mimeType,
+          isSharedPublic: false,
+          localPreviewUrl: staged.previewUrl,
+        };
 
+        // Keep an AppSheet-native copy beside the linked Sheet. iOS and Android
+        // require this relative Image attachment, while the website continues
+        // to use the original Drive ID above for approved viewers.
+        if (token && driveFileId && nextPage.spreadsheetId) {
+          emitProgress(i, { status: 'uploading', progressPct: 88 });
+          const appSheetFolderId = await ensureAppSheetPhotosFolder(token, nextPage.spreadsheetId);
+          const appSheetReference = appSheetImageReference(photoRecord);
+          await ensureDriveImageCopy(
+            token,
+            driveFileId,
+            appSheetFolderId,
+            appSheetReference.split('/').pop() || photoRecord.id
+          );
+        }
+
+        if (user && isCloudSynced) {
+          emitProgress(i, { status: 'uploading', progressPct: 94 });
+          await savePhotoDoc(user.uid, { ...photoRecord, localPreviewUrl: undefined }, true);
+        }
+        uploadedPhotos.push(photoRecord);
+        emitProgress(i, { status: 'completed', progressPct: 100 });
+      } catch (err) {
+        failedCount += 1;
+        emitProgress(i, {
+          status: 'failed',
+          progressPct: 100,
+          error: err instanceof Error ? err.message : 'Upload failed',
+        });
       }
+    }
 
-      const photoRecord: AlbumPhoto = {
-        id: generateSafeId('pho'),
-        ownerId: user?.uid ?? nextPage.ownerId,
-        albumId: targetAlbum.id,
-        caption: staged.caption.trim(),
-        takenDate: staged.takenDate || targetAlbum.eventDate,
-        place: staged.place.trim() || targetAlbum.place,
-        imageUrl,
-        driveFileId,
-        driveWebViewLink,
-        fileName,
-        mimeType,
-        isSharedPublic: false,
-        localPreviewUrl: staged.previewUrl,
+    if (uploadedPhotos.length > 0) {
+      const updatedTargetAlbum: EventAlbum = {
+        ...targetAlbum,
+        driveFolderId: eventFolderId,
+        photoCount: targetAlbum.photoCount + uploadedPhotos.length,
+        coverPhotoUrl: targetAlbum.coverPhotoUrl || uploadedPhotos[0]?.imageUrl || '',
       };
 
-      // Keep an AppSheet-native copy beside the linked Sheet. iOS and Android
-      // require this relative Image attachment, while the website continues
-      // to use the original Drive ID above for approved viewers.
-      if (token && driveFileId && nextPage.spreadsheetId) {
-        const appSheetFolderId = await ensureAppSheetPhotosFolder(token, nextPage.spreadsheetId);
-        const appSheetReference = appSheetImageReference(photoRecord);
-        await ensureDriveImageCopy(
-          token,
-          driveFileId,
-          appSheetFolderId,
-          appSheetReference.split('/').pop() || photoRecord.id
-        );
-      }
-
       if (user && isCloudSynced) {
-        await savePhotoDoc(user.uid, { ...photoRecord, localPreviewUrl: undefined }, true);
+        await saveAlbumDoc(user.uid, updatedTargetAlbum, false);
       }
-      uploadedPhotos.push(photoRecord);
+
+      nextAlbums = nextAlbums.map((a) => (a.id === updatedTargetAlbum.id ? updatedTargetAlbum : a));
+      const nextPhotos = [...photos, ...uploadedPhotos];
+
+      setAlbums(nextAlbums);
+      setPhotos(nextPhotos);
+      setStatusBanner({
+        type: failedCount > 0 ? 'error' : 'success',
+        text:
+          failedCount > 0
+            ? `Uploaded ${uploadedPhotos.length} photo(s), ${failedCount} failed for "${updatedTargetAlbum.title}".`
+            : token
+            ? `Uploaded ${uploadedPhotos.length} photo(s) to Google Drive under "${updatedTargetAlbum.title}".`
+            : `Added ${uploadedPhotos.length} photo(s) to "${updatedTargetAlbum.title}".`,
+      });
+
+      await syncSheetIfLinked(nextPage, projects, nextAlbums, nextPhotos);
+    } else if (failedCount > 0) {
+      setStatusBanner({
+        type: 'error',
+        text: `Failed to upload ${failedCount} photo(s). Please check your connection and try again.`,
+      });
     }
 
-    const updatedTargetAlbum: EventAlbum = {
-      ...targetAlbum,
-      driveFolderId: eventFolderId,
-      photoCount: targetAlbum.photoCount + uploadedPhotos.length,
-      coverPhotoUrl: targetAlbum.coverPhotoUrl || uploadedPhotos[0]?.imageUrl || '',
+    return {
+      completedCount: uploadedPhotos.length,
+      failedCount,
     };
-
-    if (user && isCloudSynced) {
-      await saveAlbumDoc(user.uid, updatedTargetAlbum, false);
-    }
-
-    nextAlbums = nextAlbums.map((a) => (a.id === updatedTargetAlbum.id ? updatedTargetAlbum : a));
-    const nextPhotos = [...photos, ...uploadedPhotos];
-
-    setAlbums(nextAlbums);
-    setPhotos(nextPhotos);
-    setStatusBanner({
-      type: 'success',
-      text: token
-        ? `Uploaded ${uploadedPhotos.length} photo(s) to Google Drive under "${updatedTargetAlbum.title}".`
-        : `Added ${uploadedPhotos.length} photo(s) to "${updatedTargetAlbum.title}".`,
-    });
-
-    await syncSheetIfLinked(nextPage, projects, nextAlbums, nextPhotos);
   };
 
   // Update Photo Caption / Date / Place / File Name / Image URL / Move Event Album
@@ -2352,6 +2585,26 @@ export default function App() {
           type: 'info',
           text: `Emptied ${allItems.length} item(s) permanently from Trash.`,
         });
+      } else if (pendingConfirm.kind === 'clear-activity') {
+        setIsClearingActivity(true);
+        try {
+          const ids = activityEvents.map((ev) => ev.id);
+          if (user && isCloudSynced && ids.length > 0) {
+            await clearActivityEvents(user.uid, ids);
+          }
+          setActivityEvents([]);
+          try {
+            localStorage.removeItem(LOCAL_ACTIVITY_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+          setStatusBanner({
+            type: 'info',
+            text: `Cleared ${ids.length} activity record(s).`,
+          });
+        } finally {
+          setIsClearingActivity(false);
+        }
       } else if (pendingConfirm.kind === 'remove-viewer') {
         await handleRemoveViewer(pendingConfirm.email);
       } else if (pendingConfirm.kind === 'push-overwrite-sheet') {
@@ -2670,6 +2923,12 @@ export default function App() {
           setEventModalOpen(true);
         }}
         onPrintReport={() => {
+          trackActivity({
+            action: 'print',
+            targetType: 'summary',
+            targetId: `summary_${yearFilter}_${programFilter}`,
+            targetTitle: `Annual Summary ${yearFilter === 'all' ? 'All Years' : yearFilter}`,
+          });
           setActiveTab('summary');
           setReportAlbumId(null);
           setTimeout(() => window.print(), 120);
@@ -2783,6 +3042,7 @@ export default function App() {
               setEditingAlbum(alb);
               setEventModalOpen(true);
             }}
+            onTrackActivity={trackActivity}
           />
         ) : activeTab === 'albums' ? (
           <div className="grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)] gap-6 items-start">
@@ -3734,6 +3994,19 @@ export default function App() {
             onOpenCoordinator={(leadName) => openCoordinatorHub(leadName)}
             onOpenTrash={() => setTrashModalOpen(true)}
           />
+        ) : activeTab === 'activity' && !isViewOnly ? (
+          <ActivityDashboard
+            events={activityEvents}
+            isLoading={isLoadingActivity}
+            isClearing={isClearingActivity}
+            isCloudSynced={isCloudSynced}
+            onRefresh={() => {
+              if (user && isCloudSynced) {
+                void refreshActivityEvents(user.uid);
+              }
+            }}
+            onClearHistory={() => setPendingConfirm({ kind: 'clear-activity' })}
+          />
         ) : (
           <AnnualSummaryView
             page={page}
@@ -3756,6 +4029,7 @@ export default function App() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onOpenCoordinator={(leadName) => openCoordinatorHub(leadName)}
+            onTrackActivity={trackActivity}
           />
         )}
       </main>
@@ -3844,6 +4118,7 @@ export default function App() {
         onRequestDeletePhoto={(photo) =>
           setPendingConfirm({ kind: 'delete-photo', photo })
         }
+        onTrackActivity={trackActivity}
       />
 
       <EventAlbumModal
@@ -3960,6 +4235,8 @@ export default function App() {
             ? `Permanently Delete "${pendingConfirm.item.title}"?`
             : pendingConfirm?.kind === 'empty-trash'
             ? `Empty All ${trashItems.length} Trash Items?`
+            : pendingConfirm?.kind === 'clear-activity'
+            ? `Clear All ${activityEvents.length} Activity Records?`
             : pendingConfirm?.kind === 'remove-viewer'
             ? `Remove ${pendingConfirm.email}?`
             : pendingConfirm?.kind === 'push-overwrite-sheet'
@@ -3989,6 +4266,8 @@ export default function App() {
             ? `This permanently deletes all ${trashItems.length} item(s) in Trash${
                 accessToken ? ' and their Google Drive files' : ''
               }. This cannot be undone.`
+            : pendingConfirm?.kind === 'clear-activity'
+            ? `This permanently removes all ${activityEvents.length} recorded view, download, and print activity logs from your dashboard. Your archive events, photos, Google Sheet, and shared links will not be affected.`
             : pendingConfirm?.kind === 'remove-viewer'
             ? `This person will no longer be able to open the protected archive. If photos are stored in Google Drive, their direct reader access to those files will also be removed.`
             : pendingConfirm?.kind === 'push-overwrite-sheet'
@@ -4000,6 +4279,8 @@ export default function App() {
             ? 'Push to Google Sheet'
             : pendingConfirm?.kind === 'remove-viewer'
             ? 'Remove Viewer'
+            : pendingConfirm?.kind === 'clear-activity'
+            ? 'Clear History'
             : pendingConfirm?.kind === 'permanent-delete-trash' ||
               pendingConfirm?.kind === 'empty-trash'
             ? 'Delete Forever'

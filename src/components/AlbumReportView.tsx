@@ -13,7 +13,7 @@ import {
   Rows2,
   Users,
 } from 'lucide-react';
-import type { AlbumPhoto, EventAlbum, NgoPage } from '../types';
+import type { ActivityAction, ActivityTargetType, AlbumPhoto, EventAlbum, NgoPage } from '../types';
 import {
   computeSingleAlbumReportSummary,
   formatEventReachLabel,
@@ -34,6 +34,12 @@ interface AlbumReportViewProps {
   onOpenPhoto: (album: EventAlbum, photoIndex: number) => void;
   onAddPhotos: (album: EventAlbum) => void;
   onEditAlbum: (album: EventAlbum) => void;
+  onTrackActivity?: (event: {
+    action: ActivityAction;
+    targetType: ActivityTargetType;
+    targetId: string;
+    targetTitle: string;
+  }) => void;
 }
 
 export function AlbumReportView({
@@ -46,6 +52,7 @@ export function AlbumReportView({
   onOpenPhoto,
   onAddPhotos,
   onEditAlbum,
+  onTrackActivity,
 }: AlbumReportViewProps) {
   const [layoutMode, setLayoutMode] = useState<AlbumReportLayoutMode>('editorial');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -69,6 +76,12 @@ export function AlbumReportView({
         dateRangeLabel: summary.dateRangeLabel,
         columns: layoutMode === 'grid-3' || layoutMode === 'grid-4' ? 3 : 2,
         accessToken,
+      });
+      onTrackActivity?.({
+        action: 'download',
+        targetType: 'report',
+        targetId: album.id,
+        targetTitle: `${album.title} (PDF)`,
       });
     } finally {
       setIsExportingPdf(false);
@@ -162,7 +175,15 @@ export function AlbumReportView({
           )}
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => {
+              onTrackActivity?.({
+                action: 'print',
+                targetType: 'report',
+                targetId: album.id,
+                targetTitle: album.title,
+              });
+              window.print();
+            }}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap shrink-0"
           >
             <Printer className="w-4 h-4" aria-hidden="true" />

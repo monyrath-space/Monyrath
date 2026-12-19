@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   Check,
@@ -12,7 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type { AlbumPhoto, EventAlbum } from '../types';
+import type { ActivityAction, ActivityTargetType, AlbumPhoto, EventAlbum } from '../types';
 import { formatReadableDate } from '../utils/reportLogic';
 import { ResilientPhoto } from './ResilientPhoto';
 
@@ -38,6 +38,12 @@ interface PhotoLightboxModalProps {
   onReplacePhotoFile: (photo: AlbumPhoto, file: File) => Promise<void>;
   onSetAlbumCover: (album: EventAlbum, photo: AlbumPhoto) => Promise<void>;
   onRequestDeletePhoto: (photo: AlbumPhoto) => void;
+  onTrackActivity?: (event: {
+    action: ActivityAction;
+    targetType: ActivityTargetType;
+    targetId: string;
+    targetTitle: string;
+  }) => void;
 }
 
 export function PhotoLightboxModal({
@@ -53,7 +59,9 @@ export function PhotoLightboxModal({
   onReplacePhotoFile,
   onSetAlbumCover,
   onRequestDeletePhoto,
+  onTrackActivity,
 }: PhotoLightboxModalProps) {
+  const lastTrackedPhotoIdRef = useRef<string | null>(null);
   const [index, setIndex] = useState(initialIndex);
   const [isEditing, setIsEditing] = useState(false);
   const [captionDraft, setCaptionDraft] = useState('');
@@ -79,6 +87,21 @@ export function PhotoLightboxModal({
     setFileNameDraft(photo.fileName);
     setAlbumIdDraft(photo.albumId);
   }, [photo, album?.place, album?.eventDate]);
+
+  useEffect(() => {
+    if (!album || !photo || !onTrackActivity) {
+      if (!album) lastTrackedPhotoIdRef.current = null;
+      return;
+    }
+    if (lastTrackedPhotoIdRef.current === photo.id) return;
+    lastTrackedPhotoIdRef.current = photo.id;
+    onTrackActivity({
+      action: 'view',
+      targetType: 'photo',
+      targetId: photo.id,
+      targetTitle: photo.caption?.trim() || photo.fileName || album.title,
+    });
+  }, [album, photo, onTrackActivity]);
 
   useEffect(() => {
     if (!album || photos.length === 0) return;
@@ -319,6 +342,14 @@ export function PhotoLightboxModal({
                 href={photo.driveWebViewLink}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => {
+                  onTrackActivity?.({
+                    action: 'download',
+                    targetType: 'photo',
+                    targetId: photo.id,
+                    targetTitle: photo.caption?.trim() || photo.fileName || album.title,
+                  });
+                }}
                 className="inline-flex items-center gap-1.5 font-semibold text-[#163A59] hover:underline"
               >
                 <ExternalLink className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />

@@ -87,6 +87,35 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if owns(pageId);
       }
+
+      match /activityEvents/{eventId} {
+        allow get, list: if owns(pageId);
+        allow create: if canView(pageId) &&
+          eventId is string &&
+          eventId.size() <= 128 &&
+          eventId.matches('^[a-zA-Z0-9_\\-]+$') &&
+          request.resource.data.ownerId == pageId &&
+          request.resource.data.action in ['view', 'download', 'print'] &&
+          request.resource.data.targetType in ['archive', 'album', 'photo', 'report', 'summary'] &&
+          request.resource.data.targetId is string &&
+          request.resource.data.targetId.size() <= 128 &&
+          request.resource.data.targetTitle is string &&
+          request.resource.data.targetTitle.size() <= 240 &&
+          request.resource.data.actorId == request.auth.uid &&
+          request.resource.data.actorEmail == request.auth.token.email.lower() &&
+          request.resource.data.actorName is string &&
+          request.resource.data.actorName.size() <= 120 &&
+          request.resource.data.visitorKey is string &&
+          request.resource.data.visitorKey.size() <= 160 &&
+          request.resource.data.sessionId is string &&
+          request.resource.data.sessionId.size() <= 80 &&
+          request.resource.data.source in ['owner', 'shared_link'] &&
+          request.resource.data.occurredAt is string &&
+          request.resource.data.occurredAt.size() <= 64 &&
+          request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if owns(pageId);
+      }
     }
 
     match /shareLinks/{shareId} {

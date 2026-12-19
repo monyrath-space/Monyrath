@@ -72,7 +72,8 @@ export async function ensureDriveFolder(
 export async function uploadPhotoToDrive(
   accessToken: string,
   file: File,
-  eventFolderId: string
+  eventFolderId: string,
+  onProgress?: (fraction: number) => void
 ): Promise<DriveUploadResult> {
   const metadata = {
     name: file.name,
@@ -86,29 +87,71 @@ export async function uploadPhotoToDrive(
   );
   formData.append('file', file);
 
-  const uploadRes = await fetch(
-    `${DRIVE_UPLOAD_API}?uploadType=multipart&fields=id,name,mimeType,webViewLink,thumbnailLink`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: formData,
-    }
-  );
+  const uploadUrl = `${DRIVE_UPLOAD_API}?uploadType=multipart&fields=id,name,mimeType,webViewLink,thumbnailLink`;
 
-  if (!uploadRes.ok) {
-    const errText = await uploadRes.text();
-    throw new Error(`Google Drive upload failed (${uploadRes.status}): ${errText}`);
-  }
-
-  const uploaded = (await uploadRes.json()) as {
+  let uploaded: {
     id: string;
     name: string;
     mimeType?: string;
     webViewLink?: string;
     thumbnailLink?: string;
   };
+
+  if (onProgress && typeof XMLHttpRequest !== 'undefined') {
+    uploaded = await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', uploadUrl, true);
+      xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(Math.max(0, Math.min(1, event.loaded / event.total)));
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const parsed = JSON.parse(xhr.responseText) as typeof uploaded;
+            onProgress(1);
+            resolve(parsed);
+          } catch {
+            reject(new Error('Google Drive returned an unexpected response after upload.'));
+          }
+        } else {
+          reject(
+            new Error(
+              `Google Drive upload failed (${xhr.status}): ${xhr.responseText || xhr.statusText}`
+            )
+          );
+        }
+      };
+
+      xhr.onerror = () => {
+        reject(new Error('Network error while uploading photo to Google Drive.'));
+      };
+      xhr.onabort = () => {
+        reject(new Error('Google Drive upload was cancelled.'));
+      };
+
+      xhr.send(formData);
+    });
+  } else {
+    const uploadRes = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: formData,
+    });
+
+    if (!uploadRes.ok) {
+      const errText = await uploadRes.text();
+      throw new Error(`Google Drive upload failed (${uploadRes.status}): ${errText}`);
+    }
+
+    uploaded = (await uploadRes.json()) as typeof uploaded;
+  }
 
   return {
     driveFileId: uploaded.id,

@@ -7,7 +7,14 @@ import {
   Pencil,
   Printer,
 } from 'lucide-react';
-import type { AlbumPhoto, EventAlbum, NgoPage, NgoProject } from '../types';
+import type {
+  ActivityAction,
+  ActivityTargetType,
+  AlbumPhoto,
+  EventAlbum,
+  NgoPage,
+  NgoProject,
+} from '../types';
 import {
   buildCoordinatorProfiles,
   buildCsvReport,
@@ -40,6 +47,12 @@ interface AnnualSummaryViewProps {
   onEditAlbum?: (album: EventAlbum) => void;
   onOpenAlbum?: (album: EventAlbum) => void;
   onOpenCoordinator?: (coordinatorName: string) => void;
+  onTrackActivity?: (event: {
+    action: ActivityAction;
+    targetType: ActivityTargetType;
+    targetId: string;
+    targetTitle: string;
+  }) => void;
 }
 
 export function AnnualSummaryView({
@@ -57,6 +70,7 @@ export function AnnualSummaryView({
   onEditAlbum,
   onOpenAlbum,
   onOpenCoordinator,
+  onTrackActivity,
 }: AnnualSummaryViewProps) {
   const availableYears = getAvailableYears(albums);
   const [internalYear, setInternalYear] = useState<string>('all');
@@ -165,6 +179,12 @@ export function AnnualSummaryView({
         programLabel: selectedProgram,
         accessToken,
       });
+      onTrackActivity?.({
+        action: 'download',
+        targetType: 'summary',
+        targetId: `summary_${selectedYear}_${selectedProgram}`,
+        targetTitle: `Annual Summary ${periodTitle} (PDF)`,
+      });
     } finally {
       setIsExportingPdf(false);
     }
@@ -181,6 +201,12 @@ export function AnnualSummaryView({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    onTrackActivity?.({
+      action: 'download',
+      targetType: 'summary',
+      targetId: `summary_${selectedYear}_${selectedProgram}`,
+      targetTitle: `Annual Summary ${periodTitle} (CSV)`,
+    });
   };
 
   const handleDownloadHtml = () => {
@@ -229,6 +255,12 @@ ${reportAlbums
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    onTrackActivity?.({
+      action: 'download',
+      targetType: 'summary',
+      targetId: `summary_${selectedYear}_${selectedProgram}`,
+      targetTitle: `Annual Summary ${periodTitle} (HTML)`,
+    });
   };
 
   return (
@@ -297,7 +329,15 @@ ${reportAlbums
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => {
+              onTrackActivity?.({
+                action: 'print',
+                targetType: 'summary',
+                targetId: `summary_${selectedYear}_${selectedProgram}`,
+                targetTitle: `Annual Summary ${periodTitle}`,
+              });
+              window.print();
+            }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />

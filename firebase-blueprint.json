@@ -218,6 +218,39 @@
         "deletedAt": { "type": "string", "minLength": 1, "maxLength": 64 }
       },
       "required": ["ownerId", "kind", "title", "subtitle", "deletedAt"]
+    },
+    "ActivityEvent": {
+      "title": "ActivityEvent",
+      "description": "Owner-only activity tracking event recording views, downloads, and print requests.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "action": { "type": "string", "enum": ["view", "download", "print"] },
+        "targetType": { "type": "string", "enum": ["archive", "album", "photo", "report", "summary"] },
+        "targetId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "targetTitle": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "actorId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 0, "maxLength": 320 },
+        "actorName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "visitorKey": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "source": { "type": "string", "enum": ["owner", "shared_link"] },
+        "occurredAt": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": [
+        "ownerId",
+        "action",
+        "targetType",
+        "targetId",
+        "targetTitle",
+        "actorId",
+        "actorEmail",
+        "actorName",
+        "visitorKey",
+        "sessionId",
+        "source",
+        "occurredAt"
+      ]
     }
   },
   "firestore": {
@@ -240,6 +273,10 @@
     "/pages/{pageId}/trash/{trashId}": {
       "schema": { "$ref": "#/entities/TrashItem" },
       "description": "Owner-only Recently Deleted / Trash records enabling 1-click restoration."
+    },
+    "/pages/{pageId}/activityEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/ActivityEvent" },
+      "description": "Owner-only activity log recording views, downloads, and print requests."
     },
     "/shareLinks/{shareId}": {
       "schema": { "$ref": "#/entities/ShareLink" },

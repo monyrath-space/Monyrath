@@ -21,6 +21,10 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import type {
+  ActivityAction,
+  ActivityEvent,
+  ActivitySource,
+  ActivityTargetType,
   AlbumPhoto,
   CommunityFocalPerson,
   EventAlbum,
@@ -970,6 +974,97 @@ export async function clearTrashItemsDocs(pageId: string, trashIds: string[]): P
       const batch = writeBatch(db);
       for (const tid of trashIds.slice(i, i + 450)) {
         batch.delete(doc(db, 'pages', pageId, 'trash', tid));
+      }
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function recordActivityEvent(pageId: string, event: ActivityEvent): Promise<void> {
+  const path = `pages/${pageId}/activityEvents/${event.id}`;
+  try {
+    await setDoc(doc(db, 'pages', pageId, 'activityEvents', event.id), {
+      ownerId: pageId,
+      action: event.action,
+      targetType: event.targetType,
+      targetId: event.targetId.slice(0, 128),
+      targetTitle: event.targetTitle.slice(0, 240),
+      actorId: event.actorId.slice(0, 128),
+      actorEmail: event.actorEmail.trim().toLowerCase().slice(0, 320),
+      actorName: event.actorName.trim().slice(0, 120) || 'Anonymous Visitor',
+      visitorKey: event.visitorKey.slice(0, 160),
+      sessionId: event.sessionId.slice(0, 80),
+      source: event.source,
+      occurredAt: event.occurredAt.slice(0, 64),
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function loadActivityEvents(
+  pageId: string,
+  maxItems: number = 1000
+): Promise<ActivityEvent[]> {
+  const path = `pages/${pageId}/activityEvents`;
+  try {
+    const snap = await readCollectionFresh(
+      query(
+        collection(db, 'pages', pageId, 'activityEvents'),
+        orderBy('occurredAt', 'desc'),
+        limit(maxItems)
+      ),
+      true
+    );
+    const validActions = new Set<ActivityAction>(['view', 'download', 'print']);
+    const validTargets = new Set<ActivityTargetType>([
+      'archive',
+      'album',
+      'photo',
+      'report',
+      'summary',
+    ]);
+    const validSources = new Set<ActivitySource>(['owner', 'shared_link']);
+
+    return snap.docs
+      .map((docSnap): ActivityEvent | null => {
+        const d = docSnap.data() as Record<string, unknown>;
+        const action = String(d.action ?? '') as ActivityAction;
+        const targetType = String(d.targetType ?? '') as ActivityTargetType;
+        const source = String(d.source ?? 'owner') as ActivitySource;
+        if (!validActions.has(action) || !validTargets.has(targetType)) return null;
+        return {
+          id: docSnap.id,
+          ownerId: String(d.ownerId ?? pageId),
+          action,
+          targetType,
+          targetId: String(d.targetId ?? ''),
+          targetTitle: String(d.targetTitle ?? 'Archive'),
+          actorId: String(d.actorId ?? ''),
+          actorEmail: String(d.actorEmail ?? ''),
+          actorName: String(d.actorName ?? 'Anonymous Visitor'),
+          visitorKey: String(d.visitorKey ?? docSnap.id),
+          sessionId: String(d.sessionId ?? ''),
+          source: validSources.has(source) ? source : 'owner',
+          occurredAt: String(d.occurredAt ?? ''),
+        };
+      })
+      .filter((item): item is ActivityEvent => item !== null);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function clearActivityEvents(pageId: string, eventIds: string[]): Promise<void> {
+  const path = `pages/${pageId}/activityEvents`;
+  try {
+    for (let i = 0; i < eventIds.length; i += 450) {
+      const batch = writeBatch(db);
+      for (const eid of eventIds.slice(i, i + 450)) {
+        batch.delete(doc(db, 'pages', pageId, 'activityEvents', eid));
       }
       await batch.commit();
     }
