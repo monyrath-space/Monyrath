@@ -34,6 +34,13 @@ provider.setCustomParameters({
   prompt: 'select_account',
 });
 
+// Identity-only provider for protected view-only share links. Viewers never
+// grant Google Drive access or receive the owner's Drive permissions.
+const viewerProvider = new GoogleAuthProvider();
+viewerProvider.setCustomParameters({
+  prompt: 'select_account',
+});
+
 const ACCESS_TOKEN_STORAGE_KEY = 'horizon-drive-access-token';
 const ACCESS_TOKEN_LIFETIME_MS = 50 * 60 * 1000;
 
@@ -121,6 +128,17 @@ export async function googleSignIn(): Promise<{ user: User; accessToken: string 
     }
     saveAccessToken(credential.accessToken);
     return { user: result.user, accessToken: credential.accessToken };
+  } finally {
+    isSigningIn = false;
+  }
+}
+
+export async function viewerGoogleSignIn(): Promise<{ user: User }> {
+  try {
+    isSigningIn = true;
+    clearAccessToken();
+    const result = await signInWithPopup(auth, viewerProvider);
+    return { user: result.user };
   } finally {
     isSigningIn = false;
   }

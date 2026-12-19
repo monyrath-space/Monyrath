@@ -177,7 +177,9 @@ export function ShareModal({
                     <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /><span>Replace Link</span>
                   </button>
                 </div>
-                <p className="mt-1.5 text-xs text-[#4B5E71]">Keep this same link for future updates. Replace it only if you want to retire the old link.</p>
+                <p className="mt-1.5 text-xs text-[#4B5E71] leading-relaxed">
+                  Send this exact link (including <span className="font-mono text-[#163A59]">?share=...</span>) — opening the main app URL without it loads a separate workspace. On phones or tablets, viewers should open it in Chrome or Safari (not inside Facebook or Messenger).
+                </p>
               </div>
 
               <section className="rounded-lg border border-[#DCE4EC] overflow-hidden">

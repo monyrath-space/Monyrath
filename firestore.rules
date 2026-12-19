@@ -18,8 +18,12 @@ service cloud.firestore {
     function isApprovedViewer(pageId) {
       return signedIn() &&
         exists(/databases/$(database)/documents/pages/$(pageId)/accessControl/config) &&
-        request.auth.token.email in
-          get(/databases/$(database)/documents/pages/$(pageId)/accessControl/config).data.allowedEmails;
+        (
+          request.auth.token.email in
+            get(/databases/$(database)/documents/pages/$(pageId)/accessControl/config).data.allowedEmails ||
+          request.auth.token.email.lower() in
+            get(/databases/$(database)/documents/pages/$(pageId)/accessControl/config).data.allowedEmails
+        );
     }
 
     function canView(pageId) {
@@ -75,7 +79,7 @@ service cloud.firestore {
         allow create: if signedIn() && shareIsActive(pageId) &&
           request.auth.uid == requestId &&
           request.resource.data.userId == request.auth.uid &&
-          request.resource.data.email == request.auth.token.email &&
+          request.resource.data.email == request.auth.token.email.lower() &&
           request.resource.data.displayName is string &&
           request.resource.data.requestedAt == request.time;
         allow update: if false;

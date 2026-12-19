@@ -1,6 +1,8 @@
-import { LockKeyhole, MailCheck, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Copy, LockKeyhole, MailCheck, ShieldCheck } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { isRestrictedInAppBrowser } from '../utils/reportLogic';
 
 interface AccessGateProps {
   authReady: boolean;
@@ -25,7 +27,20 @@ export function AccessGate({
   onSignOut,
   onRequestAccess,
 }: AccessGateProps) {
+  const [copiedLink, setCopiedLink] = useState(false);
   const showLoading = !authReady || isLoading;
+  const inAppBrowser =
+    typeof navigator !== 'undefined' && isRestrictedInAppBrowser(navigator.userAgent);
+
+  const handleCopyCurrentLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Clipboard may be blocked inside restricted WebViews.
+    }
+  };
 
   return (
     <main className="min-h-screen bg-[#F3F6F8] flex items-center justify-center p-6">
@@ -57,34 +72,62 @@ export function AccessGate({
         </p>
 
         {message && (
-          <p className="mt-4 rounded-lg border border-[#F4CFA3] bg-[#FEF4E6] px-3 py-2 text-xs text-[#8E3D05]">
+          <p className="mt-4 rounded-lg border border-[#F4CFA3] bg-[#FEF4E6] px-3 py-2 text-xs leading-relaxed text-[#8E3D05]">
             {message}
           </p>
         )}
 
+        {!showLoading && !user && inAppBrowser && (
+          <div className="mt-4 rounded-lg border border-[#C9D8E6] bg-[#E9F0F6] px-3 py-2.5 text-left text-xs leading-relaxed text-[#163A59]">
+            <p className="font-semibold">Open in Chrome or Safari to sign in</p>
+            <p className="mt-1 text-[#4B5E71]">
+              In-app browsers (like Facebook or Messenger) block Google sign-in storage. Copy this link and paste it into Chrome or Safari.
+            </p>
+          </div>
+        )}
+
         {!showLoading && !user && (
-          <div className="mt-6 flex justify-center">
+          <div className="mt-6 flex flex-col items-center gap-3">
             <GoogleSignInButton
               onClick={onSignIn}
               disabled={isSigningIn}
               label={isSigningIn ? 'Signing in...' : 'Sign in with Google'}
             />
+            <button
+              type="button"
+              onClick={() => void handleCopyCurrentLink()}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#163A59] hover:underline"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                  <span>Link copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Copy link to open in Chrome or Safari</span>
+                </>
+              )}
+            </button>
           </div>
         )}
 
-        {!showLoading && user && !requestSent && (
+        {!showLoading && user && (
           <>
             <p className="mt-5 text-xs text-[#4B5E71]">
               Signed in as <span className="font-semibold text-[#163A59]">{user.email}</span>
             </p>
-            <button
-              type="button"
-              onClick={onRequestAccess}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#163A59] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0F2B44]"
-            >
-              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-              Request view access
-            </button>
+            {!requestSent && (
+              <button
+                type="button"
+                onClick={onRequestAccess}
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#163A59] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0F2B44]"
+              >
+                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                Request view access
+              </button>
+            )}
             <button
               type="button"
               onClick={onSignOut}

@@ -5,7 +5,9 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
+  getDocsFromServer,
   limit,
   orderBy,
   query,
@@ -13,6 +15,9 @@ import {
   setDoc,
   updateDoc,
   writeBatch,
+  type DocumentData,
+  type DocumentReference,
+  type Query,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import type {
@@ -43,13 +48,59 @@ function normalizeViewerEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-export async function getShareLinkInfo(shareId: string): Promise<{
+export function isFirestorePermissionDeniedError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /permission[-_\s]?denied|missing or insufficient permissions/i.test(message);
+}
+
+function isFirestoreUnavailableOrOfflineError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /unavailable|offline|failed to get document because the client is offline/i.test(message);
+}
+
+async function readDocFresh(
+  ref: DocumentReference<DocumentData>,
+  preferServer: boolean
+) {
+  if (!preferServer) return getDoc(ref);
+  try {
+    return await getDocFromServer(ref);
+  } catch (err) {
+    if (isFirestorePermissionDeniedError(err) || !isFirestoreUnavailableOrOfflineError(err)) {
+      throw err;
+    }
+    return getDoc(ref);
+  }
+}
+
+async function readCollectionFresh(
+  q: Query<DocumentData>,
+  preferServer: boolean
+) {
+  if (!preferServer) return getDocs(q);
+  try {
+    return await getDocsFromServer(q);
+  } catch (err) {
+    if (isFirestorePermissionDeniedError(err) || !isFirestoreUnavailableOrOfflineError(err)) {
+      throw err;
+    }
+    return getDocs(q);
+  }
+}
+
+export async function getShareLinkInfo(
+  shareId: string,
+  options?: { preferServer?: boolean }
+): Promise<{
   pageId: string;
   active: boolean;
 } | null> {
   const sharePath = `shareLinks/${shareId}`;
   try {
-    const shareSnap = await getDoc(doc(db, 'shareLinks', shareId));
+    const shareSnap = await readDocFresh(
+      doc(db, 'shareLinks', shareId),
+      Boolean(options?.preferServer)
+    );
     if (!shareSnap.exists()) return null;
     const shareData = shareSnap.data() as { pageId?: string; active?: boolean };
     if (!shareData.pageId) return null;
@@ -196,17 +247,21 @@ export async function deleteViewerAccessRequest(pageId: string, userId: string):
   }
 }
 
-export async function loadPageBundle(pageId: string): Promise<{
+export async function loadPageBundle(
+  pageId: string,
+  options?: { preferServer?: boolean }
+): Promise<{
   page: NgoPage;
   projects: NgoProject[];
   albums: EventAlbum[];
   photos: AlbumPhoto[];
 } | null> {
   const pagePath = `pages/${pageId}`;
+  const preferServer = Boolean(options?.preferServer);
   try {
-    const pageSnap = await getDoc(doc(db, 'pages', pageId));
+    const pageSnap = await readDocFresh(doc(db, 'pages', pageId), preferServer);
     if (!pageSnap.exists()) return null;
-    const d = pageSnap.data();
+    const d = pageSnap.data() as Record<string, unknown>;
     const page: NgoPage = {
       id: pageSnap.id,
       ownerId: String(d.ownerId),
@@ -226,11 +281,18 @@ export async function loadPageBundle(pageId: string): Promise<{
     };
 
     const [projectsSnap, albumsSnap, photosSnap] = await Promise.all([
-      getDocs(query(collection(db, 'pages', pageId, 'projects'), limit(500))),
-      getDocs(
-        query(collection(db, 'pages', pageId, 'albums'), orderBy('eventDate', 'desc'), limit(1000))
+      readCollectionFresh(
+        query(collection(db, 'pages', pageId, 'projects'), limit(500)),
+        preferServer
       ),
-      getDocs(query(collection(db, 'pages', pageId, 'photos'), limit(5000))),
+      readCollectionFresh(
+        query(collection(db, 'pages', pageId, 'albums'), orderBy('eventDate', 'desc'), limit(1000)),
+        preferServer
+      ),
+      readCollectionFresh(
+        query(collection(db, 'pages', pageId, 'photos'), limit(5000)),
+        preferServer
+      ),
     ]);
 
     const projects: NgoProject[] = projectsSnap.docs.map((docSnap) => {

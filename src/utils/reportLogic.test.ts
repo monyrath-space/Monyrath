@@ -8,12 +8,15 @@ import {
   extractSpreadsheetId,
   filterAndSortAlbums,
   formatReadableDate,
+  formatViewerSignInError,
   getAvailableYears,
   getProjectNamesList,
+  isRestrictedInAppBrowser,
   parseShareIdFromSearch,
   pageToRows,
   photosToRows,
   projectsToRows,
+  resolvePublicShareOrigin,
   rowsToAlbums,
   rowsToPhotos,
   rowsToProjects,
@@ -284,6 +287,30 @@ test('sanitizeDriveFolderName, buildCsvReport, share URLs, and dates work', () =
   const url = buildShareUrl('https://example.org/', '/', 'shr_abc12345');
   assert.equal(url, 'https://example.org/?share=shr_abc12345');
   assert.equal(parseShareIdFromSearch('?share=shr_abc12345'), 'shr_abc12345');
+  assert.equal(parseShareIdFromSearch('?utm_source=email&share=ngo_m1abc_12345678&tab=albums'), 'ngo_m1abc_12345678');
+  assert.equal(parseShareIdFromSearch('?share=  ngo_m1abc_12345678  '), 'ngo_m1abc_12345678');
+  assert.equal(parseShareIdFromSearch(''), null);
+  assert.equal(
+    resolvePublicShareOrigin('https://ais-dev-uoqv2k6wklfkirq45bqqbh-1036139395957.asia-east1.run.app/'),
+    'https://ais-pre-uoqv2k6wklfkirq45bqqbh-1036139395957.asia-east1.run.app'
+  );
+  assert.equal(
+    buildShareUrl('https://ais-dev-demo.asia-east1.run.app', '/', 'ngo_mxm0suzf_zgz4a0jh'),
+    'https://ais-pre-demo.asia-east1.run.app/?share=ngo_mxm0suzf_zgz4a0jh'
+  );
+  assert.equal(
+    isRestrictedInAppBrowser('Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 [FBAN/FBIOS;FBAV/440]'),
+    true
+  );
+  assert.equal(
+    isRestrictedInAppBrowser('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36'),
+    false
+  );
+  assert.match(
+    formatViewerSignInError(new Error('Unable to process request due to missing initial state.')),
+    /Chrome or Safari/i
+  );
+  assert.match(formatViewerSignInError(new Error('Firebase: Error (auth/popup-blocked).')), /pop-up/i);
   assert.equal(formatReadableDate('2026-04-18'), 'April 18, 2026');
 });
 

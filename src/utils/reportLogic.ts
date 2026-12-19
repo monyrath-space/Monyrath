@@ -581,8 +581,13 @@ export function buildCsvReport(
   return rows.join('\n');
 }
 
-export function buildShareUrl(origin: string, pathname: string, shareId: string): string {
+export function resolvePublicShareOrigin(origin: string): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
+  return cleanOrigin.replace(/^https:\/\/ais-dev-/i, 'https://ais-pre-');
+}
+
+export function buildShareUrl(origin: string, pathname: string, shareId: string): string {
+  const cleanOrigin = resolvePublicShareOrigin(origin);
   const cleanPath = pathname.startsWith('/') ? pathname : `/${pathname}`;
   return `${cleanOrigin}${cleanPath}?share=${encodeURIComponent(shareId)}`;
 }
@@ -593,6 +598,33 @@ export function parseShareIdFromSearch(search: string): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   return /^[a-zA-Z0-9_-]{8,64}$/.test(trimmed) ? trimmed : null;
+}
+
+export function isRestrictedInAppBrowser(userAgent: string): boolean {
+  if (!userAgent) return false;
+  return /\b(FBAN|FBAV|FB_IAB|Messenger|Instagram|Line|MicroMessenger|Telegram|TikTok|BytedanceWebview|GSA\/)\b|; wv\)/i.test(
+    userAgent
+  );
+}
+
+export function formatViewerSignInError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  if (/missing initial state|sessionstorage|web-storage-unsupported/i.test(raw)) {
+    return 'This browser blocked temporary sign-in storage. Copy this link and open it in Chrome or Safari (not inside Facebook, Messenger, or another app browser), then sign in again.';
+  }
+  if (/popup-blocked/i.test(raw)) {
+    return 'Your browser blocked the Google sign-in pop-up. Allow pop-ups for this site or open this link in Chrome or Safari, then try again.';
+  }
+  if (/popup-closed-by-user|cancelled-popup-request/i.test(raw)) {
+    return 'Sign-in was closed before finishing. Tap Sign in with Google to try again.';
+  }
+  if (/unauthorized-domain/i.test(raw)) {
+    return 'Sign-in is not enabled on this preview domain. Please open the shared app link provided by the archive owner.';
+  }
+  if (/network-request-failed/i.test(raw)) {
+    return 'Network error during Google sign-in. Check your connection and try again.';
+  }
+  return raw || 'Google sign-in could not be completed. Please try opening this link in Chrome or Safari.';
 }
 
 export function generateSafeId(prefix: string): string {

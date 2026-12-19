@@ -22,6 +22,7 @@ import {
   initAuth,
   isGoogleApiAuthError,
   logout,
+  viewerGoogleSignIn,
 } from './firebase';
 import {
   deleteDriveFile,
@@ -46,6 +47,7 @@ import {
   ensureViewerAccessConfig,
   getShareLinkInfo,
   hasViewerAccessRequest,
+  isFirestorePermissionDeniedError,
   listViewerAccessRequests,
   loadPageBundle,
   loadTrashItems,
@@ -85,6 +87,7 @@ import {
   computeScopedProjectTargetBreakdown,
   diffSyncedRecords,
   filterAndSortAlbums,
+  formatViewerSignInError,
   generateSafeId,
   getAvailableYears,
   getProjectNamesList,
@@ -164,6 +167,7 @@ export default function App() {
   const [allowedViewerEmails, setAllowedViewerEmails] = useState<string[]>([]);
   const [pendingAccessRequests, setPendingAccessRequests] = useState<ViewerAccessRequest[]>([]);
   const [isViewerAccessLoading, setIsViewerAccessLoading] = useState(false);
+  const [isRefreshingShared, setIsRefreshingShared] = useState(false);
 
   // Core NGO Archive State
   const [page, setPage] = useState<NgoPage>(() => {
@@ -361,7 +365,7 @@ export default function App() {
     setIsLoadingPage(true);
     const run = async () => {
       try {
-        const shareInfo = await getShareLinkInfo(shareSlugFromUrl);
+        const shareInfo = await getShareLinkInfo(shareSlugFromUrl, { preferServer: true });
         if (!shareInfo?.active) {
           if (!cancelled) setShareNotFound(true);
           return;
@@ -370,7 +374,7 @@ export default function App() {
         setSharePageId(shareInfo.pageId);
 
         try {
-          const bundle = await loadPageBundle(shareInfo.pageId);
+          const bundle = await loadPageBundle(shareInfo.pageId, { preferServer: true });
           if (!bundle || !bundle.page.isPublicShared) {
             if (!cancelled) setShareNotFound(true);
             return;
@@ -380,9 +384,21 @@ export default function App() {
           setProjects(bundle.projects);
           setAlbums(bundle.albums);
           setPhotos(bundle.photos);
+          setTrashItems([]);
           setShareNotFound(false);
           setHasShareAccess(true);
-        } catch {
+        } catch (bundleErr) {
+          if (!isFirestorePermissionDeniedError(bundleErr)) {
+            if (cancelled) return;
+            setShareRequestSent(false);
+            setShareAccessMessage(
+              bundleErr instanceof Error
+                ? `Could not load the latest archive right now. Please try again. (${bundleErr.message.slice(0, 120)})`
+                : 'Could not load the latest archive right now. Please try again.'
+            );
+            setShareNotFound(false);
+            return;
+          }
           const requested = await hasViewerAccessRequest(shareInfo.pageId, user.uid);
           if (cancelled) return;
           setShareRequestSent(requested);
@@ -407,37 +423,62 @@ export default function App() {
   }, [authReady, shareSlugFromUrl, user]);
 
   // A visitor with access to the protected link receives the latest archive
-  // without needing a new link. The owner-side Sheet pull below writes these
-  // changes to Firestore; this short refresh makes an already-open shared page
-  // follow those updates too.
-  useEffect(() => {
-    if (!shareSlugFromUrl || !authReady || !user || !hasShareAccess || !sharePageId) return;
-    let cancelled = false;
-
-    const refreshSharedArchive = async () => {
+  // without needing a new link. Fetch straight from Firestore servers on manual
+  // refresh, tab focus/visibility, and a periodic interval.
+  const refreshSharedArchive = useCallback(
+    async (options?: { manual?: boolean }) => {
+      if (!shareSlugFromUrl || !hasShareAccess || !sharePageId) return;
+      if (options?.manual) setIsRefreshingShared(true);
       try {
-        const bundle = await loadPageBundle(sharePageId);
-        if (!bundle || cancelled) return;
+        const bundle = await loadPageBundle(sharePageId, { preferServer: true });
+        if (!bundle) return;
         setPage(bundle.page);
         setProjects(bundle.projects);
         setAlbums(bundle.albums);
         setPhotos(bundle.photos);
-      } catch {
-        // The access gate already communicates an access problem. Do not
-        // replace an open archive with partial data if a background refresh
-        // briefly fails.
+        if (options?.manual) {
+          setStatusBanner({
+            type: 'success',
+            text: `Refreshed latest archive: ${bundle.projects.length} project(s), ${bundle.albums.length} event(s), and ${bundle.photos.length} photo(s).`,
+          });
+        }
+      } catch (err) {
+        if (options?.manual) {
+          setStatusBanner({
+            type: 'error',
+            text: isFirestorePermissionDeniedError(err)
+              ? 'Your access to this shared archive is no longer active.'
+              : 'Could not refresh the latest archive right now. Please try again.',
+          });
+        }
+      } finally {
+        if (options?.manual) setIsRefreshingShared(false);
+      }
+    },
+    [hasShareAccess, sharePageId, shareSlugFromUrl]
+  );
+
+  useEffect(() => {
+    if (!shareSlugFromUrl || !authReady || !user || !hasShareAccess || !sharePageId) return;
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshSharedArchive();
       }
     };
 
     const intervalId = window.setInterval(() => {
       void refreshSharedArchive();
     }, 30_000);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
     return () => {
-      cancelled = true;
       window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
-  }, [authReady, hasShareAccess, sharePageId, shareSlugFromUrl, user]);
+  }, [authReady, hasShareAccess, refreshSharedArchive, sharePageId, shareSlugFromUrl, user]);
 
   const loadOrCreateUserWorkspace = useCallback(
     async (signedInUser: User, oauthToken?: string | null) => {
@@ -571,21 +612,32 @@ export default function App() {
   const handleSignIn = async () => {
     setIsSigningIn(true);
     setStatusBanner(null);
+    if (shareSlugFromUrl) {
+      setShareAccessMessage(null);
+    }
     try {
-      const { user: signedInUser, accessToken: token } = await googleSignIn();
-      setUser(signedInUser);
-      setAccessToken(token);
-      if (!shareSlugFromUrl) {
+      if (shareSlugFromUrl) {
+        const { user: signedInUser } = await viewerGoogleSignIn();
+        setUser(signedInUser);
+        setAccessToken(null);
+      } else {
+        const { user: signedInUser, accessToken: token } = await googleSignIn();
+        setUser(signedInUser);
+        setAccessToken(token);
         await loadOrCreateUserWorkspace(signedInUser, token);
       }
     } catch (err) {
-      setStatusBanner({
-        type: 'error',
-        text:
-          err instanceof Error
-            ? err.message
-            : 'Google sign-in was cancelled or failed.',
-      });
+      if (shareSlugFromUrl) {
+        setShareAccessMessage(formatViewerSignInError(err));
+      } else {
+        setStatusBanner({
+          type: 'error',
+          text:
+            err instanceof Error
+              ? err.message
+              : 'Google sign-in was cancelled or failed.',
+        });
+      }
     } finally {
       setIsSigningIn(false);
     }
@@ -596,10 +648,20 @@ export default function App() {
     setUser(null);
     setAccessToken(null);
     setIsCloudSynced(false);
+    setHasShareAccess(false);
+    setSharePageId(null);
+    setShareRequestSent(false);
+    setShareAccessMessage(null);
+    setShareNotFound(false);
     setPage(SEED_PAGE);
     setProjects(SEED_PROJECTS);
     setAlbums(SEED_ALBUMS);
     setPhotos(SEED_PHOTOS);
+    if (shareSlugFromUrl) {
+      setTrashItems([]);
+      setStatusBanner(null);
+      return;
+    }
     try {
       const savedTrash = localStorage.getItem(LOCAL_TRASH_STORAGE_KEY);
       setTrashItems(savedTrash ? (JSON.parse(savedTrash) as TrashItem[]) : []);
@@ -2506,6 +2568,14 @@ export default function App() {
           setActiveTab('summary');
           setReportAlbumId(null);
         }}
+        onRefreshShared={
+          shareSlugFromUrl && hasShareAccess
+            ? () => {
+                void refreshSharedArchive({ manual: true });
+              }
+            : undefined
+        }
+        isRefreshingShared={isRefreshingShared}
       />
 
       <main className="flex-1 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 py-6">

@@ -1,4 +1,4 @@
-import { CircleHelp, Eye, FolderOpen, LogOut, Pencil, Printer, Share2, Upload } from 'lucide-react';
+import { CircleHelp, Eye, FolderOpen, LogOut, Pencil, Printer, RefreshCw, Share2, Upload } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { AppTab, NgoPage } from '../types';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -24,6 +24,8 @@ interface PageProfileHeaderProps {
   onSignOut: () => void;
   onExitPreview: () => void;
   onOpenSummaryPrint: () => void;
+  onRefreshShared?: () => void;
+  isRefreshingShared?: boolean;
 }
 
 export function PageProfileHeader({
@@ -46,6 +48,8 @@ export function PageProfileHeader({
   onSignOut,
   onExitPreview,
   onOpenSummaryPrint,
+  onRefreshShared,
+  isRefreshingShared = false,
 }: PageProfileHeaderProps) {
   return (
     <section className="no-print bg-white border-b border-[#DCE4EC]">
@@ -158,6 +162,21 @@ export function PageProfileHeader({
                     <Eye className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
                     <span>View-Only Report</span>
                   </span>
+                  {!isPreviewingShare && onRefreshShared && (
+                    <button
+                      type="button"
+                      onClick={onRefreshShared}
+                      disabled={isRefreshingShared}
+                      aria-label="Refresh latest archive data"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 text-[#163A59] ${isRefreshingShared ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span>{isRefreshingShared ? 'Refreshing...' : 'Refresh'}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={onOpenSummaryPrint}
@@ -174,6 +193,22 @@ export function PageProfileHeader({
                     <CircleHelp className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
                     <span>How to View</span>
                   </button>
+                  {!isPreviewingShare && user && (
+                    <div className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 bg-[#F2F6FA] border border-[#C9D8E6] rounded-lg text-xs text-[#163A59] whitespace-nowrap shrink-0">
+                      <span className="font-medium max-w-[140px] truncate" title={user.email ?? undefined}>
+                        {user.email}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onSignOut}
+                        title="Switch Google account"
+                        aria-label="Sign out or switch Google account"
+                        className="p-1 text-[#4B5E71] hover:text-[#122334] rounded transition-colors"
+                      >
+                        <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
                   {isPreviewingShare && (
                     <button
                       type="button"
