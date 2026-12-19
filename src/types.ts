@@ -10,6 +10,7 @@ export interface ProjectTeamMember {
   role: string;
   area: string;
   focusNote?: string;
+  photoUrl?: string;
 }
 
 export interface CommunityFocalPerson {
@@ -19,6 +20,7 @@ export interface CommunityFocalPerson {
   community: string;
   mentorshipFocus: string;
   status: FocalPersonStatus;
+  photoUrl?: string;
 }
 
 export interface NgoPage {
@@ -47,6 +49,7 @@ export interface NgoProject {
   lead: string;
   coordinatorRole?: string;
   coordinatorNote?: string;
+  coordinatorPhotoUrl?: string;
   location: string;
   status: ProjectStatus;
   targetBeneficiaries: number;
@@ -133,6 +136,7 @@ export interface ProjectFormInput {
   lead: string;
   coordinatorRole?: string;
   coordinatorNote?: string;
+  coordinatorPhotoUrl?: string;
   location: string;
   status: ProjectStatus;
   targetBeneficiaries: number;

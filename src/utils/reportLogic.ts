@@ -323,10 +323,70 @@ export function validateProjectInput(input: ProjectFormInput): string | null {
   if ((input.coordinatorNote ?? '').trim().length > 500) {
     return 'Coordinator note must be 500 characters or fewer.';
   }
+  if (!isValidProfilePhotoUrlInput(input.coordinatorPhotoUrl ?? '')) {
+    return 'Coordinator profile photo must be a valid https:// image URL or uploaded photo.';
+  }
   if ((input.focalRaisingApproach ?? '').trim().length > 1500) {
     return 'Community focal approach must be 1,500 characters or fewer.';
   }
+  if (Array.isArray(input.teamMembers)) {
+    for (const m of input.teamMembers) {
+      if (!isValidProfilePhotoUrlInput(m.photoUrl ?? '')) {
+        return `Team member "${m.name || 'Member'}" photo must be a valid https:// image URL or uploaded photo.`;
+      }
+    }
+  }
+  if (Array.isArray(input.communityFocalPeople)) {
+    for (const f of input.communityFocalPeople) {
+      if (!isValidProfilePhotoUrlInput(f.photoUrl ?? '')) {
+        return `Community focal person "${f.name || 'Leader'}" photo must be a valid https:// image URL or uploaded photo.`;
+      }
+    }
+  }
   return null;
+}
+
+export const MAX_PROFILE_PHOTO_URL_LENGTH = 1500;
+export const MAX_PROFILE_PHOTO_DATA_URL_LENGTH = 120000;
+const MAX_SHEET_CELL_PHOTO_LENGTH = 45000;
+
+export function sanitizeProfilePhotoUrl(raw: string | undefined): string {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return '';
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,[a-zA-Z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed.length <= MAX_PROFILE_PHOTO_DATA_URL_LENGTH ? trimmed : '';
+  }
+  if (trimmed.startsWith('/')) {
+    return trimmed.length <= MAX_PROFILE_PHOTO_URL_LENGTH && !trimmed.startsWith('//')
+      ? trimmed
+      : '';
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    const normalized = normalizeDriveImageUrl(trimmed);
+    return normalized.length <= MAX_PROFILE_PHOTO_URL_LENGTH ? normalized : '';
+  }
+  return '';
+}
+
+export function isValidProfilePhotoUrlInput(raw: string): boolean {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return true;
+  return sanitizeProfilePhotoUrl(trimmed).length > 0;
+}
+
+export function getInitials(name: string): string {
+  const cleaned = String(name ?? '')
+    .trim()
+    .replace(/\s+/g, ' ');
+  if (!cleaned) return '?';
+  const honorifics = new Set(['mr', 'mr.', 'mrs', 'mrs.', 'ms', 'ms.', 'miss', 'dr', 'dr.', 'rev', 'rev.']);
+  const tokens = cleaned.split(' ').filter(Boolean);
+  const meaningful =
+    tokens.length > 1 && honorifics.has(tokens[0].toLowerCase()) ? tokens.slice(1) : tokens;
+  if (meaningful.length === 1) {
+    return meaningful[0].slice(0, 2).toUpperCase();
+  }
+  return `${meaningful[0][0] ?? ''}${meaningful[meaningful.length - 1][0] ?? ''}`.toUpperCase();
 }
 
 export function sanitizeDriveFolderName(eventDate: string, title: string): string {
@@ -918,6 +978,7 @@ export const SHEET_HEADERS = {
     'focalRaisingApproach',
     'teamMembersJson',
     'communityFocalPeopleJson',
+    'coordinatorPhotoUrl',
   ],
   Events: [
     'id',
@@ -1005,25 +1066,70 @@ export function pageToRows(page: NgoPage): string[][] {
 }
 
 export function projectsToRows(projects: NgoProject[]): string[][] {
+  const toSheetPhoto = (raw: string | undefined): string => {
+    const clean = sanitizeProfilePhotoUrl(raw);
+    return clean.length <= MAX_SHEET_CELL_PHOTO_LENGTH ? clean : '';
+  };
   return [
     [...SHEET_HEADERS.Projects],
-    ...projects.map((p) => [
-      p.id,
-      p.name,
-      p.code,
-      p.lead,
-      p.location,
-      p.status,
-      String(p.targetBeneficiaries ?? 0),
-      p.description,
-      p.coordinatorRole ?? '',
-      p.coordinatorNote ?? '',
-      p.focalRaisingApproach ?? '',
-      p.teamMembers && p.teamMembers.length > 0 ? JSON.stringify(p.teamMembers) : '',
-      p.communityFocalPeople && p.communityFocalPeople.length > 0
-        ? JSON.stringify(p.communityFocalPeople)
-        : '',
-    ]),
+    ...projects.map((p) => {
+      const sheetTeam = (p.teamMembers ?? []).map((m) => {
+        const photoUrl = toSheetPhoto(m.photoUrl);
+        return photoUrl ? { ...m, photoUrl } : { id: m.id, name: m.name, role: m.role, area: m.area, focusNote: m.focusNote ?? '' };
+      });
+      const sheetFocal = (p.communityFocalPeople ?? []).map((f) => {
+        const photoUrl = toSheetPhoto(f.photoUrl);
+        return photoUrl
+          ? { ...f, photoUrl }
+          : {
+              id: f.id,
+              name: f.name,
+              role: f.role,
+              community: f.community,
+              mentorshipFocus: f.mentorshipFocus,
+              status: f.status,
+            };
+      });
+      const teamJson = sheetTeam.length > 0 ? JSON.stringify(sheetTeam) : '';
+      const focalJson = sheetFocal.length > 0 ? JSON.stringify(sheetFocal) : '';
+      return [
+        p.id,
+        p.name,
+        p.code,
+        p.lead,
+        p.location,
+        p.status,
+        String(p.targetBeneficiaries ?? 0),
+        p.description,
+        p.coordinatorRole ?? '',
+        p.coordinatorNote ?? '',
+        p.focalRaisingApproach ?? '',
+        teamJson.length <= MAX_SHEET_CELL_PHOTO_LENGTH
+          ? teamJson
+          : JSON.stringify(
+              sheetTeam.map((m) => ({
+                id: m.id,
+                name: m.name,
+                role: m.role,
+                area: m.area,
+                focusNote: m.focusNote ?? '',
+              }))
+            ),
+        focalJson.length <= MAX_SHEET_CELL_PHOTO_LENGTH
+          ? focalJson
+          : JSON.stringify(
+              sheetFocal.map((f) => ({
+                id: f.id,
+                name: f.name,
+                role: f.role,
+                community: f.community,
+                mentorshipFocus: f.mentorshipFocus,
+                status: f.status,
+              }))
+            ),
+        toSheetPhoto(p.coordinatorPhotoUrl),
+      ];
+    }),
   ];
 }
 
@@ -1148,12 +1254,13 @@ function parseTeamMembersCell(raw: string, projectId: string): ProjectTeamMember
       if (Array.isArray(parsed)) {
         return parsed
           .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
-          .map((item, idx) => ({
+          .map((item, idx): ProjectTeamMember => ({
             id: String(item.id || `${projectId}_tm_${idx}`),
             name: String(item.name ?? '').trim().slice(0, 120),
             role: String(item.role ?? '').trim().slice(0, 120),
             area: String(item.area ?? '').trim().slice(0, 160),
             focusNote: String(item.focusNote ?? '').trim().slice(0, 240),
+            photoUrl: sanitizeProfilePhotoUrl(item.photoUrl as string | undefined),
           }))
           .filter((item) => item.name.length > 0);
       }
@@ -1189,7 +1296,7 @@ function parseCommunityFocalPeopleCell(raw: string, projectId: string): Communit
       if (Array.isArray(parsed)) {
         return parsed
           .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
-          .map((item, idx) => {
+          .map((item, idx): CommunityFocalPerson => {
             const st = String(item.status ?? 'Active Mentor') as FocalPersonStatus;
             return {
               id: String(item.id || `${projectId}_fp_${idx}`),
@@ -1198,6 +1305,7 @@ function parseCommunityFocalPeopleCell(raw: string, projectId: string): Communit
               community: String(item.community ?? '').trim().slice(0, 180),
               mentorshipFocus: String(item.mentorshipFocus ?? '').trim().slice(0, 240),
               status: VALID_FOCAL_STATUSES.has(st) ? st : 'Active Mentor',
+              photoUrl: sanitizeProfilePhotoUrl(item.photoUrl as string | undefined),
             };
           })
           .filter((item) => item.name.length > 0);
@@ -1295,6 +1403,14 @@ export function rowsToProjects(rows: string[][], ownerId: string): NgoProject[] 
       )
         .trim()
         .slice(0, 500),
+      coordinatorPhotoUrl: sanitizeProfilePhotoUrl(
+        readMappedCell(
+          r,
+          activeMap,
+          ['coordinatorphotourl', 'leadphotourl', 'coordinatoravatar', 'coordinatorphoto'],
+          13
+        )
+      ),
       location: readMappedCell(r, activeMap, ['location', 'place', 'region'], 4).trim().slice(0, 180),
       status,
       targetBeneficiaries: Math.max(0, Number(rawTarget || 0) || 0),
@@ -1755,6 +1871,7 @@ export interface CoordinatorProfile {
   coordinatorName: string;
   coordinatorRole: string;
   coordinatorNote: string;
+  coordinatorPhotoUrl: string;
   isUnassigned: boolean;
   projects: CoordinatorProjectLink[];
   teamMembers: Array<ProjectTeamMember & { projectId: string; projectName: string }>;
@@ -1804,6 +1921,7 @@ export function buildCoordinatorProfiles(
     coordinatorName: string;
     coordinatorRole: string;
     coordinatorNote: string;
+    coordinatorPhotoUrl: string;
     isUnassigned: boolean;
     projects: CoordinatorProjectLink[];
     teamMembers: Array<ProjectTeamMember & { projectId: string; projectName: string }>;
@@ -1830,6 +1948,7 @@ export function buildCoordinatorProfiles(
       coordinatorName,
       coordinatorRole: project.coordinatorRole?.trim() || '',
       coordinatorNote: project.coordinatorNote?.trim() || '',
+      coordinatorPhotoUrl: sanitizeProfilePhotoUrl(project.coordinatorPhotoUrl),
       isUnassigned,
       projects: [],
       teamMembers: [],
@@ -1848,6 +1967,9 @@ export function buildCoordinatorProfiles(
     }
     if (!existing.coordinatorNote && project.coordinatorNote?.trim()) {
       existing.coordinatorNote = project.coordinatorNote.trim();
+    }
+    if (!existing.coordinatorPhotoUrl && project.coordinatorPhotoUrl?.trim()) {
+      existing.coordinatorPhotoUrl = sanitizeProfilePhotoUrl(project.coordinatorPhotoUrl);
     }
 
     const prog = progressByProjectId.get(project.id);
@@ -1913,6 +2035,7 @@ export function buildCoordinatorProfiles(
       coordinatorName: acc.coordinatorName,
       coordinatorRole: acc.coordinatorRole,
       coordinatorNote: acc.coordinatorNote,
+      coordinatorPhotoUrl: acc.coordinatorPhotoUrl,
       isUnassigned: acc.isUnassigned,
       projects: acc.projects,
       teamMembers: acc.teamMembers,

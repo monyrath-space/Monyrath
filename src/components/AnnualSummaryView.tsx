@@ -23,6 +23,7 @@ import {
 } from '../utils/reportLogic';
 import { exportAnnualSummaryPdf } from '../utils/pdfExport';
 import { ResilientPhoto } from './ResilientPhoto';
+import { ProfileAvatar } from './ProfileAvatar';
 
 interface AnnualSummaryViewProps {
   page: NgoPage;
@@ -675,24 +676,34 @@ ${reportAlbums
                   className="rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-4 space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      {onOpenCoordinator && !profile.isUnassigned ? (
-                        <button
-                          type="button"
-                          onClick={() => onOpenCoordinator(profile.coordinatorName)}
-                          className="font-serif text-base font-semibold text-[#163A59] hover:text-[#B45309] hover:underline text-left"
-                        >
-                          {profile.coordinatorName}
-                        </button>
-                      ) : (
-                        <h4 className="font-serif text-base font-semibold text-[#122334]">
-                          {profile.coordinatorName}
-                        </h4>
-                      )}
-                      <p className="text-xs text-[#4B5E71]">
-                        {profile.coordinatorRole || 'Project Coordinator'} ·{' '}
-                        {profile.projects.map((l) => l.project.name).join(', ')}
-                      </p>
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <ProfileAvatar
+                        src={profile.coordinatorPhotoUrl}
+                        name={profile.coordinatorName}
+                        accessToken={accessToken}
+                        size="sm"
+                        tone="navy"
+                        className="mt-0.5"
+                      />
+                      <div className="min-w-0">
+                        {onOpenCoordinator && !profile.isUnassigned ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenCoordinator(profile.coordinatorName)}
+                            className="font-serif text-base font-semibold text-[#163A59] hover:text-[#B45309] hover:underline text-left"
+                          >
+                            {profile.coordinatorName}
+                          </button>
+                        ) : (
+                          <h4 className="font-serif text-base font-semibold text-[#122334]">
+                            {profile.coordinatorName}
+                          </h4>
+                        )}
+                        <p className="text-xs text-[#4B5E71]">
+                          {profile.coordinatorRole || 'Project Coordinator'} ·{' '}
+                          {profile.projects.map((l) => l.project.name).join(', ')}
+                        </p>
+                      </div>
                     </div>
                     <span className="text-xs font-semibold text-[#B45309] tabular-nums shrink-0">
                       {profile.uniqueTeamCount} team · {profile.uniqueFocalCount} focal

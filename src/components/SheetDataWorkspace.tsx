@@ -224,6 +224,7 @@ export function SheetDataWorkspace({
       lead: p.lead,
       coordinatorRole: p.coordinatorRole ?? '',
       coordinatorNote: p.coordinatorNote ?? '',
+      coordinatorPhotoUrl: p.coordinatorPhotoUrl ?? '',
       location: p.location,
       status: p.status,
       targetBeneficiaries: p.targetBeneficiaries,

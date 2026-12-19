@@ -99,6 +99,7 @@ import {
   buildProjectTrashItem,
   computeRestoreTrashState,
 } from './utils/trashLogic';
+import { compressAvatarToDataUrl } from './utils/avatarUtils';
 import { TopBar } from './components/TopBar';
 import { PageProfileHeader } from './components/PageProfileHeader';
 import { AlbumFeedCard } from './components/AlbumFeedCard';
@@ -1015,6 +1016,68 @@ export default function App() {
       setIsSavingProject(false);
     }
   };
+
+  const handleBatchSaveProjects = async (
+    updates: Array<{ existing: NgoProject; input: ProjectFormInput }>,
+    successText?: string
+  ) => {
+    if (updates.length === 0) return;
+    setIsSavingProject(true);
+    try {
+      const updatedById = new Map<string, NgoProject>();
+      for (const { existing, input } of updates) {
+        const updated: NgoProject = { ...existing, ...input };
+        updatedById.set(updated.id, updated);
+        if (user && isCloudSynced) {
+          await saveProjectDoc(user.uid, updated, false);
+        }
+      }
+      const nextProjects = projects.map((p) => updatedById.get(p.id) ?? p);
+      setProjects(nextProjects);
+      setStatusBanner({
+        type: 'success',
+        text:
+          successText ||
+          `Updated ${updates.length} linked ${updates.length === 1 ? 'project' : 'projects'}.`,
+      });
+      await syncSheetIfLinked(page, nextProjects, albums, photos);
+    } finally {
+      setIsSavingProject(false);
+    }
+  };
+
+  const handleUploadProfilePhoto = useCallback(
+    async (file: File): Promise<string> => {
+      if (!file.type.startsWith('image/')) {
+        throw new Error('Please choose a JPG, PNG, or WebP image file.');
+      }
+      const token = getAccessToken();
+      if (token) {
+        try {
+          let rootFolderId = page.driveRootFolderId;
+          if (!rootFolderId) {
+            rootFolderId = await ensureDriveFolder(token, 'NGO Field Albums');
+            const nextPage: NgoPage = { ...page, driveRootFolderId: rootFolderId };
+            setPage(nextPage);
+            if (user && isCloudSynced) {
+              await saveNgoPageDoc(nextPage, false);
+            }
+          }
+          const uploaded = await uploadPhotoToDrive(token, file, rootFolderId);
+          await grantNewDriveFileToApprovedViewers(
+            token,
+            uploaded.driveFileId,
+            page.isPublicShared
+          );
+          return uploaded.imageUrl;
+        } catch {
+          // Fall back gracefully to a compact embedded avatar if Drive upload fails (e.g. expired token)
+        }
+      }
+      return compressAvatarToDataUrl(file);
+    },
+    [grantNewDriveFileToApprovedViewers, isCloudSynced, page, user]
+  );
 
   const handleQuickAddProject = async (projectName: string) => {
     const clean = projectName.trim().slice(0, 120);
@@ -3336,10 +3399,13 @@ export default function App() {
             projectNames={projectNames}
             selectedCoordinatorKey={selectedCoordinatorKey}
             isViewOnly={isViewOnly}
+            accessToken={accessToken}
             onChangeYear={setYearFilter}
             onChangeProgram={setProgramFilter}
             onSelectCoordinator={setSelectedCoordinatorKey}
             onSaveProject={handleSaveProject}
+            onBatchSaveProjects={handleBatchSaveProjects}
+            onUploadProfilePhoto={handleUploadProfilePhoto}
             onEditProject={(proj) => {
               setEditingProject(proj);
               setPrefillProjectLead(undefined);
@@ -3588,6 +3654,8 @@ export default function App() {
         editingProject={editingProject}
         prefillLead={prefillProjectLead}
         isSaving={isSavingProject}
+        accessToken={accessToken}
+        onUploadProfilePhoto={handleUploadProfilePhoto}
         onClose={() => {
           setProjectModalOpen(false);
           setEditingProject(null);

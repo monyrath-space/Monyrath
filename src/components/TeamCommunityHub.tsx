@@ -25,6 +25,7 @@ import {
   generateSafeId,
   resolveCanonicalProgramName,
 } from '../utils/reportLogic';
+import { ProfileAvatar, ProfilePhotoPicker } from './ProfileAvatar';
 
 interface TeamCommunityHubProps {
   projects: NgoProject[];
@@ -36,10 +37,16 @@ interface TeamCommunityHubProps {
   projectNames: string[];
   selectedCoordinatorKey: string | null;
   isViewOnly: boolean;
+  accessToken?: string | null;
   onChangeYear: (year: string) => void;
   onChangeProgram: (program: string) => void;
   onSelectCoordinator: (coordinatorKey: string | null) => void;
   onSaveProject: (input: ProjectFormInput, existing: NgoProject | null) => Promise<void>;
+  onBatchSaveProjects?: (
+    updates: Array<{ existing: NgoProject; input: ProjectFormInput }>,
+    successText?: string
+  ) => Promise<void>;
+  onUploadProfilePhoto?: (file: File) => Promise<string>;
   onEditProject: (project: NgoProject) => void;
   onAddProject: (prefillLead?: string) => void;
   onOpenProjectEvents: (projectName: string) => void;
@@ -64,6 +71,7 @@ function toProjectFormInput(
     lead: project.lead,
     coordinatorRole: project.coordinatorRole ?? '',
     coordinatorNote: project.coordinatorNote ?? '',
+    coordinatorPhotoUrl: project.coordinatorPhotoUrl ?? '',
     location: project.location,
     status: project.status,
     targetBeneficiaries: project.targetBeneficiaries,
@@ -85,10 +93,13 @@ export function TeamCommunityHub({
   projectNames,
   selectedCoordinatorKey,
   isViewOnly,
+  accessToken = null,
   onChangeYear,
   onChangeProgram,
   onSelectCoordinator,
   onSaveProject,
+  onBatchSaveProjects,
+  onUploadProfilePhoto,
   onEditProject,
   onAddProject,
   onOpenProjectEvents,
@@ -97,13 +108,36 @@ export function TeamCommunityHub({
   onOpenAlbum,
 }: TeamCommunityHubProps) {
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Coordinator inline edit state
+  const [editingCoordKey, setEditingCoordKey] = useState<string | null>(null);
+  const [coordNameDraft, setCoordNameDraft] = useState('');
+  const [coordRoleDraft, setCoordRoleDraft] = useState('');
+  const [coordNoteDraft, setCoordNoteDraft] = useState('');
+  const [coordPhotoDraft, setCoordPhotoDraft] = useState('');
+
+  // Add team member state
   const [addingTeamForKey, setAddingTeamForKey] = useState<string | null>(null);
   const [teamProjectId, setTeamProjectId] = useState('');
   const [teamName, setTeamName] = useState('');
   const [teamRole, setTeamRole] = useState('');
   const [teamArea, setTeamArea] = useState('');
   const [teamFocusNote, setTeamFocusNote] = useState('');
+  const [teamPhotoUrl, setTeamPhotoUrl] = useState('');
 
+  // Edit team member state
+  const [editingTeamTarget, setEditingTeamTarget] = useState<{
+    projectId: string;
+    memberId: string;
+  } | null>(null);
+  const [editTeamProjectId, setEditTeamProjectId] = useState('');
+  const [editTeamName, setEditTeamName] = useState('');
+  const [editTeamRole, setEditTeamRole] = useState('');
+  const [editTeamArea, setEditTeamArea] = useState('');
+  const [editTeamFocusNote, setEditTeamFocusNote] = useState('');
+  const [editTeamPhotoUrl, setEditTeamPhotoUrl] = useState('');
+
+  // Add focal person state
   const [addingFocalForKey, setAddingFocalForKey] = useState<string | null>(null);
   const [focalProjectId, setFocalProjectId] = useState('');
   const [focalName, setFocalName] = useState('');
@@ -111,6 +145,20 @@ export function TeamCommunityHub({
   const [focalCommunity, setFocalCommunity] = useState('');
   const [focalMentorship, setFocalMentorship] = useState('');
   const [focalStatus, setFocalStatus] = useState<FocalPersonStatus>('Active Mentor');
+  const [focalPhotoUrl, setFocalPhotoUrl] = useState('');
+
+  // Edit focal person state
+  const [editingFocalTarget, setEditingFocalTarget] = useState<{
+    projectId: string;
+    focalId: string;
+  } | null>(null);
+  const [editFocalProjectId, setEditFocalProjectId] = useState('');
+  const [editFocalName, setEditFocalName] = useState('');
+  const [editFocalRole, setEditFocalRole] = useState('');
+  const [editFocalCommunity, setEditFocalCommunity] = useState('');
+  const [editFocalMentorship, setEditFocalMentorship] = useState('');
+  const [editFocalStatus, setEditFocalStatus] = useState<FocalPersonStatus>('Active Mentor');
+  const [editFocalPhotoUrl, setEditFocalPhotoUrl] = useState('');
 
   const [editingApproachProjectId, setEditingApproachProjectId] = useState<string | null>(null);
   const [approachDraft, setApproachDraft] = useState('');
@@ -184,13 +232,70 @@ export function TeamCommunityHub({
     Boolean(searchQuery.trim()) ||
     Boolean(selectedCoordinatorKey);
 
+  const applyProjectUpdates = async (
+    updates: Array<{ existing: NgoProject; input: ProjectFormInput }>,
+    successText?: string
+  ) => {
+    if (updates.length === 0) return;
+    if (onBatchSaveProjects) {
+      await onBatchSaveProjects(updates, successText);
+      return;
+    }
+    for (const u of updates) {
+      await onSaveProject(u.input, u.existing);
+    }
+  };
+
+  const openEditCoordinator = (profile: (typeof allProfiles)[number]) => {
+    setEditingCoordKey(profile.coordinatorKey);
+    setCoordNameDraft(profile.isUnassigned ? '' : profile.coordinatorName);
+    setCoordRoleDraft(profile.coordinatorRole);
+    setCoordNoteDraft(profile.coordinatorNote);
+    setCoordPhotoDraft(profile.coordinatorPhotoUrl);
+  };
+
+  const submitEditCoordinator = async (
+    e: React.FormEvent,
+    profile: (typeof allProfiles)[number]
+  ) => {
+    e.preventDefault();
+    const nextLead = coordNameDraft.trim().slice(0, 120);
+    const nextRole = coordRoleDraft.trim().slice(0, 120);
+    const nextNote = coordNoteDraft.trim().slice(0, 500);
+    const nextPhoto = coordPhotoDraft.trim();
+    setIsMutating(true);
+    try {
+      const updates = profile.projects.map((link) => ({
+        existing: link.project,
+        input: toProjectFormInput(link.project, {
+          lead: nextLead,
+          coordinatorRole: nextRole,
+          coordinatorNote: nextNote,
+          coordinatorPhotoUrl: nextPhoto,
+        }),
+      }));
+      await applyProjectUpdates(
+        updates,
+        `Updated coordinator profile "${nextLead || 'Unassigned Coordinator'}".`
+      );
+      setEditingCoordKey(null);
+      if (selectedCoordinatorKey && selectedCoordinatorKey.toLowerCase() === profile.coordinatorKey) {
+        onSelectCoordinator(nextLead ? nextLead.toLowerCase() : '__unassigned__');
+      }
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
   const openAddTeam = (coordinatorKey: string, firstProjectId: string) => {
     setAddingTeamForKey(coordinatorKey);
+    setEditingTeamTarget(null);
     setTeamProjectId(firstProjectId);
     setTeamName('');
     setTeamRole('');
     setTeamArea('');
     setTeamFocusNote('');
+    setTeamPhotoUrl('');
   };
 
   const submitAddTeam = async (e: React.FormEvent) => {
@@ -205,6 +310,7 @@ export function TeamCommunityHub({
         role: teamRole.trim().slice(0, 120) || 'Field Team Member',
         area: teamArea.trim().slice(0, 160),
         focusNote: teamFocusNote.trim().slice(0, 240),
+        photoUrl: teamPhotoUrl.trim(),
       };
       const nextMembers = [...(targetProject.teamMembers ?? []), nextMember];
       await onSaveProject(
@@ -216,6 +322,71 @@ export function TeamCommunityHub({
       setTeamRole('');
       setTeamArea('');
       setTeamFocusNote('');
+      setTeamPhotoUrl('');
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const openEditTeamMember = (
+    member: ProjectTeamMember & { projectId: string; projectName: string }
+  ) => {
+    setAddingTeamForKey(null);
+    setEditingTeamTarget({ projectId: member.projectId, memberId: member.id });
+    setEditTeamProjectId(member.projectId);
+    setEditTeamName(member.name);
+    setEditTeamRole(member.role);
+    setEditTeamArea(member.area);
+    setEditTeamFocusNote(member.focusNote ?? '');
+    setEditTeamPhotoUrl(member.photoUrl ?? '');
+  };
+
+  const submitEditTeamMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTeamTarget || !editTeamName.trim()) return;
+    const sourceProject = projects.find((p) => p.id === editingTeamTarget.projectId);
+    const targetProject = projects.find((p) => p.id === editTeamProjectId) ?? sourceProject;
+    if (!sourceProject || !targetProject) return;
+
+    const updatedMember: ProjectTeamMember = {
+      id: editingTeamTarget.memberId,
+      name: editTeamName.trim().slice(0, 120),
+      role: editTeamRole.trim().slice(0, 120) || 'Field Team Member',
+      area: editTeamArea.trim().slice(0, 160),
+      focusNote: editTeamFocusNote.trim().slice(0, 240),
+      photoUrl: editTeamPhotoUrl.trim(),
+    };
+
+    setIsMutating(true);
+    try {
+      if (sourceProject.id === targetProject.id) {
+        const nextMembers = (sourceProject.teamMembers ?? []).map((m) =>
+          m.id === editingTeamTarget.memberId ? updatedMember : m
+        );
+        await onSaveProject(
+          toProjectFormInput(sourceProject, { teamMembers: nextMembers }),
+          sourceProject
+        );
+      } else {
+        const sourceMembers = (sourceProject.teamMembers ?? []).filter(
+          (m) => m.id !== editingTeamTarget.memberId
+        );
+        const targetMembers = [...(targetProject.teamMembers ?? []), updatedMember];
+        await applyProjectUpdates(
+          [
+            {
+              existing: sourceProject,
+              input: toProjectFormInput(sourceProject, { teamMembers: sourceMembers }),
+            },
+            {
+              existing: targetProject,
+              input: toProjectFormInput(targetProject, { teamMembers: targetMembers }),
+            },
+          ],
+          `Updated team member "${updatedMember.name}".`
+        );
+      }
+      setEditingTeamTarget(null);
     } finally {
       setIsMutating(false);
     }
@@ -231,6 +402,9 @@ export function TeamCommunityHub({
         toProjectFormInput(targetProject, { teamMembers: nextMembers }),
         targetProject
       );
+      if (editingTeamTarget?.projectId === projectId && editingTeamTarget.memberId === memberId) {
+        setEditingTeamTarget(null);
+      }
     } finally {
       setIsMutating(false);
     }
@@ -238,12 +412,14 @@ export function TeamCommunityHub({
 
   const openAddFocal = (coordinatorKey: string, firstProjectId: string) => {
     setAddingFocalForKey(coordinatorKey);
+    setEditingFocalTarget(null);
     setFocalProjectId(firstProjectId);
     setFocalName('');
     setFocalRole('');
     setFocalCommunity('');
     setFocalMentorship('');
     setFocalStatus('Active Mentor');
+    setFocalPhotoUrl('');
   };
 
   const submitAddFocal = async (e: React.FormEvent) => {
@@ -259,6 +435,7 @@ export function TeamCommunityHub({
         community: focalCommunity.trim().slice(0, 180) || targetProject.location,
         mentorshipFocus: focalMentorship.trim().slice(0, 240),
         status: focalStatus,
+        photoUrl: focalPhotoUrl.trim(),
       };
       const nextList = [...(targetProject.communityFocalPeople ?? []), nextFocal];
       await onSaveProject(
@@ -270,6 +447,73 @@ export function TeamCommunityHub({
       setFocalRole('');
       setFocalCommunity('');
       setFocalMentorship('');
+      setFocalPhotoUrl('');
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const openEditFocalPerson = (
+    fp: CommunityFocalPerson & { projectId: string; projectName: string }
+  ) => {
+    setAddingFocalForKey(null);
+    setEditingFocalTarget({ projectId: fp.projectId, focalId: fp.id });
+    setEditFocalProjectId(fp.projectId);
+    setEditFocalName(fp.name);
+    setEditFocalRole(fp.role);
+    setEditFocalCommunity(fp.community);
+    setEditFocalMentorship(fp.mentorshipFocus);
+    setEditFocalStatus(fp.status);
+    setEditFocalPhotoUrl(fp.photoUrl ?? '');
+  };
+
+  const submitEditFocalPerson = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingFocalTarget || !editFocalName.trim()) return;
+    const sourceProject = projects.find((p) => p.id === editingFocalTarget.projectId);
+    const targetProject = projects.find((p) => p.id === editFocalProjectId) ?? sourceProject;
+    if (!sourceProject || !targetProject) return;
+
+    const updatedFocal: CommunityFocalPerson = {
+      id: editingFocalTarget.focalId,
+      name: editFocalName.trim().slice(0, 120),
+      role: editFocalRole.trim().slice(0, 120) || 'Community Focal Leader',
+      community: editFocalCommunity.trim().slice(0, 180) || targetProject.location,
+      mentorshipFocus: editFocalMentorship.trim().slice(0, 240),
+      status: editFocalStatus,
+      photoUrl: editFocalPhotoUrl.trim(),
+    };
+
+    setIsMutating(true);
+    try {
+      if (sourceProject.id === targetProject.id) {
+        const nextList = (sourceProject.communityFocalPeople ?? []).map((fp) =>
+          fp.id === editingFocalTarget.focalId ? updatedFocal : fp
+        );
+        await onSaveProject(
+          toProjectFormInput(sourceProject, { communityFocalPeople: nextList }),
+          sourceProject
+        );
+      } else {
+        const sourceList = (sourceProject.communityFocalPeople ?? []).filter(
+          (fp) => fp.id !== editingFocalTarget.focalId
+        );
+        const targetList = [...(targetProject.communityFocalPeople ?? []), updatedFocal];
+        await applyProjectUpdates(
+          [
+            {
+              existing: sourceProject,
+              input: toProjectFormInput(sourceProject, { communityFocalPeople: sourceList }),
+            },
+            {
+              existing: targetProject,
+              input: toProjectFormInput(targetProject, { communityFocalPeople: targetList }),
+            },
+          ],
+          `Updated community focal person "${updatedFocal.name}".`
+        );
+      }
+      setEditingFocalTarget(null);
     } finally {
       setIsMutating(false);
     }
@@ -306,6 +550,9 @@ export function TeamCommunityHub({
         toProjectFormInput(targetProject, { communityFocalPeople: nextList }),
         targetProject
       );
+      if (editingFocalTarget?.projectId === projectId && editingFocalTarget.focalId === focalId) {
+        setEditingFocalTarget(null);
+      }
     } finally {
       setIsMutating(false);
     }
@@ -536,39 +783,49 @@ export function TeamCommunityHub({
                     key={profile.coordinatorKey}
                     type="button"
                     onClick={() => onSelectCoordinator(profile.coordinatorKey)}
-                    className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors ${
+                    className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors flex items-start gap-2.5 ${
                       isSelected
                         ? 'bg-[#163A59] text-white'
                         : 'hover:bg-[#E9F0F6]/80 text-[#122334]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                      <span className="truncate">{profile.coordinatorName}</span>
-                      <span
-                        className={`tabular-nums shrink-0 ${
-                          isSelected ? 'text-[#FBBF24]' : 'text-[#B45309]'
+                    <ProfileAvatar
+                      src={profile.coordinatorPhotoUrl}
+                      name={profile.coordinatorName}
+                      accessToken={accessToken}
+                      size="sm"
+                      tone={isSelected ? 'amber' : 'navy'}
+                      className="mt-0.5"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                        <span className="truncate">{profile.coordinatorName}</span>
+                        <span
+                          className={`tabular-nums shrink-0 ${
+                            isSelected ? 'text-[#FBBF24]' : 'text-[#B45309]'
+                          }`}
+                        >
+                          {profile.uniqueFocalCount} focal
+                        </span>
+                      </div>
+                      <p
+                        className={`text-[11px] truncate mt-0.5 ${
+                          isSelected ? 'text-white/75' : 'text-[#4B5E71]'
                         }`}
                       >
-                        {profile.uniqueFocalCount} focal
-                      </span>
+                        {profile.coordinatorRole || 'Project Coordinator'}
+                      </p>
+                      <p
+                        className={`text-[11px] truncate mt-1 tabular-nums ${
+                          isSelected ? 'text-white/85' : 'text-[#4B5E71]'
+                        }`}
+                      >
+                        {profile.projects.length}{' '}
+                        {profile.projects.length === 1 ? 'project' : 'projects'} ·{' '}
+                        {profile.uniqueTeamCount} team ·{' '}
+                        {profile.totalUniqueReached.toLocaleString()} reached
+                      </p>
                     </div>
-                    <p
-                      className={`text-[11px] truncate mt-0.5 ${
-                        isSelected ? 'text-white/75' : 'text-[#4B5E71]'
-                      }`}
-                    >
-                      {profile.coordinatorRole || 'Project Coordinator'}
-                    </p>
-                    <p
-                      className={`text-[11px] truncate mt-1 tabular-nums ${
-                        isSelected ? 'text-white/85' : 'text-[#4B5E71]'
-                      }`}
-                    >
-                      {profile.projects.length}{' '}
-                      {profile.projects.length === 1 ? 'project' : 'projects'} ·{' '}
-                      {profile.uniqueTeamCount} team ·{' '}
-                      {profile.totalUniqueReached.toLocaleString()} reached
-                    </p>
                   </button>
                 );
               })}
@@ -597,64 +854,169 @@ export function TeamCommunityHub({
                   className="bg-white border border-[#DCE4EC] rounded-xl p-5 sm:p-6 space-y-6"
                 >
                   {/* 1. Coordinator Identity & Action Header */}
-                  <header className="pb-5 border-b border-[#DCE4EC] flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
-                    <div className="space-y-1.5 max-w-2xl">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#B45309] font-semibold">
-                        <span>{profile.coordinatorRole || 'Project Coordinator'}</span>
-                        <span aria-hidden="true" className="text-[#DCE4EC]">
-                          /
-                        </span>
-                        <span className="text-[#4B5E71] font-medium tabular-nums">
-                          {profile.projects.length}{' '}
-                          {profile.projects.length === 1 ? 'linked project' : 'linked projects'} ·{' '}
-                          {profile.places.length}{' '}
-                          {profile.places.length === 1 ? 'community site' : 'community sites'}
-                        </span>
-                      </div>
-                      <h3 className="font-serif text-2xl font-semibold text-[#122334]">
-                        {profile.coordinatorName}
-                      </h3>
-                      <p className="text-sm leading-relaxed text-[#4B5E71]">
-                        {profile.coordinatorNote ||
-                          `Coordinates field team operations and community focal point mentorship across ${profile.projects
-                            .map((l) => l.project.name)
-                            .join(', ')}.`}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <div className="grid grid-cols-3 gap-2 text-center tabular-nums mr-1">
-                        <div className="px-3 py-1.5 bg-[#F6F8FA] rounded-lg">
-                          <p className="text-[11px] text-[#4B5E71]">Team</p>
-                          <p className="font-serif text-base font-semibold text-[#163A59]">
-                            {profile.uniqueTeamCount}
-                          </p>
-                        </div>
-                        <div className="px-3 py-1.5 bg-[#FEF7EE] rounded-lg">
-                          <p className="text-[11px] text-[#8E3D05]">Focal Raised</p>
-                          <p className="font-serif text-base font-semibold text-[#122334]">
-                            {profile.uniqueFocalCount}
-                          </p>
-                        </div>
-                        <div className="px-3 py-1.5 bg-[#F6F8FA] rounded-lg">
-                          <p className="text-[11px] text-[#4B5E71]">Reached</p>
-                          <p className="font-serif text-base font-semibold text-[#163A59]">
-                            {profile.totalUniqueReached.toLocaleString()}
+                  <header className="pb-5 border-b border-[#DCE4EC] space-y-4">
+                    <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
+                      <div className="flex items-start gap-4 max-w-2xl min-w-0">
+                        <ProfileAvatar
+                          src={profile.coordinatorPhotoUrl}
+                          name={profile.coordinatorName}
+                          accessToken={accessToken}
+                          size="lg"
+                          tone="navy"
+                        />
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-[#B45309] font-semibold">
+                            <span>{profile.coordinatorRole || 'Project Coordinator'}</span>
+                            <span aria-hidden="true" className="text-[#DCE4EC]">
+                              /
+                            </span>
+                            <span className="text-[#4B5E71] font-medium tabular-nums">
+                              {profile.projects.length}{' '}
+                              {profile.projects.length === 1 ? 'linked project' : 'linked projects'} ·{' '}
+                              {profile.places.length}{' '}
+                              {profile.places.length === 1 ? 'community site' : 'community sites'}
+                            </span>
+                          </div>
+                          <h3 className="font-serif text-2xl font-semibold text-[#122334]">
+                            {profile.coordinatorName}
+                          </h3>
+                          <p className="text-sm leading-relaxed text-[#4B5E71]">
+                            {profile.coordinatorNote ||
+                              `Coordinates field team operations and community focal point mentorship across ${profile.projects
+                                .map((l) => l.project.name)
+                                .join(', ')}.`}
                           </p>
                         </div>
                       </div>
 
-                      {!isViewOnly && !profile.isUnassigned && (
-                        <button
-                          type="button"
-                          onClick={() => onAddProject(profile.coordinatorName)}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
-                        >
-                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Link Project</span>
-                        </button>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <div className="grid grid-cols-3 gap-2 text-center tabular-nums mr-1">
+                          <div className="px-3 py-1.5 bg-[#F6F8FA] rounded-lg">
+                            <p className="text-[11px] text-[#4B5E71]">Team</p>
+                            <p className="font-serif text-base font-semibold text-[#163A59]">
+                              {profile.uniqueTeamCount}
+                            </p>
+                          </div>
+                          <div className="px-3 py-1.5 bg-[#FEF7EE] rounded-lg">
+                            <p className="text-[11px] text-[#8E3D05]">Focal Raised</p>
+                            <p className="font-serif text-base font-semibold text-[#122334]">
+                              {profile.uniqueFocalCount}
+                            </p>
+                          </div>
+                          <div className="px-3 py-1.5 bg-[#F6F8FA] rounded-lg">
+                            <p className="text-[11px] text-[#4B5E71]">Reached</p>
+                            <p className="font-serif text-base font-semibold text-[#163A59]">
+                              {profile.totalUniqueReached.toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+
+                        {!isViewOnly && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              editingCoordKey === profile.coordinatorKey
+                                ? setEditingCoordKey(null)
+                                : openEditCoordinator(profile)
+                            }
+                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6] transition-colors whitespace-nowrap"
+                          >
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {editingCoordKey === profile.coordinatorKey
+                                ? 'Close Editor'
+                                : 'Edit Profile'}
+                            </span>
+                          </button>
+                        )}
+
+                        {!isViewOnly && !profile.isUnassigned && (
+                          <button
+                            type="button"
+                            onClick={() => onAddProject(profile.coordinatorName)}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
+                          >
+                            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Link Project</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
+
+                    {!isViewOnly && editingCoordKey === profile.coordinatorKey && (
+                      <form
+                        onSubmit={(e) => {
+                          void submitEditCoordinator(e, profile);
+                        }}
+                        className="p-4 bg-[#F8FAFC] border border-[#C9D8E6] rounded-xl space-y-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-[#163A59]">
+                            Update Coordinator Profile (applies to {profile.projects.length}{' '}
+                            {profile.projects.length === 1 ? 'linked project' : 'linked projects'})
+                          </p>
+                        </div>
+
+                        <ProfilePhotoPicker
+                          value={coordPhotoDraft}
+                          name={coordNameDraft || profile.coordinatorName}
+                          label="coordinator profile photo"
+                          tone="navy"
+                          accessToken={accessToken}
+                          disabled={isMutating}
+                          onChange={setCoordPhotoDraft}
+                          onUploadPhoto={onUploadProfilePhoto}
+                        />
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <input
+                            type="text"
+                            value={coordNameDraft}
+                            onChange={(e) => setCoordNameDraft(e.target.value)}
+                            maxLength={120}
+                            placeholder="Coordinator name"
+                            aria-label="Coordinator name"
+                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                          />
+                          <input
+                            type="text"
+                            value={coordRoleDraft}
+                            onChange={(e) => setCoordRoleDraft(e.target.value)}
+                            maxLength={120}
+                            placeholder="Coordinator role / title"
+                            aria-label="Coordinator role"
+                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                          />
+                        </div>
+
+                        <textarea
+                          rows={2}
+                          value={coordNoteDraft}
+                          onChange={(e) => setCoordNoteDraft(e.target.value)}
+                          maxLength={500}
+                          placeholder="Short bio or how this coordinator leads partner outreach & field teams..."
+                          aria-label="Coordinator focus note"
+                          className="w-full px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                        />
+
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingCoordKey(null)}
+                            className="px-3 py-1.5 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={isMutating}
+                            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] disabled:opacity-50"
+                          >
+                            Save Coordinator Profile
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </header>
 
                   {/* 2. Linked Projects from This Coordinator */}
@@ -797,6 +1159,16 @@ export function TeamCommunityHub({
                         onSubmit={submitAddTeam}
                         className="p-4 bg-[#F8FAFC] border border-[#C9D8E6] rounded-xl space-y-3"
                       >
+                        <ProfilePhotoPicker
+                          value={teamPhotoUrl}
+                          name={teamName || 'New Team Member'}
+                          label="team member photo"
+                          tone="navy"
+                          accessToken={accessToken}
+                          disabled={isMutating}
+                          onChange={setTeamPhotoUrl}
+                          onUploadPhoto={onUploadProfilePhoto}
+                        />
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                           {profile.projects.length > 1 && (
                             <select
@@ -869,42 +1241,165 @@ export function TeamCommunityHub({
                       </p>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {profile.teamMembers.map((member) => (
-                          <div
-                            key={`${member.projectId}_${member.id}`}
-                            className="border border-[#DCE4EC] rounded-lg p-3.5 bg-white flex items-start justify-between gap-2"
-                          >
-                            <div className="min-w-0 space-y-1">
-                              <p className="text-sm font-semibold text-[#122334] truncate">
-                                {member.name}
-                              </p>
-                              <p className="text-xs text-[#163A59] font-medium truncate">
-                                {member.role || 'Field Team Member'}
-                              </p>
-                              <p className="text-[11px] text-[#4B5E71] truncate">
-                                {[member.projectName, member.area].filter(Boolean).join(' · ')}
-                              </p>
-                              {member.focusNote && (
-                                <p className="text-[11px] text-[#4B5E71] leading-relaxed">
-                                  {member.focusNote}
-                                </p>
+                        {profile.teamMembers.map((member) => {
+                          const isEditingMember =
+                            editingTeamTarget?.projectId === member.projectId &&
+                            editingTeamTarget?.memberId === member.id;
+
+                          if (!isViewOnly && isEditingMember) {
+                            return (
+                              <form
+                                key={`${member.projectId}_${member.id}`}
+                                onSubmit={submitEditTeamMember}
+                                className="md:col-span-2 lg:col-span-3 border border-[#163A59]/30 rounded-xl p-4 bg-[#F8FAFC] space-y-3"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-xs font-semibold text-[#163A59]">
+                                    Edit Team Member · {member.name}
+                                  </p>
+                                </div>
+                                <ProfilePhotoPicker
+                                  value={editTeamPhotoUrl}
+                                  name={editTeamName || member.name}
+                                  label={`photo for ${member.name}`}
+                                  tone="navy"
+                                  accessToken={accessToken}
+                                  disabled={isMutating}
+                                  onChange={setEditTeamPhotoUrl}
+                                  onUploadPhoto={onUploadProfilePhoto}
+                                />
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                  {profile.projects.length > 1 && (
+                                    <select
+                                      aria-label="Reassign team member project"
+                                      value={editTeamProjectId}
+                                      onChange={(e) => setEditTeamProjectId(e.target.value)}
+                                      className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                    >
+                                      {profile.projects.map((l) => (
+                                        <option key={l.project.id} value={l.project.id}>
+                                          {l.project.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )}
+                                  <input
+                                    type="text"
+                                    required
+                                    value={editTeamName}
+                                    onChange={(e) => setEditTeamName(e.target.value)}
+                                    maxLength={120}
+                                    placeholder="Team member name *"
+                                    aria-label="Edit team member name"
+                                    className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={editTeamRole}
+                                    onChange={(e) => setEditTeamRole(e.target.value)}
+                                    maxLength={120}
+                                    placeholder="Role"
+                                    aria-label="Edit team member role"
+                                    className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={editTeamArea}
+                                    onChange={(e) => setEditTeamArea(e.target.value)}
+                                    maxLength={160}
+                                    placeholder="Assigned area / province"
+                                    aria-label="Edit team member area"
+                                    className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                  />
+                                </div>
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                                  <input
+                                    type="text"
+                                    value={editTeamFocusNote}
+                                    onChange={(e) => setEditTeamFocusNote(e.target.value)}
+                                    maxLength={240}
+                                    placeholder="Focus note / key responsibilities"
+                                    aria-label="Edit team member focus note"
+                                    className="flex-1 px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                  />
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingTeamTarget(null)}
+                                      className="px-3 py-1.5 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="submit"
+                                      disabled={isMutating}
+                                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] disabled:opacity-50"
+                                    >
+                                      Save Changes
+                                    </button>
+                                  </div>
+                                </div>
+                              </form>
+                            );
+                          }
+
+                          return (
+                            <div
+                              key={`${member.projectId}_${member.id}`}
+                              className="border border-[#DCE4EC] rounded-lg p-3.5 bg-white flex items-start justify-between gap-2.5"
+                            >
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                <ProfileAvatar
+                                  src={member.photoUrl}
+                                  name={member.name}
+                                  accessToken={accessToken}
+                                  size="md"
+                                  tone="navy"
+                                />
+                                <div className="min-w-0 space-y-0.5">
+                                  <p className="text-sm font-semibold text-[#122334] truncate">
+                                    {member.name}
+                                  </p>
+                                  <p className="text-xs text-[#163A59] font-medium truncate">
+                                    {member.role || 'Field Team Member'}
+                                  </p>
+                                  <p className="text-[11px] text-[#4B5E71] truncate">
+                                    {[member.projectName, member.area].filter(Boolean).join(' · ')}
+                                  </p>
+                                  {member.focusNote && (
+                                    <p className="text-[11px] text-[#4B5E71] leading-relaxed pt-0.5">
+                                      {member.focusNote}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                              {!isViewOnly && (
+                                <div className="flex items-center gap-0.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={isMutating}
+                                    onClick={() => openEditTeamMember(member)}
+                                    aria-label={`Edit team member ${member.name}`}
+                                    className="p-1 text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6] rounded transition-colors"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isMutating}
+                                    onClick={() => {
+                                      void removeTeamMember(member.projectId, member.id);
+                                    }}
+                                    aria-label={`Remove team member ${member.name}`}
+                                    className="p-1 text-[#4B5E71] hover:text-red-700 hover:bg-red-50 rounded transition-colors"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                  </button>
+                                </div>
                               )}
                             </div>
-                            {!isViewOnly && (
-                              <button
-                                type="button"
-                                disabled={isMutating}
-                                onClick={() => {
-                                  void removeTeamMember(member.projectId, member.id);
-                                }}
-                                aria-label={`Remove team member ${member.name}`}
-                                className="p-1 text-[#4B5E71] hover:text-red-700 rounded transition-colors shrink-0"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                              </button>
-                            )}
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </section>
@@ -1005,6 +1500,16 @@ export function TeamCommunityHub({
                         onSubmit={submitAddFocal}
                         className="p-4 bg-[#FEF9F3] border border-[#F4CFA3] rounded-xl space-y-3"
                       >
+                        <ProfilePhotoPicker
+                          value={focalPhotoUrl}
+                          name={focalName || 'New Focal Leader'}
+                          label="community focal person photo"
+                          tone="amber"
+                          accessToken={accessToken}
+                          disabled={isMutating}
+                          onChange={setFocalPhotoUrl}
+                          onUploadPhoto={onUploadProfilePhoto}
+                        />
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                           {profile.projects.length > 1 && (
                             <select
@@ -1099,83 +1604,218 @@ export function TeamCommunityHub({
                               <th className="py-2.5 px-3">Mentorship Focus</th>
                               <th className="py-2.5 px-3">Linked Project</th>
                               <th className="py-2.5 px-3">Readiness Stage</th>
-                              {!isViewOnly && <th className="py-2.5 px-3 text-right">Remove</th>}
+                              {!isViewOnly && <th className="py-2.5 px-3 text-right">Actions</th>}
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#DCE4EC]">
-                            {profile.communityFocalPeople.map((fp) => (
-                              <tr key={`${fp.projectId}_${fp.id}`} className="hover:bg-[#F8FAFC]">
-                                <td className="py-2.5 px-3.5 font-semibold text-[#122334] whitespace-nowrap">
-                                  {fp.name}
-                                </td>
-                                <td className="py-2.5 px-3 text-[#4B5E71]">
-                                  {fp.role || 'Community Focal Leader'}
-                                </td>
-                                <td className="py-2.5 px-3 text-[#4B5E71]">
-                                  {fp.community || 'Partner Community'}
-                                </td>
-                                <td className="py-2.5 px-3 text-[#4B5E71] max-w-xs">
-                                  {fp.mentorshipFocus || '—'}
-                                </td>
-                                <td className="py-2.5 px-3">
-                                  <button
-                                    type="button"
-                                    onClick={() => onOpenProjectEvents(fp.projectName)}
-                                    className="font-semibold text-[#163A59] hover:text-[#B45309] hover:underline whitespace-nowrap"
-                                  >
-                                    {fp.projectName}
-                                  </button>
-                                </td>
-                                <td className="py-2.5 px-3 whitespace-nowrap">
-                                  {!isViewOnly ? (
-                                    <select
-                                      aria-label={`Readiness stage for ${fp.name}`}
-                                      value={fp.status}
-                                      disabled={isMutating}
-                                      onChange={(e) => {
-                                        void updateFocalStatus(
-                                          fp.projectId,
-                                          fp.id,
-                                          e.target.value as FocalPersonStatus
-                                        );
-                                      }}
-                                      className="px-2 py-1 text-xs border border-[#C9D8E6] rounded bg-white text-[#163A59] font-medium"
-                                    >
-                                      {FOCAL_STATUS_OPTIONS.map((opt) => (
-                                        <option key={opt} value={opt}>
-                                          {opt}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  ) : (
-                                    <span
-                                      className={`font-semibold ${
-                                        fp.status === 'Handover Complete'
-                                          ? 'text-[#B45309]'
-                                          : 'text-[#163A59]'
-                                      }`}
-                                    >
-                                      {fp.status}
-                                    </span>
-                                  )}
-                                </td>
-                                {!isViewOnly && (
-                                  <td className="py-2.5 px-3 text-right">
+                            {profile.communityFocalPeople.map((fp) => {
+                              const isEditingFocal =
+                                editingFocalTarget?.projectId === fp.projectId &&
+                                editingFocalTarget?.focalId === fp.id;
+
+                              if (!isViewOnly && isEditingFocal) {
+                                return (
+                                  <tr key={`${fp.projectId}_${fp.id}`} className="bg-[#FEF9F3]">
+                                    <td colSpan={7} className="p-4">
+                                      <form onSubmit={submitEditFocalPerson} className="space-y-3">
+                                        <p className="text-xs font-semibold text-[#8E3D05]">
+                                          Edit Community Focal Person · {fp.name}
+                                        </p>
+                                        <ProfilePhotoPicker
+                                          value={editFocalPhotoUrl}
+                                          name={editFocalName || fp.name}
+                                          label={`photo for ${fp.name}`}
+                                          tone="amber"
+                                          accessToken={accessToken}
+                                          disabled={isMutating}
+                                          onChange={setEditFocalPhotoUrl}
+                                          onUploadPhoto={onUploadProfilePhoto}
+                                        />
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                          {profile.projects.length > 1 && (
+                                            <select
+                                              aria-label="Reassign focal person project"
+                                              value={editFocalProjectId}
+                                              onChange={(e) => setEditFocalProjectId(e.target.value)}
+                                              className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                            >
+                                              {profile.projects.map((l) => (
+                                                <option key={l.project.id} value={l.project.id}>
+                                                  {l.project.name}
+                                                </option>
+                                              ))}
+                                            </select>
+                                          )}
+                                          <input
+                                            type="text"
+                                            required
+                                            value={editFocalName}
+                                            onChange={(e) => setEditFocalName(e.target.value)}
+                                            maxLength={120}
+                                            placeholder="Focal person name *"
+                                            aria-label="Edit focal person name"
+                                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                          />
+                                          <input
+                                            type="text"
+                                            value={editFocalRole}
+                                            onChange={(e) => setEditFocalRole(e.target.value)}
+                                            maxLength={120}
+                                            placeholder="Community role"
+                                            aria-label="Edit focal person role"
+                                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                          />
+                                          <input
+                                            type="text"
+                                            value={editFocalCommunity}
+                                            onChange={(e) => setEditFocalCommunity(e.target.value)}
+                                            maxLength={180}
+                                            placeholder="Village / Community site"
+                                            aria-label="Edit focal person community"
+                                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                          />
+                                        </div>
+                                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                                          <input
+                                            type="text"
+                                            value={editFocalMentorship}
+                                            onChange={(e) => setEditFocalMentorship(e.target.value)}
+                                            maxLength={240}
+                                            placeholder="Mentorship focus"
+                                            aria-label="Edit focal person mentorship focus"
+                                            className="flex-1 px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                          />
+                                          <select
+                                            aria-label="Edit focal leader readiness status"
+                                            value={editFocalStatus}
+                                            onChange={(e) =>
+                                              setEditFocalStatus(e.target.value as FocalPersonStatus)
+                                            }
+                                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                          >
+                                            {FOCAL_STATUS_OPTIONS.map((opt) => (
+                                              <option key={opt} value={opt}>
+                                                {opt}
+                                              </option>
+                                            ))}
+                                          </select>
+                                          <div className="flex items-center gap-2 shrink-0">
+                                            <button
+                                              type="button"
+                                              onClick={() => setEditingFocalTarget(null)}
+                                              className="px-3 py-1.5 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                                            >
+                                              Cancel
+                                            </button>
+                                            <button
+                                              type="submit"
+                                              disabled={isMutating}
+                                              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] disabled:opacity-50"
+                                            >
+                                              Save Changes
+                                            </button>
+                                          </div>
+                                        </div>
+                                      </form>
+                                    </td>
+                                  </tr>
+                                );
+                              }
+
+                              return (
+                                <tr key={`${fp.projectId}_${fp.id}`} className="hover:bg-[#F8FAFC]">
+                                  <td className="py-2.5 px-3.5 font-semibold text-[#122334] whitespace-nowrap">
+                                    <div className="flex items-center gap-2.5">
+                                      <ProfileAvatar
+                                        src={fp.photoUrl}
+                                        name={fp.name}
+                                        accessToken={accessToken}
+                                        size="sm"
+                                        tone="amber"
+                                      />
+                                      <span>{fp.name}</span>
+                                    </div>
+                                  </td>
+                                  <td className="py-2.5 px-3 text-[#4B5E71]">
+                                    {fp.role || 'Community Focal Leader'}
+                                  </td>
+                                  <td className="py-2.5 px-3 text-[#4B5E71]">
+                                    {fp.community || 'Partner Community'}
+                                  </td>
+                                  <td className="py-2.5 px-3 text-[#4B5E71] max-w-xs">
+                                    {fp.mentorshipFocus || '—'}
+                                  </td>
+                                  <td className="py-2.5 px-3">
                                     <button
                                       type="button"
-                                      disabled={isMutating}
-                                      onClick={() => {
-                                        void removeFocalPerson(fp.projectId, fp.id);
-                                      }}
-                                      aria-label={`Remove focal person ${fp.name}`}
-                                      className="p-1 text-[#4B5E71] hover:text-red-700 rounded transition-colors"
+                                      onClick={() => onOpenProjectEvents(fp.projectName)}
+                                      className="font-semibold text-[#163A59] hover:text-[#B45309] hover:underline whitespace-nowrap"
                                     >
-                                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                      {fp.projectName}
                                     </button>
                                   </td>
-                                )}
-                              </tr>
-                            ))}
+                                  <td className="py-2.5 px-3 whitespace-nowrap">
+                                    {!isViewOnly ? (
+                                      <select
+                                        aria-label={`Readiness stage for ${fp.name}`}
+                                        value={fp.status}
+                                        disabled={isMutating}
+                                        onChange={(e) => {
+                                          void updateFocalStatus(
+                                            fp.projectId,
+                                            fp.id,
+                                            e.target.value as FocalPersonStatus
+                                          );
+                                        }}
+                                        className="px-2 py-1 text-xs border border-[#C9D8E6] rounded bg-white text-[#163A59] font-medium"
+                                      >
+                                        {FOCAL_STATUS_OPTIONS.map((opt) => (
+                                          <option key={opt} value={opt}>
+                                            {opt}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    ) : (
+                                      <span
+                                        className={`font-semibold ${
+                                          fp.status === 'Handover Complete'
+                                            ? 'text-[#B45309]'
+                                            : 'text-[#163A59]'
+                                        }`}
+                                      >
+                                        {fp.status}
+                                      </span>
+                                    )}
+                                  </td>
+                                  {!isViewOnly && (
+                                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                                      <div className="inline-flex items-center gap-0.5">
+                                        <button
+                                          type="button"
+                                          disabled={isMutating}
+                                          onClick={() => openEditFocalPerson(fp)}
+                                          aria-label={`Edit focal person ${fp.name}`}
+                                          className="p-1 text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6] rounded transition-colors"
+                                        >
+                                          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={isMutating}
+                                          onClick={() => {
+                                            void removeFocalPerson(fp.projectId, fp.id);
+                                          }}
+                                          aria-label={`Remove focal person ${fp.name}`}
+                                          className="p-1 text-[#4B5E71] hover:text-red-700 hover:bg-red-50 rounded transition-colors"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                        </button>
+                                      </div>
+                                    </td>
+                                  )}
+                                </tr>
+                              );
+                            })}
                           </tbody>
                         </table>
                       </div>

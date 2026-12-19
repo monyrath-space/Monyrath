@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Plus, Trash2, Users, X } from 'lucide-react';
+import { ArrowUpRight, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
 import type {
   CommunityFocalPerson,
   FocalPersonStatus,
@@ -9,12 +9,15 @@ import type {
   ProjectTeamMember,
 } from '../types';
 import { generateSafeId, validateProjectInput } from '../utils/reportLogic';
+import { ProfileAvatar, ProfilePhotoPicker } from './ProfileAvatar';
 
 interface ProjectModalProps {
   isOpen: boolean;
   editingProject: NgoProject | null;
   prefillLead?: string;
   isSaving: boolean;
+  accessToken?: string | null;
+  onUploadProfilePhoto?: (file: File) => Promise<string>;
   onClose: () => void;
   onSave: (input: ProjectFormInput, existingProject: NgoProject | null) => Promise<void>;
   onDelete?: (project: NgoProject) => void;
@@ -33,6 +36,8 @@ export function ProjectModal({
   editingProject,
   prefillLead,
   isSaving,
+  accessToken = null,
+  onUploadProfilePhoto,
   onClose,
   onSave,
   onDelete,
@@ -43,6 +48,7 @@ export function ProjectModal({
   const [lead, setLead] = useState('');
   const [coordinatorRole, setCoordinatorRole] = useState('');
   const [coordinatorNote, setCoordinatorNote] = useState('');
+  const [coordinatorPhotoUrl, setCoordinatorPhotoUrl] = useState('');
   const [location, setLocation] = useState('');
   const [status, setStatus] = useState<ProjectStatus>('Active');
   const [targetBeneficiaries, setTargetBeneficiaries] = useState('0');
@@ -55,12 +61,21 @@ export function ProjectModal({
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberRole, setNewMemberRole] = useState('');
   const [newMemberArea, setNewMemberArea] = useState('');
+  const [newMemberFocus, setNewMemberFocus] = useState('');
+  const [newMemberPhotoUrl, setNewMemberPhotoUrl] = useState('');
+
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [editMemberDraft, setEditMemberDraft] = useState<ProjectTeamMember | null>(null);
 
   const [newFocalName, setNewFocalName] = useState('');
   const [newFocalRole, setNewFocalRole] = useState('');
   const [newFocalCommunity, setNewFocalCommunity] = useState('');
   const [newFocalFocus, setNewFocalFocus] = useState('');
   const [newFocalStatus, setNewFocalStatus] = useState<FocalPersonStatus>('Active Mentor');
+  const [newFocalPhotoUrl, setNewFocalPhotoUrl] = useState('');
+
+  const [editingFocalId, setEditingFocalId] = useState<string | null>(null);
+  const [editFocalDraft, setEditFocalDraft] = useState<CommunityFocalPerson | null>(null);
 
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +87,7 @@ export function ProjectModal({
       setLead(editingProject.lead);
       setCoordinatorRole(editingProject.coordinatorRole ?? '');
       setCoordinatorNote(editingProject.coordinatorNote ?? '');
+      setCoordinatorPhotoUrl(editingProject.coordinatorPhotoUrl ?? '');
       setLocation(editingProject.location);
       setStatus(editingProject.status);
       setTargetBeneficiaries(String(editingProject.targetBeneficiaries ?? 0));
@@ -81,7 +97,8 @@ export function ProjectModal({
       setCommunityFocalPeople(editingProject.communityFocalPeople ?? []);
       setShowTeamSection(
         Boolean(
-          (editingProject.teamMembers && editingProject.teamMembers.length > 0) ||
+          editingProject.coordinatorPhotoUrl ||
+            (editingProject.teamMembers && editingProject.teamMembers.length > 0) ||
             (editingProject.communityFocalPeople &&
               editingProject.communityFocalPeople.length > 0) ||
             editingProject.focalRaisingApproach
@@ -93,6 +110,7 @@ export function ProjectModal({
       setLead(prefillLead ?? '');
       setCoordinatorRole('');
       setCoordinatorNote('');
+      setCoordinatorPhotoUrl('');
       setLocation('');
       setStatus('Active');
       setTargetBeneficiaries('0');
@@ -105,11 +123,18 @@ export function ProjectModal({
     setNewMemberName('');
     setNewMemberRole('');
     setNewMemberArea('');
+    setNewMemberFocus('');
+    setNewMemberPhotoUrl('');
+    setEditingMemberId(null);
+    setEditMemberDraft(null);
     setNewFocalName('');
     setNewFocalRole('');
     setNewFocalCommunity('');
     setNewFocalFocus('');
     setNewFocalStatus('Active Mentor');
+    setNewFocalPhotoUrl('');
+    setEditingFocalId(null);
+    setEditFocalDraft(null);
     setError(null);
   }, [isOpen, editingProject, prefillLead]);
 
@@ -123,6 +148,7 @@ export function ProjectModal({
       lead: lead.trim(),
       coordinatorRole: coordinatorRole.trim(),
       coordinatorNote: coordinatorNote.trim(),
+      coordinatorPhotoUrl: coordinatorPhotoUrl.trim(),
       location: location.trim(),
       status,
       targetBeneficiaries: Number.isNaN(parsedTarget) ? -1 : parsedTarget,
@@ -177,12 +203,35 @@ export function ProjectModal({
         name: newMemberName.trim().slice(0, 120),
         role: newMemberRole.trim().slice(0, 120) || 'Field Team Member',
         area: newMemberArea.trim().slice(0, 160),
-        focusNote: '',
+        focusNote: newMemberFocus.trim().slice(0, 240),
+        photoUrl: newMemberPhotoUrl.trim(),
       },
     ]);
     setNewMemberName('');
     setNewMemberRole('');
     setNewMemberArea('');
+    setNewMemberFocus('');
+    setNewMemberPhotoUrl('');
+  };
+
+  const handleSaveEditedMember = () => {
+    if (!editingMemberId || !editMemberDraft || !editMemberDraft.name.trim()) return;
+    setTeamMembers((prev) =>
+      prev.map((m) =>
+        m.id === editingMemberId
+          ? {
+              ...editMemberDraft,
+              name: editMemberDraft.name.trim().slice(0, 120),
+              role: editMemberDraft.role.trim().slice(0, 120) || 'Field Team Member',
+              area: editMemberDraft.area.trim().slice(0, 160),
+              focusNote: (editMemberDraft.focusNote ?? '').trim().slice(0, 240),
+              photoUrl: (editMemberDraft.photoUrl ?? '').trim(),
+            }
+          : m
+      )
+    );
+    setEditingMemberId(null);
+    setEditMemberDraft(null);
   };
 
   const handleAddFocalPerson = () => {
@@ -196,12 +245,34 @@ export function ProjectModal({
         community: newFocalCommunity.trim().slice(0, 180) || location.trim(),
         mentorshipFocus: newFocalFocus.trim().slice(0, 240),
         status: newFocalStatus,
+        photoUrl: newFocalPhotoUrl.trim(),
       },
     ]);
     setNewFocalName('');
     setNewFocalRole('');
     setNewFocalCommunity('');
     setNewFocalFocus('');
+    setNewFocalPhotoUrl('');
+  };
+
+  const handleSaveEditedFocal = () => {
+    if (!editingFocalId || !editFocalDraft || !editFocalDraft.name.trim()) return;
+    setCommunityFocalPeople((prev) =>
+      prev.map((f) =>
+        f.id === editingFocalId
+          ? {
+              ...editFocalDraft,
+              name: editFocalDraft.name.trim().slice(0, 120),
+              role: editFocalDraft.role.trim().slice(0, 120) || 'Community Focal Leader',
+              community: editFocalDraft.community.trim().slice(0, 180) || location.trim(),
+              mentorshipFocus: editFocalDraft.mentorshipFocus.trim().slice(0, 240),
+              photoUrl: (editFocalDraft.photoUrl ?? '').trim(),
+            }
+          : f
+      )
+    );
+    setEditingFocalId(null);
+    setEditFocalDraft(null);
   };
 
   return (
@@ -395,6 +466,22 @@ export function ProjectModal({
 
             {showTeamSection && (
               <div className="space-y-4 pt-2 border-t border-[#DCE4EC]">
+                <div className="space-y-2">
+                  <p className="text-[11px] font-semibold text-[#163A59]">
+                    Coordinator Profile Photo
+                  </p>
+                  <ProfilePhotoPicker
+                    value={coordinatorPhotoUrl}
+                    name={lead || 'Coordinator'}
+                    label="coordinator profile photo"
+                    tone="navy"
+                    accessToken={accessToken}
+                    disabled={isSaving}
+                    onChange={setCoordinatorPhotoUrl}
+                    onUploadPhoto={onUploadProfilePhoto}
+                  />
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label
@@ -455,60 +542,190 @@ export function ProjectModal({
                   <p className="text-[11px] font-semibold text-[#163A59]">Team Members</p>
                   {teamMembers.length > 0 && (
                     <div className="space-y-1.5">
-                      {teamMembers.map((m) => (
-                        <div
-                          key={m.id}
-                          className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white border border-[#DCE4EC] rounded-lg text-xs"
-                        >
-                          <span className="truncate">
-                            <strong className="text-[#122334]">{m.name}</strong>
-                            {m.role ? ` · ${m.role}` : ''}
-                            {m.area ? ` (${m.area})` : ''}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setTeamMembers((prev) => prev.filter((item) => item.id !== m.id))
-                            }
-                            aria-label={`Remove team member ${m.name}`}
-                            className="p-1 text-[#4B5E71] hover:text-red-700"
+                      {teamMembers.map((m) =>
+                        editingMemberId === m.id && editMemberDraft ? (
+                          <div
+                            key={m.id}
+                            className="p-3 bg-white border border-[#163A59]/30 rounded-lg space-y-2"
                           >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
-                      ))}
+                            <ProfilePhotoPicker
+                              value={editMemberDraft.photoUrl ?? ''}
+                              name={editMemberDraft.name || m.name}
+                              label={`photo for ${m.name}`}
+                              tone="navy"
+                              accessToken={accessToken}
+                              disabled={isSaving}
+                              onChange={(nextUrl) =>
+                                setEditMemberDraft((prev) =>
+                                  prev ? { ...prev, photoUrl: nextUrl } : prev
+                                )
+                              }
+                              onUploadPhoto={onUploadProfilePhoto}
+                            />
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                              <input
+                                type="text"
+                                value={editMemberDraft.name}
+                                onChange={(e) =>
+                                  setEditMemberDraft((prev) =>
+                                    prev ? { ...prev, name: e.target.value } : prev
+                                  )
+                                }
+                                placeholder="Member name"
+                                className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                              />
+                              <input
+                                type="text"
+                                value={editMemberDraft.role}
+                                onChange={(e) =>
+                                  setEditMemberDraft((prev) =>
+                                    prev ? { ...prev, role: e.target.value } : prev
+                                  )
+                                }
+                                placeholder="Role"
+                                className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                              />
+                              <input
+                                type="text"
+                                value={editMemberDraft.area}
+                                onChange={(e) =>
+                                  setEditMemberDraft((prev) =>
+                                    prev ? { ...prev, area: e.target.value } : prev
+                                  )
+                                }
+                                placeholder="Area / District"
+                                className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                              />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={editMemberDraft.focusNote ?? ''}
+                                onChange={(e) =>
+                                  setEditMemberDraft((prev) =>
+                                    prev ? { ...prev, focusNote: e.target.value } : prev
+                                  )
+                                }
+                                placeholder="Focus note (optional)"
+                                className="flex-1 px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingMemberId(null);
+                                  setEditMemberDraft(null);
+                                }}
+                                className="px-2.5 py-1.5 text-xs font-medium text-[#4B5E71]"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleSaveEditedMember}
+                                className="px-2.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded hover:bg-[#0F2B44]"
+                              >
+                                Update
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white border border-[#DCE4EC] rounded-lg text-xs"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <ProfileAvatar
+                                src={m.photoUrl}
+                                name={m.name}
+                                accessToken={accessToken}
+                                size="sm"
+                                tone="navy"
+                              />
+                              <span className="truncate">
+                                <strong className="text-[#122334]">{m.name}</strong>
+                                {m.role ? ` · ${m.role}` : ''}
+                                {m.area ? ` (${m.area})` : ''}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingMemberId(m.id);
+                                  setEditMemberDraft({ ...m });
+                                }}
+                                aria-label={`Edit team member ${m.name}`}
+                                className="p-1 text-[#4B5E71] hover:text-[#163A59]"
+                              >
+                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setTeamMembers((prev) => prev.filter((item) => item.id !== m.id))
+                                }
+                                aria-label={`Remove team member ${m.name}`}
+                                className="p-1 text-[#4B5E71] hover:text-red-700"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      )}
                     </div>
                   )}
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2">
-                    <input
-                      type="text"
-                      value={newMemberName}
-                      onChange={(e) => setNewMemberName(e.target.value)}
-                      placeholder="Member name"
-                      className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                  <div className="p-3 bg-white border border-dashed border-[#C9D8E6] rounded-lg space-y-2">
+                    <ProfilePhotoPicker
+                      value={newMemberPhotoUrl}
+                      name={newMemberName || 'Member'}
+                      label="new team member photo"
+                      tone="navy"
+                      accessToken={accessToken}
+                      disabled={isSaving}
+                      onChange={setNewMemberPhotoUrl}
+                      onUploadPhoto={onUploadProfilePhoto}
                     />
-                    <input
-                      type="text"
-                      value={newMemberRole}
-                      onChange={(e) => setNewMemberRole(e.target.value)}
-                      placeholder="Role"
-                      className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
-                    />
-                    <input
-                      type="text"
-                      value={newMemberArea}
-                      onChange={(e) => setNewMemberArea(e.target.value)}
-                      placeholder="Area / District"
-                      className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddTeamMember}
-                      className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded hover:bg-[#DCE7F2]"
-                    >
-                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Add</span>
-                    </button>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        value={newMemberName}
+                        onChange={(e) => setNewMemberName(e.target.value)}
+                        placeholder="Member name"
+                        className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                      />
+                      <input
+                        type="text"
+                        value={newMemberRole}
+                        onChange={(e) => setNewMemberRole(e.target.value)}
+                        placeholder="Role"
+                        className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                      />
+                      <input
+                        type="text"
+                        value={newMemberArea}
+                        onChange={(e) => setNewMemberArea(e.target.value)}
+                        placeholder="Area / District"
+                        className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={newMemberFocus}
+                        onChange={(e) => setNewMemberFocus(e.target.value)}
+                        placeholder="Focus note (optional)"
+                        className="flex-1 px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddTeamMember}
+                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded hover:bg-[#DCE7F2] whitespace-nowrap"
+                      >
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Add</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -519,84 +736,223 @@ export function ProjectModal({
                   </p>
                   {communityFocalPeople.length > 0 && (
                     <div className="space-y-1.5">
-                      {communityFocalPeople.map((f) => (
-                        <div
-                          key={f.id}
-                          className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white border border-[#DCE4EC] rounded-lg text-xs"
-                        >
-                          <span className="truncate">
-                            <strong className="text-[#122334]">{f.name}</strong>
-                            {f.role ? ` · ${f.role}` : ''}
-                            {f.community ? ` · ${f.community}` : ''} — {f.status}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCommunityFocalPeople((prev) =>
-                                prev.filter((item) => item.id !== f.id)
-                              )
-                            }
-                            aria-label={`Remove community focal leader ${f.name}`}
-                            className="p-1 text-[#4B5E71] hover:text-red-700"
+                      {communityFocalPeople.map((f) =>
+                        editingFocalId === f.id && editFocalDraft ? (
+                          <div
+                            key={f.id}
+                            className="p-3 bg-[#FEF9F3] border border-[#F4CFA3] rounded-lg space-y-2"
                           >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
-                      ))}
+                            <ProfilePhotoPicker
+                              value={editFocalDraft.photoUrl ?? ''}
+                              name={editFocalDraft.name || f.name}
+                              label={`photo for ${f.name}`}
+                              tone="amber"
+                              accessToken={accessToken}
+                              disabled={isSaving}
+                              onChange={(nextUrl) =>
+                                setEditFocalDraft((prev) =>
+                                  prev ? { ...prev, photoUrl: nextUrl } : prev
+                                )
+                              }
+                              onUploadPhoto={onUploadProfilePhoto}
+                            />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <input
+                                type="text"
+                                value={editFocalDraft.name}
+                                onChange={(e) =>
+                                  setEditFocalDraft((prev) =>
+                                    prev ? { ...prev, name: e.target.value } : prev
+                                  )
+                                }
+                                placeholder="Focal person name"
+                                className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                              />
+                              <input
+                                type="text"
+                                value={editFocalDraft.role}
+                                onChange={(e) =>
+                                  setEditFocalDraft((prev) =>
+                                    prev ? { ...prev, role: e.target.value } : prev
+                                  )
+                                }
+                                placeholder="Community role"
+                                className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                              />
+                              <input
+                                type="text"
+                                value={editFocalDraft.community}
+                                onChange={(e) =>
+                                  setEditFocalDraft((prev) =>
+                                    prev ? { ...prev, community: e.target.value } : prev
+                                  )
+                                }
+                                placeholder="Village / Community site"
+                                className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                              />
+                              <select
+                                aria-label="Edit focal status"
+                                value={editFocalDraft.status}
+                                onChange={(e) =>
+                                  setEditFocalDraft((prev) =>
+                                    prev
+                                      ? { ...prev, status: e.target.value as FocalPersonStatus }
+                                      : prev
+                                  )
+                                }
+                                className="px-2 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                              >
+                                {FOCAL_STATUS_OPTIONS.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={editFocalDraft.mentorshipFocus}
+                                onChange={(e) =>
+                                  setEditFocalDraft((prev) =>
+                                    prev ? { ...prev, mentorshipFocus: e.target.value } : prev
+                                  )
+                                }
+                                placeholder="Mentorship focus"
+                                className="flex-1 px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingFocalId(null);
+                                  setEditFocalDraft(null);
+                                }}
+                                className="px-2.5 py-1.5 text-xs font-medium text-[#4B5E71]"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleSaveEditedFocal}
+                                className="px-2.5 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded hover:bg-[#964206]"
+                              >
+                                Update
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div
+                            key={f.id}
+                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white border border-[#DCE4EC] rounded-lg text-xs"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <ProfileAvatar
+                                src={f.photoUrl}
+                                name={f.name}
+                                accessToken={accessToken}
+                                size="sm"
+                                tone="amber"
+                              />
+                              <span className="truncate">
+                                <strong className="text-[#122334]">{f.name}</strong>
+                                {f.role ? ` · ${f.role}` : ''}
+                                {f.community ? ` · ${f.community}` : ''} — {f.status}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingFocalId(f.id);
+                                  setEditFocalDraft({ ...f });
+                                }}
+                                aria-label={`Edit community focal leader ${f.name}`}
+                                className="p-1 text-[#4B5E71] hover:text-[#163A59]"
+                              >
+                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCommunityFocalPeople((prev) =>
+                                    prev.filter((item) => item.id !== f.id)
+                                  )
+                                }
+                                aria-label={`Remove community focal leader ${f.name}`}
+                                className="p-1 text-[#4B5E71] hover:text-red-700"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      )}
                     </div>
                   )}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      value={newFocalName}
-                      onChange={(e) => setNewFocalName(e.target.value)}
-                      placeholder="Focal person name"
-                      className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                  <div className="p-3 bg-white border border-dashed border-[#F4CFA3] rounded-lg space-y-2">
+                    <ProfilePhotoPicker
+                      value={newFocalPhotoUrl}
+                      name={newFocalName || 'Focal Leader'}
+                      label="new community focal person photo"
+                      tone="amber"
+                      accessToken={accessToken}
+                      disabled={isSaving}
+                      onChange={setNewFocalPhotoUrl}
+                      onUploadPhoto={onUploadProfilePhoto}
                     />
-                    <input
-                      type="text"
-                      value={newFocalRole}
-                      onChange={(e) => setNewFocalRole(e.target.value)}
-                      placeholder="Community role (e.g. Water Committee Chair)"
-                      className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
-                    />
-                    <input
-                      type="text"
-                      value={newFocalCommunity}
-                      onChange={(e) => setNewFocalCommunity(e.target.value)}
-                      placeholder="Village / Community site"
-                      className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
-                    />
-                    <div className="flex items-center gap-1.5">
-                      <select
-                        aria-label="Focal status"
-                        value={newFocalStatus}
-                        onChange={(e) => setNewFocalStatus(e.target.value as FocalPersonStatus)}
-                        className="flex-1 px-2 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
-                      >
-                        {FOCAL_STATUS_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={handleAddFocalPerson}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded hover:bg-[#FDE9CE]"
-                      >
-                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Add</span>
-                      </button>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={newFocalName}
+                        onChange={(e) => setNewFocalName(e.target.value)}
+                        placeholder="Focal person name"
+                        className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                      />
+                      <input
+                        type="text"
+                        value={newFocalRole}
+                        onChange={(e) => setNewFocalRole(e.target.value)}
+                        placeholder="Community role (e.g. Water Committee Chair)"
+                        className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                      />
+                      <input
+                        type="text"
+                        value={newFocalCommunity}
+                        onChange={(e) => setNewFocalCommunity(e.target.value)}
+                        placeholder="Village / Community site"
+                        className="px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          aria-label="Focal status"
+                          value={newFocalStatus}
+                          onChange={(e) => setNewFocalStatus(e.target.value as FocalPersonStatus)}
+                          className="flex-1 px-2 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                        >
+                          {FOCAL_STATUS_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={handleAddFocalPerson}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded hover:bg-[#FDE9CE] whitespace-nowrap"
+                        >
+                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Add</span>
+                        </button>
+                      </div>
                     </div>
+                    <input
+                      type="text"
+                      value={newFocalFocus}
+                      onChange={(e) => setNewFocalFocus(e.target.value)}
+                      placeholder="Mentorship focus (optional — e.g. solar pump maintenance & hygiene outreach)"
+                      className="w-full px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    value={newFocalFocus}
-                    onChange={(e) => setNewFocalFocus(e.target.value)}
-                    placeholder="Mentorship focus (optional — e.g. solar pump maintenance & hygiene outreach)"
-                    className="w-full px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded bg-white"
-                  />
                 </div>
               </div>
             )}

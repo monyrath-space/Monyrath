@@ -897,3 +897,118 @@ test('buildCoordinatorProfiles groups linked projects by coordinator and compute
   assert.ok(unassigned2026);
   assert.equal(unassigned2026.totalEvents, 0); // Rural Literacy only had a 2025 event
 });
+
+test('profile photo URL sanitization, initials, validation, and Sheets round-tripping', async () => {
+  const {
+    SHEET_HEADERS,
+    buildCoordinatorProfiles,
+    getInitials,
+    projectsToRows,
+    rowsToProjects,
+    sanitizeProfilePhotoUrl,
+    validateProjectInput,
+  } = await import('./reportLogic');
+
+  assert.equal(SHEET_HEADERS.Projects[13], 'coordinatorPhotoUrl');
+  assert.equal(getInitials('Mr. Monyrath'), 'MO');
+  assert.equal(getInitials('Mrs. Bopha Keo'), 'BK');
+  assert.equal(getInitials('Sokha Chan'), 'SC');
+  assert.equal(getInitials(''), '?');
+
+  // Safe vs unsafe URLs
+  assert.equal(
+    sanitizeProfilePhotoUrl('https://drive.google.com/file/d/abc123XYZ/view'),
+    'https://lh3.googleusercontent.com/d/abc123XYZ=w1600'
+  );
+  assert.equal(sanitizeProfilePhotoUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeProfilePhotoUrl('data:image/svg+xml;base64,PHN2Zz4='), '');
+  const validDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+  assert.equal(sanitizeProfilePhotoUrl(validDataUrl), validDataUrl);
+
+  // Validation rejects unsafe schemes
+  assert.match(
+    validateProjectInput({
+      name: 'Clean Water',
+      code: 'CW',
+      lead: 'Mr. Monyrath',
+      coordinatorPhotoUrl: 'javascript:alert(1)',
+      location: 'Kumi',
+      status: 'Active',
+      targetBeneficiaries: 100,
+      description: '',
+    }) ?? '',
+    /photo/i
+  );
+  assert.match(
+    validateProjectInput({
+      name: 'Clean Water',
+      code: 'CW',
+      lead: 'Mr. Monyrath',
+      location: 'Kumi',
+      status: 'Active',
+      targetBeneficiaries: 100,
+      description: '',
+      teamMembers: [
+        {
+          id: 'tm1',
+          name: 'Sokha',
+          role: 'Engineer',
+          area: 'Kumi',
+          photoUrl: 'data:text/html;base64,PGgxPkhpPC9oMT4=',
+        },
+      ],
+    }) ?? '',
+    /photo/i
+  );
+
+  // Sheets round-trip + coordinator profile carries avatar from second linked project
+  const projectsWithPhotos: NgoProject[] = [
+    {
+      ...sampleProjects[0],
+      id: 'prj_a',
+      name: 'Water Access',
+      lead: 'Mr. Monyrath',
+      coordinatorPhotoUrl: '',
+      teamMembers: [
+        {
+          id: 'tm_1',
+          name: 'Sokha Chan',
+          role: 'Field Engineer',
+          area: 'Preah Vihear',
+          focusNote: 'Pump installation',
+          photoUrl: 'https://example.org/sokha.jpg',
+        },
+      ],
+      communityFocalPeople: [
+        {
+          id: 'fp_1',
+          name: 'Mrs. Bopha Keo',
+          role: 'Water Chair',
+          community: 'Kulen',
+          mentorshipFocus: 'Daily testing',
+          status: 'Active Mentor',
+          photoUrl: validDataUrl,
+        },
+      ],
+    },
+    {
+      ...sampleProjects[0],
+      id: 'prj_b',
+      name: 'Hygiene Outreach',
+      lead: 'mr. monyrath',
+      coordinatorPhotoUrl: 'https://example.org/monyrath.jpg',
+    },
+  ];
+
+  const rows = projectsToRows(projectsWithPhotos);
+  const parsed = rowsToProjects(rows, 'u1');
+  assert.equal(parsed[0].teamMembers?.[0].photoUrl, 'https://example.org/sokha.jpg');
+  assert.equal(parsed[0].communityFocalPeople?.[0].photoUrl, validDataUrl);
+  assert.equal(parsed[1].coordinatorPhotoUrl, 'https://example.org/monyrath.jpg');
+
+  const profiles = buildCoordinatorProfiles(parsed, sampleAlbums, samplePhotos, 'all');
+  const monyrath = profiles.find((p) => p.coordinatorName === 'Mr. Monyrath');
+  assert.ok(monyrath);
+  assert.equal(monyrath.coordinatorPhotoUrl, 'https://example.org/monyrath.jpg');
+});
+

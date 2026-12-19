@@ -27,6 +27,7 @@ import type {
   TrashItem,
   TrashItemKind,
 } from '../types';
+import { sanitizeProfilePhotoUrl } from '../utils/reportLogic';
 
 export interface ViewerAccessRequest {
   userId: string;
@@ -238,12 +239,13 @@ export async function loadPageBundle(pageId: string): Promise<{
       const rawFocal = Array.isArray(p.communityFocalPeople) ? p.communityFocalPeople : [];
       const teamMembers: ProjectTeamMember[] = rawTeam
         .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
-        .map((item, idx) => ({
+        .map((item, idx): ProjectTeamMember => ({
           id: String(item.id || `tm_${docSnap.id}_${idx}`),
           name: String(item.name ?? '').trim(),
           role: String(item.role ?? '').trim(),
           area: String(item.area ?? '').trim(),
           focusNote: String(item.focusNote ?? '').trim(),
+          photoUrl: sanitizeProfilePhotoUrl(item.photoUrl as string | undefined),
         }))
         .filter((item) => item.name.length > 0);
       const validFocalStatuses = new Set<FocalPersonStatus>([
@@ -253,7 +255,7 @@ export async function loadPageBundle(pageId: string): Promise<{
       ]);
       const communityFocalPeople: CommunityFocalPerson[] = rawFocal
         .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
-        .map((item, idx) => {
+        .map((item, idx): CommunityFocalPerson => {
           const st = String(item.status ?? 'Active Mentor') as FocalPersonStatus;
           return {
             id: String(item.id || `fp_${docSnap.id}_${idx}`),
@@ -262,6 +264,7 @@ export async function loadPageBundle(pageId: string): Promise<{
             community: String(item.community ?? '').trim(),
             mentorshipFocus: String(item.mentorshipFocus ?? '').trim(),
             status: validFocalStatuses.has(st) ? st : 'Active Mentor',
+            photoUrl: sanitizeProfilePhotoUrl(item.photoUrl as string | undefined),
           };
         })
         .filter((item) => item.name.length > 0);
@@ -274,6 +277,7 @@ export async function loadPageBundle(pageId: string): Promise<{
         lead: String(p.lead ?? ''),
         coordinatorRole: String(p.coordinatorRole ?? ''),
         coordinatorNote: String(p.coordinatorNote ?? ''),
+        coordinatorPhotoUrl: sanitizeProfilePhotoUrl(p.coordinatorPhotoUrl as string | undefined),
         location: String(p.location ?? ''),
         status: (p.status as ProjectStatus) || 'Active',
         targetBeneficiaries: Number(p.targetBeneficiaries ?? 0),
@@ -377,6 +381,7 @@ export async function saveProjectDoc(
         role: m.role.trim().slice(0, 120),
         area: m.area.trim().slice(0, 160),
         focusNote: (m.focusNote ?? '').trim().slice(0, 240),
+        photoUrl: sanitizeProfilePhotoUrl(m.photoUrl),
       }));
     const safeFocal = (project.communityFocalPeople ?? [])
       .filter((f) => f.name.trim().length > 0)
@@ -388,6 +393,7 @@ export async function saveProjectDoc(
         community: f.community.trim().slice(0, 180),
         mentorshipFocus: f.mentorshipFocus.trim().slice(0, 240),
         status: f.status,
+        photoUrl: sanitizeProfilePhotoUrl(f.photoUrl),
       }));
     const payload = {
       name: project.name.slice(0, 120),
@@ -395,6 +401,7 @@ export async function saveProjectDoc(
       lead: project.lead.slice(0, 120),
       coordinatorRole: (project.coordinatorRole ?? '').slice(0, 120),
       coordinatorNote: (project.coordinatorNote ?? '').slice(0, 500),
+      coordinatorPhotoUrl: sanitizeProfilePhotoUrl(project.coordinatorPhotoUrl),
       location: project.location.slice(0, 180),
       status: project.status,
       targetBeneficiaries: Math.max(0, Math.round(project.targetBeneficiaries || 0)),
@@ -612,6 +619,7 @@ function sanitizeProjectForStorage(project: NgoProject) {
       role: m.role.trim().slice(0, 120),
       area: m.area.trim().slice(0, 160),
       focusNote: (m.focusNote ?? '').trim().slice(0, 240),
+      photoUrl: sanitizeProfilePhotoUrl(m.photoUrl),
     }));
   const safeFocal = (project.communityFocalPeople ?? [])
     .filter((f) => f.name.trim().length > 0)
@@ -623,6 +631,7 @@ function sanitizeProjectForStorage(project: NgoProject) {
       community: f.community.trim().slice(0, 180),
       mentorshipFocus: f.mentorshipFocus.trim().slice(0, 240),
       status: f.status,
+      photoUrl: sanitizeProfilePhotoUrl(f.photoUrl),
     }));
   return {
     id: project.id.slice(0, 128),
@@ -632,6 +641,7 @@ function sanitizeProjectForStorage(project: NgoProject) {
     lead: project.lead.slice(0, 120),
     coordinatorRole: (project.coordinatorRole ?? '').slice(0, 120),
     coordinatorNote: (project.coordinatorNote ?? '').slice(0, 500),
+    coordinatorPhotoUrl: sanitizeProfilePhotoUrl(project.coordinatorPhotoUrl),
     location: project.location.slice(0, 180),
     status: project.status,
     targetBeneficiaries: Math.max(0, Math.round(project.targetBeneficiaries || 0)),
