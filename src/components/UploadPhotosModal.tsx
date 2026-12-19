@@ -5,6 +5,7 @@ import {
   FolderPlus,
   ImagePlus,
   Loader2,
+  Minimize2,
   Trash2,
   Upload,
   X,
@@ -87,6 +88,7 @@ export function UploadPhotosModal({
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isCheckingDuplicates, setIsCheckingDuplicates] = useState(false);
+  const [isMinimized, setIsMinimized] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<BatchUploadProgressState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,6 +106,7 @@ export function UploadPhotosModal({
     }
     setStaged([]);
     setUploadProgress(null);
+    setIsMinimized(false);
     setError(null);
     setNewTitle('');
     setNewPlace('');
@@ -339,6 +342,50 @@ export function UploadPhotosModal({
       ? 'text-[#B45309]'
       : 'text-[#163A59]';
 
+  // A minimized upload deliberately stays mounted so its Promise, progress
+  // callbacks, and staged image data continue while the user browses.
+  if (isMinimized) {
+    return (
+      <button
+        type="button"
+        onClick={() => setIsMinimized(false)}
+        aria-label="Show photo upload progress"
+        className="no-print fixed bottom-5 right-5 z-50 w-[min(22rem,calc(100vw-2.5rem))] rounded-xl border border-[#9FC0DA] bg-white p-4 text-left shadow-2xl transition hover:border-[#163A59] focus:outline-none focus:ring-2 focus:ring-[#B45309]"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F0F6]">
+            {isUploading ? (
+              <Loader2 className="h-5 w-5 animate-spin text-[#163A59]" aria-hidden="true" />
+            ) : uploadProgress?.status === 'failed' || uploadProgress?.status === 'partial' ? (
+              <AlertCircle className="h-5 w-5 text-red-700" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-5 w-5 text-emerald-700" aria-hidden="true" />
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-[#122334]">
+              {isUploading ? 'Uploading photos in background' : `Upload ${progressStatusLabel.toLowerCase()}`}
+            </span>
+            <span className="mt-0.5 block text-xs text-[#4B5E71]">
+              {uploadProgress
+                ? `${uploadProgress.completed} of ${uploadProgress.total} uploaded • ${uploadProgress.percent}%`
+                : 'Tap to reopen upload details'}
+            </span>
+          </span>
+          <span className="text-xs font-semibold text-[#B45309]">Show</span>
+        </div>
+        {uploadProgress && (
+          <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-[#DCE4EC]">
+            <span
+              className={`block h-full rounded-full ${progressBarColor}`}
+              style={{ width: `${uploadProgress.percent}%` }}
+            />
+          </span>
+        )}
+      </button>
+    );
+  }
+
   return (
     <div
       role="dialog"
@@ -358,15 +405,28 @@ export function UploadPhotosModal({
                 : 'Connect Google Drive from the page header to store originals directly in your Drive folder, or stage locally to preview.'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isUploading}
-            aria-label="Close upload dialog"
-            className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors disabled:opacity-40"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-1">
+            {isUploading && (
+              <button
+                type="button"
+                onClick={() => setIsMinimized(true)}
+                aria-label="Continue upload in background"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-white/90 hover:bg-white/10 hover:text-white"
+              >
+                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                Continue in background
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isUploading}
+              aria-label="Close upload dialog"
+              className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors disabled:opacity-40"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
