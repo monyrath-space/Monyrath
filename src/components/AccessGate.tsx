@@ -43,9 +43,14 @@ export function AccessGate({
   };
 
   return (
-    <main className="min-h-screen bg-[#F3F6F8] flex items-center justify-center p-6">
-      <section className="max-w-md w-full bg-white border border-[#DCE4EC] rounded-2xl shadow-sm p-8 text-center">
-        <div className="mx-auto w-12 h-12 rounded-full bg-[#E9F0F6] text-[#163A59] flex items-center justify-center">
+    <main className="relative isolate min-h-screen overflow-hidden bg-[#F3F6F8] flex items-center justify-center p-4 sm:p-6">
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div className="absolute -top-28 right-[-5rem] h-72 w-72 rounded-full bg-[#D7E8F4] blur-3xl" />
+        <div className="absolute -bottom-28 left-[-5rem] h-72 w-72 rounded-full bg-[#FBE3BF] blur-3xl" />
+      </div>
+      <section className="max-w-md w-full bg-white border border-[#C9D8E6] rounded-3xl shadow-xl shadow-[#163A59]/10 p-8 sm:p-10 text-center">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#B45309]">Private visitor access</p>
+        <div className="mt-4 mx-auto w-14 h-14 rounded-2xl bg-[#E9F0F6] text-[#163A59] flex items-center justify-center shadow-sm">
           {requestSent ? (
             <MailCheck className="w-6 h-6" aria-hidden="true" />
           ) : (
@@ -59,7 +64,7 @@ export function AccessGate({
             ? 'Access request sent'
             : user
             ? 'This archive needs approval'
-            : 'Sign in to view this archive'}
+            : 'Welcome to NGO Field Work Update'}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[#4B5E71]">
           {showLoading
@@ -68,7 +73,7 @@ export function AccessGate({
             ? 'The archive owner can approve your Gmail address from their viewer list. Return to this same link after they approve you.'
             : user
             ? 'You are signed in. Send an access request to the archive owner, who can approve or remove viewers at any time.'
-            : 'This is a restricted view-only archive. Sign in with the Google account you want the owner to approve.'}
+            : 'Thank you for your interest in this community work. Sign in with the Gmail address you want the archive owner to approve.'}
         </p>
 
         {message && (

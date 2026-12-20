@@ -151,6 +151,7 @@ import { EditPageModal } from './components/EditPageModal';
 import { ArchiveSearchModal } from './components/ArchiveSearchModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { AccessGate } from './components/AccessGate';
+import { ArchiveWelcomeGate } from './components/ArchiveWelcomeGate';
 import { HowToUseModal } from './components/HowToUseModal';
 import { TrashModal } from './components/TrashModal';
 
@@ -158,6 +159,10 @@ const LOCAL_TRASH_STORAGE_KEY = 'horizon_trash_v1';
 const LOCAL_ACTIVITY_STORAGE_KEY = 'horizon_activity_events_v1';
 const ANON_VISITOR_KEY_STORAGE = 'horizon_visitor_key_v1';
 const SESSION_ID_STORAGE = 'horizon_session_id_v1';
+
+function isArchiveOwnerEmail(email?: string | null): boolean {
+  return (email ?? '').trim().toLowerCase() === ACTIVITY_ADMIN_EMAIL;
+}
 
 const MONTH_FILTER_OPTIONS = [
   { value: '01', label: 'January' },
@@ -244,6 +249,7 @@ export default function App() {
   const [pendingAccessRequests, setPendingAccessRequests] = useState<ViewerAccessRequest[]>([]);
   const [isViewerAccessLoading, setIsViewerAccessLoading] = useState(false);
   const [isRefreshingShared, setIsRefreshingShared] = useState(false);
+  const [rootAccessMessage, setRootAccessMessage] = useState<string | null>(null);
 
   // Core NGO Archive State
   const [page, setPage] = useState<NgoPage>(() => {
@@ -901,7 +907,11 @@ export default function App() {
     const unsubscribe = initAuth(({ user: authUser, accessToken: token, ready }) => {
       setUser(authUser);
       setAccessToken(token);
-      if (authUser && !shareSlugFromUrl) {
+      // The plain published URL is a private welcome screen. Only the archive
+      // owner can load a management workspace there; invited viewers must use
+      // their protected ?share= link so we never create an empty workspace for
+      // an unapproved visitor or expose seed content before access is checked.
+      if (authUser && !shareSlugFromUrl && isArchiveOwnerEmail(authUser.email)) {
         setIsLoadingPage(true);
         setAuthReady(ready);
         void loadOrCreateUserWorkspace(authUser, token);
@@ -916,6 +926,7 @@ export default function App() {
   const handleSignIn = async () => {
     setIsSigningIn(true);
     setStatusBanner(null);
+    setRootAccessMessage(null);
     if (shareSlugFromUrl) {
       setShareAccessMessage(null);
     }
@@ -934,6 +945,9 @@ export default function App() {
       if (shareSlugFromUrl) {
         setShareAccessMessage(formatViewerSignInError(err));
       } else {
+        setRootAccessMessage(
+          err instanceof Error ? err.message : 'Google sign-in was cancelled or failed.'
+        );
         setStatusBanner({
           type: 'error',
           text:
@@ -942,6 +956,24 @@ export default function App() {
               : 'Google sign-in was cancelled or failed.',
         });
       }
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  // Uses identity-only Google sign-in for visitors at the plain website URL.
+  // This avoids asking an invited viewer for the archive owner's Drive scope.
+  const handleVisitorSignIn = async () => {
+    setIsSigningIn(true);
+    setRootAccessMessage(null);
+    try {
+      const { user: signedInUser } = await viewerGoogleSignIn();
+      setUser(signedInUser);
+      setAccessToken(null);
+    } catch (err) {
+      setRootAccessMessage(
+        err instanceof Error ? formatViewerSignInError(err) : 'Google sign-in was cancelled or failed.'
+      );
     } finally {
       setIsSigningIn(false);
     }
@@ -958,6 +990,7 @@ export default function App() {
     setShareAccessMessage(null);
     setShareNotFound(false);
     setShareNotFoundReason(null);
+    setRootAccessMessage(null);
     setPage(SEED_PAGE);
     setProjects(SEED_PROJECTS);
     setAlbums(SEED_ALBUMS);
@@ -3066,6 +3099,29 @@ export default function App() {
         }}
         onRequestAccess={() => {
           void handleRequestViewerAccess();
+        }}
+      />
+    );
+  }
+
+  // Never render the local starter archive at the plain GitHub Pages address.
+  // The owner signs in here; approved viewers continue through their individual
+  // protected link, which can safely identify the correct Firestore page.
+  if (!shareSlugFromUrl && (!authReady || !user || !isArchiveOwnerEmail(user.email))) {
+    return (
+      <ArchiveWelcomeGate
+        authReady={authReady}
+        user={user}
+        isSigningIn={isSigningIn}
+        message={rootAccessMessage}
+        onViewerSignIn={() => {
+          void handleVisitorSignIn();
+        }}
+        onOwnerSignIn={() => {
+          void handleSignIn();
+        }}
+        onSignOut={() => {
+          void handleSignOut();
         }}
       />
     );
