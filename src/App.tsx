@@ -2061,6 +2061,10 @@ export default function App() {
   const handleCreateDriveFolders = async () => {
     const token = getAccessToken();
     if (!token) {
+      // `getAccessToken` also clears an expired token from session storage.
+      // Keep the React state in step so the workspace immediately replaces
+      // stale Drive controls with the explicit reconnect button.
+      setAccessToken(null);
       setStatusBanner({
         type: 'error',
         text: 'Connect / reconnect Google Drive first. Your protected share link is unchanged.',
@@ -2448,6 +2452,10 @@ export default function App() {
   const executePushToSpreadsheet = async (targetSpreadsheetId: string) => {
     const token = getAccessToken();
     if (!token) {
+      // An expired session-storage token is removed by `getAccessToken`.
+      // Reflect that in React immediately, so the owner gets the reconnect
+      // control rather than stale Drive actions after a failed sync attempt.
+      setAccessToken(null);
       setStatusBanner({
         type: 'error',
         text: 'Connect / reconnect Google Drive first. Your protected share link is unchanged.',
