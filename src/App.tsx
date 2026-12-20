@@ -140,7 +140,7 @@ import { TeamCommunityHub } from './components/TeamCommunityHub';
 import { AboutArchivePage } from './components/AboutArchivePage';
 import { AnnualSummaryView } from './components/AnnualSummaryView';
 import { SheetDataWorkspace } from './components/SheetDataWorkspace';
-import { ActivityDashboard } from './components/ActivityDashboard';
+import { ActivityDashboard, type SystemHealthIssue } from './components/ActivityDashboard';
 import { PhotoLightboxModal } from './components/PhotoLightboxModal';
 import { EventAlbumModal } from './components/EventAlbumModal';
 import { ProjectModal } from './components/ProjectModal';
@@ -236,6 +236,12 @@ export default function App() {
     secondaryLabel?: string;
     onSecondary?: () => void;
   } | null>(null);
+  const [isBrowserOnline, setIsBrowserOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+  const [lastSystemCheckAt, setLastSystemCheckAt] = useState<string | null>(null);
+  const [systemHealthIssues, setSystemHealthIssues] = useState<SystemHealthIssue[]>([]);
+  const [isCheckingSystemHealth, setIsCheckingSystemHealth] = useState(false);
 
   // Share / View-Only State
   const [shareSlugFromUrl] = useState<string | null>(() =>
@@ -406,6 +412,16 @@ export default function App() {
     userEmail: user?.email,
     pageOwnerId: page.ownerId,
   });
+
+  useEffect(() => {
+    const updateNetworkStatus = () => setIsBrowserOnline(navigator.onLine);
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+    return () => {
+      window.removeEventListener('online', updateNetworkStatus);
+      window.removeEventListener('offline', updateNetworkStatus);
+    };
+  }, []);
 
   useEffect(() => {
     if (isCloudSynced || isViewOnly) return;
@@ -2449,6 +2465,83 @@ export default function App() {
     user,
   ]);
 
+  const handleRunSystemHealthCheck = async () => {
+    if (!canViewActivity || !user) return;
+
+    setIsCheckingSystemHealth(true);
+    const issues: SystemHealthIssue[] = [];
+    const addIssue = (area: SystemHealthIssue['area'], message: string) => {
+      if (!issues.some((issue) => issue.area === area)) issues.push({ area, message });
+    };
+
+    try {
+      if (!navigator.onLine) {
+        addIssue('website', 'This browser is offline, so the live archive cannot be verified.');
+      } else {
+        try {
+          const healthUrl = new URL(window.location.href);
+          healthUrl.search = '';
+          healthUrl.hash = '';
+          const response = await fetch(healthUrl.toString(), { cache: 'no-store' });
+          if (!response.ok) {
+            addIssue('website', `The public archive returned HTTP ${response.status}.`);
+          }
+        } catch {
+          addIssue('website', 'The public archive could not be reached from this browser.');
+        }
+      }
+
+      if (!isCloudSynced) {
+        addIssue('database', 'The archive database is not connected in this session.');
+      } else {
+        try {
+          const freshArchive = await loadPageBundle(user.uid, { preferServer: true });
+          if (!freshArchive) {
+            addIssue('database', 'The archive database did not return this owner workspace.');
+          }
+        } catch {
+          addIssue('database', 'The archive database could not be reached for a fresh check.');
+        }
+      }
+
+      if (page.spreadsheetId) {
+        const token = getAccessToken();
+        if (!token) {
+          addIssue('drive', 'Google Drive permission has expired. Reconnect Google Drive.');
+          addIssue('sheet', 'The linked Google Sheet cannot be checked until Google Drive is reconnected.');
+        } else {
+          try {
+            await pullAllFromSpreadsheet({
+              accessToken: token,
+              spreadsheetId: page.spreadsheetId,
+              currentPage: page,
+              ownerId: user.uid,
+            });
+          } catch {
+            addIssue('sheet', 'The linked Google Sheet could not be read during this check.');
+          }
+        }
+      }
+
+      const checkedAt = new Date().toISOString();
+      setLastSystemCheckAt(checkedAt);
+      setSystemHealthIssues(issues);
+      setStatusBanner(
+        issues.length === 0
+          ? {
+              type: 'success',
+              text: 'System health check complete: website, archive database, and connected services are ready.',
+            }
+          : {
+              type: 'error',
+              text: `System health check found ${issues.length} item${issues.length === 1 ? '' : 's'} that need attention. Open Activity for details.`,
+            }
+      );
+    } finally {
+      setIsCheckingSystemHealth(false);
+    }
+  };
+
   const executePushToSpreadsheet = async (targetSpreadsheetId: string) => {
     const token = getAccessToken();
     if (!token) {
@@ -4482,12 +4575,23 @@ export default function App() {
             isLoading={isLoadingActivity}
             isClearing={isClearingActivity}
             isCloudSynced={isCloudSynced}
+            isBrowserOnline={isBrowserOnline}
+            hasDriveConnection={Boolean(accessToken)}
+            hasLinkedSheet={Boolean(page.spreadsheetId)}
+            isAutoSyncEnabled={autoSyncSheet}
+            lastSheetSyncAt={lastSyncedAt}
+            lastSystemCheckAt={lastSystemCheckAt}
+            healthIssues={systemHealthIssues}
+            isCheckingSystemHealth={isCheckingSystemHealth}
             onRefresh={() => {
               if (user && isCloudSynced) {
                 void refreshActivityEvents(user.uid);
               }
             }}
             onClearHistory={() => setPendingConfirm({ kind: 'clear-activity' })}
+            onRunSystemHealthCheck={() => {
+              void handleRunSystemHealthCheck();
+            }}
           />
         ) : (
           <AnnualSummaryView

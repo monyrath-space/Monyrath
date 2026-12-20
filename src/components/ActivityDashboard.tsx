@@ -1,11 +1,18 @@
 import { useMemo, useState } from 'react';
 import {
+  CircleAlert,
+  CircleCheck,
+  Cloud,
   Download,
   Eye,
+  HardDrive,
   Printer,
   RefreshCw,
   Search,
+  Server,
   ShieldCheck,
+  TableProperties,
+  TabletSmartphone,
   Trash2,
   UserCheck,
   Users,
@@ -18,13 +25,29 @@ import {
   type ActivityTimeframe,
 } from '../utils/activityLogic';
 
+export type SystemHealthArea = 'website' | 'database' | 'drive' | 'sheet' | 'appsheet';
+
+export interface SystemHealthIssue {
+  area: SystemHealthArea;
+  message: string;
+}
+
 interface ActivityDashboardProps {
   events: ActivityEvent[];
   isLoading: boolean;
   isClearing: boolean;
   isCloudSynced: boolean;
+  isBrowserOnline: boolean;
+  hasDriveConnection: boolean;
+  hasLinkedSheet: boolean;
+  isAutoSyncEnabled: boolean;
+  lastSheetSyncAt: string | null;
+  lastSystemCheckAt: string | null;
+  healthIssues: SystemHealthIssue[];
+  isCheckingSystemHealth: boolean;
   onRefresh: () => void;
   onClearHistory: () => void;
+  onRunSystemHealthCheck: () => void;
 }
 
 const ACTION_LABELS: Record<ActivityAction, string> = {
@@ -46,8 +69,17 @@ export function ActivityDashboard({
   isLoading,
   isClearing,
   isCloudSynced,
+  isBrowserOnline,
+  hasDriveConnection,
+  hasLinkedSheet,
+  isAutoSyncEnabled,
+  lastSheetSyncAt,
+  lastSystemCheckAt,
+  healthIssues,
+  isCheckingSystemHealth,
   onRefresh,
   onClearHistory,
+  onRunSystemHealthCheck,
 }: ActivityDashboardProps) {
   const [timeframe, setTimeframe] = useState<ActivityTimeframe>('30d');
   const [actionFilter, setActionFilter] = useState<ActivityAction | 'all'>('all');
@@ -80,6 +112,82 @@ export function ActivityDashboard({
     link.remove();
     URL.revokeObjectURL(url);
   };
+
+  const issueFor = (area: SystemHealthArea) =>
+    healthIssues.find((issue) => issue.area === area)?.message ?? null;
+
+  const formatCheckTime = (timestamp: string | null) => {
+    if (!timestamp) return 'Not checked in this session yet';
+    const parsed = new Date(timestamp);
+    if (Number.isNaN(parsed.getTime())) return 'Recently checked';
+    return parsed.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  };
+
+  const healthItems = [
+    {
+      area: 'website' as const,
+      label: 'Website session',
+      Icon: Server,
+      state: !isBrowserOnline || issueFor('website') ? 'attention' : 'healthy',
+      detail:
+        issueFor('website') ??
+        (isBrowserOnline
+          ? 'This browser can reach the live archive.'
+          : 'This browser is offline. Visitors may be unable to load the archive.'),
+    },
+    {
+      area: 'database' as const,
+      label: 'Archive database',
+      Icon: Cloud,
+      state: !isCloudSynced || issueFor('database') ? 'attention' : 'healthy',
+      detail:
+        issueFor('database') ??
+        (isCloudSynced
+          ? 'Firebase archive data is connected.'
+          : 'The archive database is not connected in this session.'),
+    },
+    {
+      area: 'drive' as const,
+      label: 'Google Drive',
+      Icon: HardDrive,
+      state: hasDriveConnection && !issueFor('drive') ? 'healthy' : 'attention',
+      detail:
+        issueFor('drive') ??
+        (hasDriveConnection
+          ? 'Owner Drive permission is active for this session.'
+          : 'Reconnect Google Drive before uploading or syncing files.'),
+    },
+    {
+      area: 'sheet' as const,
+      label: 'Google Sheet',
+      Icon: TableProperties,
+      state: !hasLinkedSheet ? 'inactive' : issueFor('sheet') ? 'attention' : 'healthy',
+      detail: !hasLinkedSheet
+        ? 'No Sheet is linked to this archive.'
+        : issueFor('sheet') ??
+          (lastSheetSyncAt
+            ? `Last data check: ${formatCheckTime(lastSheetSyncAt)}.`
+            : 'Linked and ready to check.'),
+    },
+    {
+      area: 'appsheet' as const,
+      label: 'AppSheet data bridge',
+      Icon: TabletSmartphone,
+      state: !hasLinkedSheet
+        ? 'inactive'
+        : !isAutoSyncEnabled || !hasDriveConnection || issueFor('sheet')
+          ? 'attention'
+          : 'healthy',
+      detail: !hasLinkedSheet
+        ? 'Link a Google Sheet before AppSheet updates can reach the website.'
+        : !isAutoSyncEnabled
+          ? 'Automatic Sheet checks are paused.'
+          : !hasDriveConnection
+            ? 'Reconnect Google Drive to receive AppSheet changes.'
+            : issueFor('sheet') ??
+              'Ready: owner sessions check the linked Sheet for AppSheet updates every 30 seconds.',
+    },
+  ];
 
   return (
     <section aria-label="Activity Analytics Dashboard" className="space-y-6">
@@ -180,6 +288,76 @@ export function ActivityDashboard({
           </div>
         </div>
       </div>
+
+      <section aria-label="Owner system health and synchronization" className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-[var(--color-forest-green)]" aria-hidden="true" />
+              <h3 className="font-serif text-xl font-semibold text-[var(--color-slate-navy-ink)]">
+                System Health &amp; Sync
+              </h3>
+            </div>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
+              Owner-only connection status. Run a safe read-only check whenever something looks wrong.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onRunSystemHealthCheck}
+            disabled={isCheckingSystemHealth}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] transition-colors hover:bg-[var(--color-forest-soft-hover)] disabled:cursor-wait disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 ${isCheckingSystemHealth ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>{isCheckingSystemHealth ? 'Checking…' : 'Run health check'}</span>
+          </button>
+        </div>
+
+        <p className="mt-3 text-xs text-[var(--color-slate-navy-muted)]">
+          {lastSystemCheckAt ? `Last complete check: ${formatCheckTime(lastSystemCheckAt)}.` : 'No complete health check has run in this browser session yet.'}
+        </p>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {healthItems.map(({ area, label, Icon, state, detail }) => {
+            const healthy = state === 'healthy';
+            const inactive = state === 'inactive';
+            return (
+              <div
+                key={area}
+                className={`rounded-lg border p-3 ${
+                  healthy
+                    ? 'border-[var(--color-forest-border)] bg-[var(--color-forest-soft)]'
+                    : inactive
+                      ? 'border-[var(--color-ivory-border)] bg-[var(--color-paper)]'
+                      : 'border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)]'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  {healthy ? (
+                    <CircleCheck className="h-4 w-4 shrink-0 text-[var(--color-forest-green)]" aria-hidden="true" />
+                  ) : inactive ? (
+                    <Icon className="h-4 w-4 shrink-0 text-[var(--color-slate-navy-muted)]" aria-hidden="true" />
+                  ) : (
+                    <CircleAlert className="h-4 w-4 shrink-0 text-[var(--color-muted-crimson)]" aria-hidden="true" />
+                  )}
+                  <span className="text-xs font-bold text-[var(--color-slate-navy)]">{label}</span>
+                </div>
+                <p className="mt-2 text-[11px] leading-relaxed text-[var(--color-slate-navy-muted)]">{detail}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {healthIssues.length > 0 && (
+          <p role="alert" className="mt-4 rounded-lg border border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)] px-3 py-2 text-xs leading-relaxed text-[var(--color-muted-crimson-dark)]">
+            Attention needed: {healthIssues.map((issue) => issue.message).join(' ')}
+          </p>
+        )}
+
+        <p className="mt-4 text-[11px] leading-relaxed text-[var(--color-slate-navy-muted)]">
+          This panel appears only for the archive owner. It never exposes connection details to approved viewers. A fully offline website cannot run its own check, so the separate availability monitor remains the backup for complete outages.
+        </p>
+      </section>
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
