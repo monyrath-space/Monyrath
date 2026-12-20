@@ -55,7 +55,7 @@ export function PageProfileHeader({
 }: PageProfileHeaderProps) {
   return (
     <section className="no-print bg-white border-b border-[#DCE4EC]">
-      <div className="w-full max-w-[1920px] mx-auto lg:px-10">
+      <div className="w-full max-w-none mx-auto lg:px-10">
         {/* Facebook-Page Cover Banner */}
         <div className="relative h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-[#163A59]/15 overflow-hidden lg:rounded-b-xl">
           <ResilientPhoto

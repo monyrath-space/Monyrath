@@ -24,7 +24,7 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header className="no-print sticky top-0 z-30 bg-[#163A59] text-white border-b border-[#0F2B44] shadow-xs">
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
+      <div className="w-full max-w-none mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single text element wordmark */}
         <a
           href="#top"
