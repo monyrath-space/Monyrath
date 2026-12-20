@@ -36,7 +36,7 @@ import type {
   TrashItem,
   TrashItemKind,
 } from '../types';
-import { sanitizeProfilePhotoUrl } from '../utils/reportLogic';
+import { normalizeCoverImageUrls, sanitizeProfilePhotoUrl } from '../utils/reportLogic';
 
 export interface ViewerAccessRequest {
   userId: string;
@@ -266,6 +266,8 @@ export async function loadPageBundle(
     const pageSnap = await readDocFresh(doc(db, 'pages', pageId), preferServer);
     if (!pageSnap.exists()) return null;
     const d = pageSnap.data() as Record<string, unknown>;
+    const primaryCoverUrl = String(d.coverImageUrl ?? '');
+    const coverImageUrls = normalizeCoverImageUrls(d.coverImageUrls, primaryCoverUrl);
     const page: NgoPage = {
       id: pageSnap.id,
       ownerId: String(d.ownerId),
@@ -273,7 +275,8 @@ export async function loadPageBundle(
       tagline: String(d.tagline ?? ''),
       mission: String(d.mission ?? ''),
       headquarters: String(d.headquarters ?? ''),
-      coverImageUrl: String(d.coverImageUrl ?? ''),
+      coverImageUrl: coverImageUrls[0] ?? primaryCoverUrl,
+      coverImageUrls,
       logoUrl: String(d.logoUrl ?? ''),
       driveRootFolderId: String(d.driveRootFolderId ?? ''),
       spreadsheetId: String(d.spreadsheetId ?? ''),
@@ -402,12 +405,14 @@ export async function loadPageBundle(
 export async function saveNgoPageDoc(page: NgoPage, isNew: boolean): Promise<void> {
   const path = `pages/${page.id}`;
   try {
+    const coverImageUrls = normalizeCoverImageUrls(page.coverImageUrls, page.coverImageUrl);
     const payload = {
       name: page.name.slice(0, 120),
       tagline: page.tagline.slice(0, 220),
       mission: page.mission.slice(0, 1200),
       headquarters: page.headquarters.slice(0, 160),
-      coverImageUrl: page.coverImageUrl.slice(0, 1000),
+      coverImageUrl: (coverImageUrls[0] ?? page.coverImageUrl).slice(0, 1000),
+      coverImageUrls,
       logoUrl: (page.logoUrl ?? '').slice(0, 1000),
       driveRootFolderId: page.driveRootFolderId.slice(0, 200),
       spreadsheetId: (page.spreadsheetId ?? '').slice(0, 200),

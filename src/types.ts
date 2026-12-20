@@ -31,6 +31,8 @@ export interface NgoPage {
   mission: string;
   headquarters: string;
   coverImageUrl: string;
+  /** Ordered slideshow covers. The first entry remains the legacy primary cover. */
+  coverImageUrls?: string[];
   logoUrl?: string;
   driveRootFolderId: string;
   spreadsheetId?: string;

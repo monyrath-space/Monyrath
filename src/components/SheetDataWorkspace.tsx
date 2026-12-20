@@ -1495,7 +1495,7 @@ export function SheetDataWorkspace({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <span className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Cover Banner Image
+                  Primary Cover Banner
                 </span>
                 <div className="relative h-24 w-full rounded-lg overflow-hidden bg-slate-100 border border-slate-200 mb-2">
                   <img
@@ -1529,6 +1529,9 @@ export function SheetDataWorkspace({
                   maxLength={1000}
                   className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
                 />
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                  This changes the first cover only. Add and arrange the rotating slideshow in Edit Page Info.
+                </p>
               </div>
 
               <div>

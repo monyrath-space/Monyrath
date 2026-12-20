@@ -22,6 +22,38 @@ export const PROGRAM_OPTIONS = [
   'Youth & Women',
 ] as const;
 
+export const MAX_COVER_IMAGES = 12;
+
+/**
+ * Keeps page cover images safe, ordered, and backwards-compatible with the
+ * original single-cover field. The first image is always the primary fallback.
+ */
+export function normalizeCoverImageUrls(
+  rawUrls: unknown,
+  fallbackUrl: string = ''
+): string[] {
+  const source = Array.isArray(rawUrls) ? rawUrls : [];
+  const hasExplicitCover = source.some(
+    (value) => typeof value === 'string' && value.trim().length > 0
+  );
+  const candidates = hasExplicitCover ? source : [fallbackUrl];
+  const seen = new Set<string>();
+  const urls: string[] = [];
+  for (const value of candidates) {
+    if (typeof value !== 'string') continue;
+    const url = value.trim().slice(0, 1000);
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    urls.push(url);
+    if (urls.length >= MAX_COVER_IMAGES) break;
+  }
+  return urls;
+}
+
+export function getPageCoverImageUrls(page: NgoPage): string[] {
+  return normalizeCoverImageUrls(page.coverImageUrls, page.coverImageUrl);
+}
+
 export function buildProjectLookup(projects: NgoProject[]): Map<string, NgoProject> {
   const lookup = new Map<string, NgoProject>();
   for (const proj of projects) {
@@ -1004,6 +1036,8 @@ export const SHEET_HEADERS = {
     'isPublicShared',
     'logoUrl',
     'reportingNote',
+    // Appended to preserve existing Page_Info column positions.
+    'coverImageUrlsJson',
   ],
   Projects: [
     'id',
@@ -1092,6 +1126,7 @@ function readMappedCell(
 }
 
 export function pageToRows(page: NgoPage): string[][] {
+  const coverImageUrls = getPageCoverImageUrls(page);
   return [
     [...SHEET_HEADERS.Page_Info],
     [
@@ -1100,12 +1135,13 @@ export function pageToRows(page: NgoPage): string[][] {
       page.tagline,
       page.mission,
       page.headquarters,
-      page.coverImageUrl,
+      coverImageUrls[0] ?? page.coverImageUrl,
       page.driveRootFolderId,
       page.shareId,
       String(page.isPublicShared),
       page.logoUrl ?? '',
       page.reportingNote ?? '',
+      JSON.stringify(coverImageUrls),
     ],
   ];
 }
@@ -1277,13 +1313,48 @@ export function rowsToPagePatch(rows: string[][], currentPage: NgoPage): Partial
     ['reportingnote', 'methodologynote', 'note'],
     10
   ).trim();
+  const rawCoverImageUrls = readMappedCell(
+    r,
+    activeMap,
+    ['coverimageurlsjson', 'coverimageurls', 'covercarousel', 'coverimages']
+  ).trim();
 
   const patch: Partial<NgoPage> = {};
   if (name) patch.name = name.slice(0, 120);
   if (tagline) patch.tagline = tagline.slice(0, 200);
   if (mission) patch.mission = mission.slice(0, 1500);
   if (headquarters) patch.headquarters = headquarters.slice(0, 180);
-  if (rawCover) patch.coverImageUrl = normalizeDriveImageUrl(rawCover).slice(0, 1500);
+  let parsedCoverImageUrls: unknown = [];
+  if (rawCoverImageUrls) {
+    try {
+      parsedCoverImageUrls = JSON.parse(rawCoverImageUrls) as unknown;
+    } catch {
+      parsedCoverImageUrls = rawCoverImageUrls.split(/\r?\n|\s*\|\s*/);
+    }
+  }
+  const normalizedCoverUrls = normalizeCoverImageUrls(
+    Array.isArray(parsedCoverImageUrls)
+      ? parsedCoverImageUrls.map((url) => normalizeDriveImageUrl(String(url)))
+      : [],
+    rawCover ? normalizeDriveImageUrl(rawCover) : ''
+  );
+  if (normalizedCoverUrls.length > 0) {
+    // Old spreadsheets only carry the primary cover. Preserve the other
+    // carousel images until the next website-to-Sheet sync adds the JSON column.
+    const covers = rawCoverImageUrls
+      ? normalizedCoverUrls
+      : normalizeCoverImageUrls(
+          [
+            normalizedCoverUrls[0],
+            ...getPageCoverImageUrls(currentPage).filter(
+              (url) => url !== normalizedCoverUrls[0]
+            ),
+          ],
+          ''
+        );
+    patch.coverImageUrls = covers;
+    patch.coverImageUrl = covers[0];
+  }
   if (rawLogo) patch.logoUrl = normalizeDriveImageUrl(rawLogo).slice(0, 1500);
   const hasReportingNoteCol =
     activeMap.has('reportingnote') || activeMap.has('methodologynote') || activeMap.has('note');

@@ -286,6 +286,32 @@ test('Google Sheets row serialization round-trips page info, projects, albums, a
   assert.equal(parsedPhotos[0].isSharedPublic, true);
 });
 
+test('cover slideshow URLs preserve order through Sheets and keep legacy primary fallback', async () => {
+  const { getPageCoverImageUrls, normalizeCoverImageUrls, rowsToPagePatch } = await import('./reportLogic');
+  const pageWithCovers: NgoPage = {
+    ...samplePage,
+    coverImageUrls: [
+      'https://example.org/cover-a.jpg',
+      'https://example.org/cover-b.jpg',
+      'https://example.org/cover-c.jpg',
+    ],
+  };
+  const pageRows = pageToRows(pageWithCovers);
+  assert.equal(pageRows[0].at(-1), 'coverImageUrlsJson');
+  assert.equal(pageRows[1].at(-1), JSON.stringify(pageWithCovers.coverImageUrls));
+  assert.equal(pageRows[1][5], 'https://example.org/cover-a.jpg');
+
+  const patch = rowsToPagePatch(pageRows, samplePage);
+  assert.deepEqual(patch.coverImageUrls, pageWithCovers.coverImageUrls);
+  assert.equal(patch.coverImageUrl, 'https://example.org/cover-a.jpg');
+  assert.deepEqual(getPageCoverImageUrls({ ...samplePage, ...patch }), pageWithCovers.coverImageUrls);
+  assert.deepEqual(
+    normalizeCoverImageUrls([' https://example.org/a.jpg ', 'https://example.org/a.jpg'], 'https://example.org/b.jpg'),
+    ['https://example.org/a.jpg']
+  );
+  assert.deepEqual(normalizeCoverImageUrls([], 'https://example.org/b.jpg'), ['https://example.org/b.jpg']);
+});
+
 test('sanitizeDriveFolderName, buildCsvReport, share URLs, and dates work', () => {
   assert.equal(
     sanitizeDriveFolderName('2026-04-18', 'Clean Water: Phase 1 / Sector 4?'),

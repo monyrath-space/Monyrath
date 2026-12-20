@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Upload, X } from 'lucide-react';
 import type { NgoPage } from '../types';
+import { getPageCoverImageUrls, MAX_COVER_IMAGES, normalizeCoverImageUrls } from '../utils/reportLogic';
 import { ResilientPhoto } from './ResilientPhoto';
 
 interface EditPageModalProps {
@@ -18,6 +19,8 @@ interface EditPageModalProps {
     reportingNote?: string;
     coverImageUrl: string;
     coverFile?: File;
+    coverImageUrls?: string[];
+    coverFiles?: File[];
     logoUrl: string;
     logoFile?: File;
   }) => Promise<boolean | void>;
@@ -37,9 +40,12 @@ export function EditPageModal({
   const [mission, setMission] = useState(page.mission);
   const [headquarters, setHeadquarters] = useState(page.headquarters);
   const [reportingNote, setReportingNote] = useState(page.reportingNote ?? '');
-  const [coverImageUrl, setCoverImageUrl] = useState(page.coverImageUrl);
-  const [coverFile, setCoverFile] = useState<File | undefined>(undefined);
-  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+  const [coverUrlsText, setCoverUrlsText] = useState(() =>
+    getPageCoverImageUrls(page).join('\n')
+  );
+  const [coverFiles, setCoverFiles] = useState<File[]>([]);
+  const [coverPreviewUrls, setCoverPreviewUrls] = useState<string[]>([]);
+  const coverPreviewUrlsRef = useRef<string[]>([]);
   const [logoUrl, setLogoUrl] = useState(page.logoUrl ?? '');
   const [logoFile, setLogoFile] = useState<File | undefined>(undefined);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
@@ -52,9 +58,10 @@ export function EditPageModal({
     setMission(page.mission);
     setHeadquarters(page.headquarters);
     setReportingNote(page.reportingNote ?? '');
-    setCoverImageUrl(page.coverImageUrl);
-    setCoverFile(undefined);
-    setCoverPreviewUrl(null);
+    setCoverUrlsText(getPageCoverImageUrls(page).join('\n'));
+    setCoverFiles([]);
+    setCoverPreviewUrls([]);
+    coverPreviewUrlsRef.current = [];
     setLogoUrl(page.logoUrl ?? '');
     setLogoFile(undefined);
     setLogoPreviewUrl(null);
@@ -63,24 +70,61 @@ export function EditPageModal({
 
   useEffect(() => {
     return () => {
-      if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+      coverPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
       if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
     };
-  }, [coverPreviewUrl, logoPreviewUrl]);
+  }, [logoPreviewUrl]);
+
+  const clearPendingCoverPreviews = () => {
+    coverPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    coverPreviewUrlsRef.current = [];
+    setCoverPreviewUrls([]);
+    setCoverFiles([]);
+  };
+
+  const handleClose = () => {
+    clearPendingCoverPreviews();
+    onClose();
+  };
 
   if (!isOpen) return null;
 
   const handleCoverFileChange = (fileList: FileList | null) => {
-    const file = fileList?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('Please pick a JPG, PNG, or WebP image for the cover banner.');
+    const selected = Array.from(fileList ?? []);
+    if (selected.length === 0) return;
+    if (selected.some((file) => !file.type.startsWith('image/'))) {
+      setError('Please select image files only for the cover slideshow.');
       return;
     }
+    const currentUrls = normalizeCoverImageUrls(
+      coverUrlsText.split(/\r?\n/),
+      ''
+    );
+    const availableSlots = MAX_COVER_IMAGES - currentUrls.length - coverFiles.length;
+    if (availableSlots <= 0) {
+      setError(`You can keep up to ${MAX_COVER_IMAGES} cover photos.`);
+      return;
+    }
+    const accepted = selected.slice(0, availableSlots);
+    const newPreviewUrls = accepted.map((file) => URL.createObjectURL(file));
     setError(null);
-    setCoverFile(file);
-    if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
-    setCoverPreviewUrl(URL.createObjectURL(file));
+    setCoverFiles((current) => [...current, ...accepted]);
+    setCoverPreviewUrls((current) => {
+      const next = [...current, ...newPreviewUrls];
+      coverPreviewUrlsRef.current = next;
+      return next;
+    });
+  };
+
+  const removePendingCoverFile = (index: number) => {
+    setCoverFiles((current) => current.filter((_, currentIndex) => currentIndex !== index));
+    setCoverPreviewUrls((current) => {
+      const next = current.filter((_, currentIndex) => currentIndex !== index);
+      const removed = current[index];
+      if (removed) URL.revokeObjectURL(removed);
+      coverPreviewUrlsRef.current = next;
+      return next;
+    });
   };
 
   const handleLogoFileChange = (fileList: FileList | null) => {
@@ -102,6 +146,15 @@ export function EditPageModal({
       setError('Organization name is required.');
       return;
     }
+    const coverImageUrls = normalizeCoverImageUrls(coverUrlsText.split(/\r?\n/), '');
+    if (coverImageUrls.length + coverFiles.length === 0) {
+      setError('Keep at least one cover image for the website header.');
+      return;
+    }
+    if (coverImageUrls.length + coverFiles.length > MAX_COVER_IMAGES) {
+      setError(`You can keep up to ${MAX_COVER_IMAGES} cover photos.`);
+      return;
+    }
     setError(null);
     try {
       const saved = await onSave({
@@ -110,8 +163,9 @@ export function EditPageModal({
         mission: mission.trim(),
         headquarters: headquarters.trim(),
         reportingNote: reportingNote.trim(),
-        coverImageUrl: coverImageUrl.trim() || page.coverImageUrl,
-        coverFile,
+        coverImageUrl: coverImageUrls[0] || page.coverImageUrl,
+        coverImageUrls,
+        coverFiles,
         logoUrl: logoUrl.trim(),
         logoFile,
       });
@@ -119,13 +173,15 @@ export function EditPageModal({
         setError('Connect Google Drive & Sheets first to upload cover/logo files, or paste an image URL.');
         return;
       }
-      onClose();
+      handleClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save page settings.');
     }
   };
 
   const displayedLogo = logoPreviewUrl || logoUrl;
+  const listedCoverUrls = normalizeCoverImageUrls(coverUrlsText.split(/\r?\n/), '');
+  const displayedCoverUrl = coverPreviewUrls[0] || listedCoverUrls[0] || page.coverImageUrl;
 
   return (
     <div
@@ -141,7 +197,7 @@ export function EditPageModal({
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close page settings"
             className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
           >
@@ -156,39 +212,71 @@ export function EditPageModal({
             </div>
           )}
 
-          {/* Cover Photo Preview + Replace */}
+          {/* Cover Slideshow */}
           <div>
             <span className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Cover Banner Image
+              Cover Slideshow
             </span>
             <div className="relative h-28 w-full rounded-lg overflow-hidden bg-slate-100 border border-slate-200 mb-2">
               <ResilientPhoto
-                src={coverPreviewUrl || coverImageUrl}
-                alt="Cover preview"
-                accessToken={coverPreviewUrl ? null : accessToken}
+                src={displayedCoverUrl}
+                alt="First cover preview"
+                accessToken={coverPreviewUrls.length > 0 ? null : accessToken}
                 className="w-full h-full object-cover"
               />
               <label className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-white/95 hover:bg-white rounded-lg shadow-sm cursor-pointer">
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{coverFile ? coverFile.name : 'Replace Cover'}</span>
+                <span>Add Cover Photos</span>
                 <input
                   type="file"
                   accept="image/*"
+                  multiple
                   onChange={(e) => handleCoverFileChange(e.target.files)}
                   className="sr-only"
                 />
               </label>
             </div>
-            <input
-              id="ngo-cover-url"
-              type="text"
-              aria-label="Cover image URL"
-              value={coverImageUrl}
-              onChange={(e) => setCoverImageUrl(e.target.value)}
-              placeholder="Or paste cover image URL..."
-              maxLength={1000}
+            <p className="mb-1.5 text-[11px] leading-relaxed text-slate-500">
+              Add up to {MAX_COVER_IMAGES} images. They change automatically every 6 seconds; the first item starts the slideshow.
+            </p>
+            <label htmlFor="ngo-cover-urls" className="sr-only">
+              Cover image URLs, one per line
+            </label>
+            <textarea
+              id="ngo-cover-urls"
+              aria-label="Cover image URLs, one per line"
+              rows={Math.min(5, Math.max(2, listedCoverUrls.length || 2))}
+              value={coverUrlsText}
+              onChange={(e) => setCoverUrlsText(e.target.value)}
+              placeholder="Paste one cover image URL per line..."
+              maxLength={MAX_COVER_IMAGES * 1001}
               className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
             />
+            {coverFiles.length > 0 && (
+              <div className="mt-2 space-y-1.5">
+                <p className="text-[11px] font-semibold text-[#163A59]">
+                  New cover photos to upload ({coverFiles.length})
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {coverFiles.map((file, index) => (
+                    <div
+                      key={`${file.name}_${index}`}
+                      className="flex max-w-full items-center gap-1.5 px-2 py-1 text-[11px] bg-[#E9F0F6] border border-[#C9D8E6] rounded-md"
+                    >
+                      <span className="truncate max-w-44" title={file.name}>{file.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => removePendingCoverFile(index)}
+                        aria-label={`Remove ${file.name} from new cover photos`}
+                        className="text-[#4B5E71] hover:text-red-700 font-bold"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Organization Logo / Avatar Preview + Replace */}
@@ -249,7 +337,7 @@ export function EditPageModal({
                 />
               </div>
             </div>
-            {(coverFile || logoFile) && (
+            {(coverFiles.length > 0 || logoFile) && (
               <p className={`mt-1.5 text-[11px] font-medium ${hasDriveToken ? 'text-[#163A59]' : 'text-[#8E3D05]'}`}>
                 {hasDriveToken
                   ? 'Selected image file(s) will upload to your Google Drive folder when saved.'
@@ -334,7 +422,7 @@ export function EditPageModal({
           <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#DCE4EC]">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="px-4 py-2 text-sm font-medium text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2]"
             >
               Cancel

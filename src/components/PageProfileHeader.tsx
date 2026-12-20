@@ -1,6 +1,8 @@
+import { useEffect, useMemo, useState } from 'react';
 import { CircleHelp, Eye, FolderOpen, LogOut, Pencil, Printer, RefreshCw, Share2, Upload } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { AppTab, NgoPage } from '../types';
+import { getPageCoverImageUrls } from '../utils/reportLogic';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { ResilientPhoto } from './ResilientPhoto';
 
@@ -53,14 +55,33 @@ export function PageProfileHeader({
   onRefreshShared,
   isRefreshingShared = false,
 }: PageProfileHeaderProps) {
+  const coverImageUrls = useMemo(
+    () => getPageCoverImageUrls(page),
+    [page.coverImageUrl, page.coverImageUrls]
+  );
+  const coverKey = coverImageUrls.join('\u0001');
+  const [activeCoverIndex, setActiveCoverIndex] = useState(0);
+
+  useEffect(() => {
+    setActiveCoverIndex(0);
+    if (coverImageUrls.length < 2) return;
+    const timer = window.setInterval(() => {
+      setActiveCoverIndex((current) => (current + 1) % coverImageUrls.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [coverImageUrls.length, coverKey]);
+
+  const activeCoverUrl = coverImageUrls[activeCoverIndex] ?? page.coverImageUrl;
+
   return (
     <section className="no-print bg-white border-b border-[#DCE4EC]">
       <div className="w-full max-w-none mx-auto lg:px-10">
         {/* Facebook-Page Cover Banner */}
         <div className="relative h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-[#163A59]/15 overflow-hidden lg:rounded-b-xl">
           <ResilientPhoto
-            src={page.coverImageUrl}
-            alt={`${page.name} cover banner`}
+            key={activeCoverUrl}
+            src={activeCoverUrl}
+            alt={`${page.name} cover banner${coverImageUrls.length > 1 ? ` (${activeCoverIndex + 1} of ${coverImageUrls.length})` : ''}`}
             accessToken={accessToken}
             className="w-full h-full object-cover"
             fallbackTitle={page.name}
@@ -70,6 +91,16 @@ export function PageProfileHeader({
             className="absolute inset-0 bg-gradient-to-t from-[#163A59]/55 via-[#163A59]/10 to-transparent pointer-events-none"
             aria-hidden="true"
           />
+          {coverImageUrls.length > 1 && (
+            <div
+              className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-white bg-[#0F2B44]/65 rounded-full backdrop-blur-sm pointer-events-none"
+              aria-live="polite"
+            >
+              <span className="sr-only">Cover slideshow:</span>
+              <span>{activeCoverIndex + 1} / {coverImageUrls.length}</span>
+              <span className="font-normal text-white/80">changes automatically</span>
+            </div>
+          )}
           {!isViewOnly && (
             <button
               type="button"

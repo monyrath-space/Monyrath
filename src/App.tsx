@@ -105,8 +105,10 @@ import {
   formatViewerSignInError,
   generateSafeId,
   getAvailableYears,
+  getPageCoverImageUrls,
   getProjectNamesList,
   isUnresolvedAppSheetPhoto,
+  normalizeCoverImageUrls,
   parseShareIdFromSearch,
   resolveCanonicalProgramName,
   sanitizeDriveFolderName,
@@ -981,7 +983,7 @@ export default function App() {
         const id = photo.driveFileId || extractDriveFileIdFromUrl(photo.imageUrl);
         if (id) ids.add(id);
       }
-      for (const imageUrl of [targetPage.coverImageUrl, targetPage.logoUrl ?? '']) {
+      for (const imageUrl of [...getPageCoverImageUrls(targetPage), targetPage.logoUrl ?? '']) {
         const id = extractDriveFileIdFromUrl(imageUrl);
         if (id) ids.add(id);
       }
@@ -2866,32 +2868,58 @@ export default function App() {
     reportingNote?: string;
     coverImageUrl?: string;
     coverFile?: File;
+    coverImageUrls?: string[];
+    coverFiles?: File[];
     logoUrl?: string;
     logoFile?: File;
   }) => {
     setIsSavingPage(true);
     try {
-      let resolvedCoverUrl = updates.coverImageUrl ?? page.coverImageUrl;
+      const existingCoverUrls = getPageCoverImageUrls(page);
+      const requestedCoverUrls =
+        updates.coverImageUrls !== undefined
+          ? updates.coverImageUrls
+          : updates.coverImageUrl !== undefined
+            ? [
+                updates.coverImageUrl,
+                ...existingCoverUrls.filter((url) => url !== updates.coverImageUrl),
+              ]
+            : existingCoverUrls;
+      let resolvedCoverUrls = normalizeCoverImageUrls(requestedCoverUrls, '');
       let resolvedLogoUrl =
         updates.logoUrl !== undefined ? updates.logoUrl : page.logoUrl ?? '';
       let rootFolderId = page.driveRootFolderId;
       const token = getAccessToken();
 
-      if (updates.coverFile) {
+      const slideshowFiles = updates.coverFiles ?? [];
+      const legacyReplacementFile = slideshowFiles.length === 0 ? updates.coverFile : undefined;
+      const uploadedCoverUrls: string[] = [];
+      for (const coverFile of [...slideshowFiles, ...(legacyReplacementFile ? [legacyReplacementFile] : [])]) {
         if (token) {
           if (!rootFolderId) {
             rootFolderId = await ensureDriveFolder(token, 'NGO Field Albums');
           }
-          const uploadedCover = await uploadPhotoToDrive(token, updates.coverFile, rootFolderId);
-          resolvedCoverUrl = uploadedCover.imageUrl;
+          const uploadedCover = await uploadPhotoToDrive(token, coverFile, rootFolderId);
+          uploadedCoverUrls.push(uploadedCover.imageUrl);
           await grantNewDriveFileToApprovedViewers(
             token,
             uploadedCover.driveFileId,
             page.isPublicShared
           );
         } else {
-          resolvedCoverUrl = URL.createObjectURL(updates.coverFile);
+          uploadedCoverUrls.push(URL.createObjectURL(coverFile));
         }
+      }
+      if (legacyReplacementFile && uploadedCoverUrls[0]) {
+        resolvedCoverUrls = normalizeCoverImageUrls(
+          [uploadedCoverUrls[0], ...resolvedCoverUrls.filter((url) => url !== uploadedCoverUrls[0])],
+          ''
+        );
+      } else if (uploadedCoverUrls.length > 0) {
+        resolvedCoverUrls = normalizeCoverImageUrls([...resolvedCoverUrls, ...uploadedCoverUrls], '');
+      }
+      if (resolvedCoverUrls.length === 0) {
+        resolvedCoverUrls = existingCoverUrls;
       }
 
       if (updates.logoFile) {
@@ -2921,7 +2949,8 @@ export default function App() {
           updates.reportingNote !== undefined
             ? updates.reportingNote
             : page.reportingNote ?? '',
-        coverImageUrl: resolvedCoverUrl,
+        coverImageUrl: resolvedCoverUrls[0] ?? page.coverImageUrl,
+        coverImageUrls: resolvedCoverUrls,
         logoUrl: resolvedLogoUrl,
         driveRootFolderId: rootFolderId,
       };
@@ -2929,7 +2958,10 @@ export default function App() {
         await saveNgoPageDoc(nextPage, false);
       }
       setPage(nextPage);
-      setStatusBanner({ type: 'success', text: 'NGO page branding & details updated.' });
+      setStatusBanner({
+        type: 'success',
+        text: `NGO page branding updated with ${resolvedCoverUrls.length} cover ${resolvedCoverUrls.length === 1 ? 'photo' : 'photos'}.`,
+      });
       await syncSheetIfLinked(nextPage, projects, albums, photos);
     } finally {
       setIsSavingPage(false);
