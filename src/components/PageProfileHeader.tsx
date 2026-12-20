@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CircleHelp, Eye, FolderOpen, LogOut, Pencil, Printer, RefreshCw, Share2, Upload } from 'lucide-react';
+import { CircleHelp, Eye, FolderOpen, LogOut, Pencil, Printer, RefreshCw, Search, Share2, Upload } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { AppTab, NgoPage } from '../types';
 import { getPageCoverImageUrls } from '../utils/reportLogic';
@@ -22,6 +22,7 @@ interface PageProfileHeaderProps {
   onOpenUpload: () => void;
   onOpenShare: () => void;
   onOpenGuide: () => void;
+  onOpenSearch: () => void;
   onOpenEditPage: () => void;
   onSignIn: () => void;
   onSignOut: () => void;
@@ -47,6 +48,7 @@ export function PageProfileHeader({
   onOpenUpload,
   onOpenShare,
   onOpenGuide,
+  onOpenSearch,
   onOpenEditPage,
   onSignIn,
   onSignOut,
@@ -189,6 +191,14 @@ export function PageProfileHeader({
 
             {/* Page Action Toolbar */}
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 pb-1">
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap shrink-0"
+              >
+                <Search className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+                <span>Search</span>
+              </button>
               {isViewOnly ? (
                 <>
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#163A59] whitespace-nowrap shrink-0 mr-1">

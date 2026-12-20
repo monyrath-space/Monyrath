@@ -148,6 +148,7 @@ import {
 } from './components/UploadPhotosModal';
 import { ShareModal } from './components/ShareModal';
 import { EditPageModal } from './components/EditPageModal';
+import { ArchiveSearchModal } from './components/ArchiveSearchModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { AccessGate } from './components/AccessGate';
 import { HowToUseModal } from './components/HowToUseModal';
@@ -323,6 +324,7 @@ export default function App() {
   const [monthFilter, setMonthFilter] = useState<string>('all');
   const [programFilter, setProgramFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [archiveSearchOpen, setArchiveSearchOpen] = useState(false);
   const [visibleAlbumLimit, setVisibleAlbumLimit] = useState<number>(18);
   const [sidebarPanels, setSidebarPanels] = useState({
     about: false,
@@ -3142,6 +3144,7 @@ export default function App() {
         }}
         onOpenShare={() => setShareModalOpen(true)}
         onOpenGuide={() => setHowToUseOpen(true)}
+        onOpenSearch={() => setArchiveSearchOpen(true)}
         onOpenEditPage={() => setEditPageModalOpen(true)}
         onSignIn={() => {
           void handleSignIn();
@@ -4413,6 +4416,36 @@ export default function App() {
       </footer>
 
       {/* Modals */}
+      <ArchiveSearchModal
+        isOpen={archiveSearchOpen}
+        albums={albums}
+        photos={photos}
+        projects={projects}
+        onClose={() => setArchiveSearchOpen(false)}
+        onOpenAlbum={(album) => {
+          setActiveTab('albums');
+          setReportAlbumId(album.id);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenPhoto={(photo) => {
+          const albumPhotos = photos.filter((item) => item.albumId === photo.albumId);
+          const index = Math.max(0, albumPhotos.findIndex((item) => item.id === photo.id));
+          setLightboxState({ albumId: photo.albumId, index });
+        }}
+        onOpenProject={(project) => {
+          setProgramFilter(project.name);
+          setReportAlbumId(null);
+          setActiveTab('albums');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenPersonProject={(project) => {
+          setProgramFilter(project.name);
+          setReportAlbumId(null);
+          setActiveTab('teams');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+
       <PhotoLightboxModal
         album={lightboxAlbum}
         photos={lightboxPhotos}
