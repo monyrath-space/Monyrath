@@ -127,6 +127,16 @@ export function EditPageModal({
     });
   };
 
+  const removeSavedCover = (index: number) => {
+    const savedCovers = normalizeCoverImageUrls(coverUrlsText.split(/\r?\n/), '');
+    if (savedCovers.length + coverFiles.length <= 1) {
+      setError('Keep at least one cover image for the website header. Add a replacement first.');
+      return;
+    }
+    setError(null);
+    setCoverUrlsText(savedCovers.filter((_, currentIndex) => currentIndex !== index).join('\n'));
+  };
+
   const handleLogoFileChange = (fileList: FileList | null) => {
     const file = fileList?.[0];
     if (!file) return;
@@ -231,7 +241,10 @@ export function EditPageModal({
                   type="file"
                   accept="image/*"
                   multiple
-                  onChange={(e) => handleCoverFileChange(e.target.files)}
+                  onChange={(e) => {
+                    handleCoverFileChange(e.target.files);
+                    e.currentTarget.value = '';
+                  }}
                   className="sr-only"
                 />
               </label>
@@ -239,19 +252,53 @@ export function EditPageModal({
             <p className="mb-1.5 text-[11px] leading-relaxed text-slate-500">
               Add up to {MAX_COVER_IMAGES} images. They change automatically every 6 seconds; the first item starts the slideshow.
             </p>
+            {listedCoverUrls.length > 0 && (
+              <div className="mb-2">
+                <p className="mb-1.5 text-[11px] font-semibold text-[#163A59]">
+                  Current cover photos ({listedCoverUrls.length}) — remove a photo to take it out of the slideshow.
+                </p>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {listedCoverUrls.map((url, index) => (
+                    <div key={url} className="relative overflow-hidden rounded-md border border-[#C9D8E6] bg-slate-100 aspect-[16/9]">
+                      <ResilientPhoto
+                        src={url}
+                        alt={`Current cover ${index + 1}`}
+                        accessToken={accessToken}
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="absolute bottom-1 left-1 rounded bg-[#0F2B44]/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                        {index === 0 ? 'Starts' : index + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeSavedCover(index)}
+                        aria-label={`Remove cover ${index + 1}`}
+                        title="Remove from slideshow"
+                        className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm hover:bg-red-50 hover:text-red-700"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <label htmlFor="ngo-cover-urls" className="sr-only">
-              Cover image URLs, one per line
+              Add cover image URLs, one per line
             </label>
             <textarea
               id="ngo-cover-urls"
-              aria-label="Cover image URLs, one per line"
+              aria-label="Add cover image URLs, one per line"
               rows={Math.min(5, Math.max(2, listedCoverUrls.length || 2))}
               value={coverUrlsText}
               onChange={(e) => setCoverUrlsText(e.target.value)}
-              placeholder="Paste one cover image URL per line..."
+              placeholder="Optional: paste additional cover image URLs, one per line..."
               maxLength={MAX_COVER_IMAGES * 1001}
               className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
             />
+            <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+              To replace a cover, add the new photo first, remove the old one, then save. Removing a cover only removes it from this slideshow; it does not delete the original photo from Google Drive or an event album.
+            </p>
             {coverFiles.length > 0 && (
               <div className="mt-2 space-y-1.5">
                 <p className="text-[11px] font-semibold text-[#163A59]">
