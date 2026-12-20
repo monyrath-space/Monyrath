@@ -299,7 +299,7 @@ export function ActivityDashboard({
               </h3>
             </div>
             <p className="mt-1 text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
-              Owner-only connection status. Run a safe read-only check whenever something looks wrong.
+              Owner-only connection status. It checks automatically when you open this page, then every five minutes while it stays open. You can also run a safe read-only check at any time.
             </p>
           </div>
           <button

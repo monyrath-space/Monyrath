@@ -2465,7 +2465,7 @@ export default function App() {
     user,
   ]);
 
-  const handleRunSystemHealthCheck = async () => {
+  const handleRunSystemHealthCheck = useCallback(async (notify = true) => {
     if (!canViewActivity || !user) return;
 
     setIsCheckingSystemHealth(true);
@@ -2526,21 +2526,36 @@ export default function App() {
       const checkedAt = new Date().toISOString();
       setLastSystemCheckAt(checkedAt);
       setSystemHealthIssues(issues);
-      setStatusBanner(
-        issues.length === 0
-          ? {
-              type: 'success',
-              text: 'System health check complete: website, archive database, and connected services are ready.',
-            }
-          : {
-              type: 'error',
-              text: `System health check found ${issues.length} item${issues.length === 1 ? '' : 's'} that need attention. Open Activity for details.`,
-            }
-      );
+      if (notify) {
+        setStatusBanner(
+          issues.length === 0
+            ? {
+                type: 'success',
+                text: 'System health check complete: website, archive database, and connected services are ready.',
+              }
+            : {
+                type: 'error',
+                text: `System health check found ${issues.length} item${issues.length === 1 ? '' : 's'} that need attention. Open Activity for details.`,
+              }
+        );
+      }
     } finally {
       setIsCheckingSystemHealth(false);
     }
-  };
+  }, [canViewActivity, isCloudSynced, page, user]);
+
+  // Check when the owner opens Activity, then refresh while it remains open.
+  // This is read-only; the explicit button also surfaces a page-level alert.
+  useEffect(() => {
+    if (activeTab !== 'activity' || !canViewActivity || !user) return;
+
+    void handleRunSystemHealthCheck(false);
+    const intervalId = window.setInterval(() => {
+      void handleRunSystemHealthCheck(false);
+    }, 5 * 60_000);
+
+    return () => window.clearInterval(intervalId);
+  }, [activeTab, canViewActivity, handleRunSystemHealthCheck, user]);
 
   const executePushToSpreadsheet = async (targetSpreadsheetId: string) => {
     const token = getAccessToken();
