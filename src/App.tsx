@@ -3534,15 +3534,15 @@ export default function App() {
 
               {/* Dynamic Projects Manager Card */}
               <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col gap-2">
                   <button
                     type="button"
                     onClick={() => toggleSidebarPanel('projects')}
                     aria-expanded={sidebarPanels.projects}
                     aria-controls="archive-projects-content"
-                    className="min-w-0 flex-1 text-left group"
+                    className="min-w-0 w-full text-left group"
                   >
-                    <h2 className="font-serif text-[17px] font-semibold text-[var(--color-slate-navy)] whitespace-nowrap">
+                    <h2 className="font-serif text-[17px] leading-tight font-semibold text-[var(--color-slate-navy)]">
                       NGO Projects ({projects.length})
                     </h2>
                     <p className="inline-flex items-center gap-1 text-[11px] text-[var(--color-slate-navy-muted)] group-hover:text-[var(--color-slate-navy)]">
@@ -3558,11 +3558,11 @@ export default function App() {
                     </p>
                   </button>
                   {!isViewOnly && (
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="grid grid-cols-1 gap-1.5 min-[480px]:grid-cols-2">
                       <button
                         type="button"
                         onClick={() => setAnnualTargetsModalOpen(true)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
+                        className="inline-flex w-full min-w-0 items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
                       >
                         <Target className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span>Annual Targets</span>
@@ -3574,7 +3574,7 @@ export default function App() {
                           setPrefillProjectLead(undefined);
                           setProjectModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] transition-colors whitespace-nowrap"
+                        className="inline-flex w-full min-w-0 items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] transition-colors whitespace-nowrap"
                       >
                         <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span>Add Project</span>
