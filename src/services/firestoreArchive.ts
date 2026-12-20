@@ -21,6 +21,8 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import type {
+  AnnualProjectTarget,
+  AnnualTargetStatus,
   ActivityAction,
   ActivityEvent,
   ActivitySource,
@@ -46,6 +48,35 @@ export interface ViewerAccessRequest {
 
 export interface ViewerAccessConfig {
   allowedEmails: string[];
+}
+
+const VALID_ANNUAL_TARGET_STATUSES = new Set<AnnualTargetStatus>(['Approved', 'Draft']);
+
+function sanitizeAnnualTargets(rawTargets: unknown): AnnualProjectTarget[] {
+  if (!Array.isArray(rawTargets)) return [];
+  const byProjectYear = new Map<string, AnnualProjectTarget>();
+  for (const raw of rawTargets) {
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as Record<string, unknown>;
+    const projectId = String(item.projectId ?? '').trim().slice(0, 128);
+    const reportingYear = String(item.reportingYear ?? '').trim();
+    if (!projectId || !/^(20\d{2}|21\d{2})$/.test(reportingYear)) continue;
+    const status = String(item.status ?? 'Approved') as AnnualTargetStatus;
+    const target: AnnualProjectTarget = {
+      id: String(item.id ?? `${projectId}-${reportingYear}`).slice(0, 128),
+      projectId,
+      reportingYear,
+      targetBeneficiaries: Math.max(0, Math.round(Number(item.targetBeneficiaries ?? 0) || 0)),
+      status: VALID_ANNUAL_TARGET_STATUSES.has(status) ? status : 'Approved',
+      notes: String(item.notes ?? '').trim().slice(0, 600),
+      updatedBy: String(item.updatedBy ?? '').trim().toLowerCase().slice(0, 320),
+      updatedAtIso: String(item.updatedAtIso ?? '').trim().slice(0, 64),
+    };
+    byProjectYear.set(`${projectId}\u0001${reportingYear}`, target);
+  }
+  return Array.from(byProjectYear.values()).sort(
+    (a, b) => b.reportingYear.localeCompare(a.reportingYear) || a.projectId.localeCompare(b.projectId)
+  );
 }
 
 function normalizeViewerEmail(email: string): string {
@@ -285,6 +316,7 @@ export async function loadPageBundle(
       shareId: String(d.shareId),
       isPublicShared: Boolean(d.isPublicShared),
       reportingNote: String(d.reportingNote ?? ''),
+      annualTargets: sanitizeAnnualTargets(d.annualTargets),
     };
 
     const [projectsSnap, albumsSnap, photosSnap] = await Promise.all([
@@ -406,6 +438,7 @@ export async function saveNgoPageDoc(page: NgoPage, isNew: boolean): Promise<voi
   const path = `pages/${page.id}`;
   try {
     const coverImageUrls = normalizeCoverImageUrls(page.coverImageUrls, page.coverImageUrl);
+    const annualTargets = sanitizeAnnualTargets(page.annualTargets);
     const payload = {
       name: page.name.slice(0, 120),
       tagline: page.tagline.slice(0, 220),
@@ -421,6 +454,7 @@ export async function saveNgoPageDoc(page: NgoPage, isNew: boolean): Promise<voi
       shareId: page.shareId,
       isPublicShared: page.isPublicShared,
       reportingNote: (page.reportingNote ?? '').slice(0, 600),
+      annualTargets,
       updatedAt: serverTimestamp(),
     };
     if (isNew) {

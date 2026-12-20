@@ -41,6 +41,35 @@ export interface NgoPage {
   shareId: string;
   isPublicShared: boolean;
   reportingNote?: string;
+  /**
+   * One approved target per project and reporting year. Stored with the page
+   * document so the protected website, Sheets and AppSheet have one portable
+   * source of truth without changing existing project records.
+   */
+  annualTargets?: AnnualProjectTarget[];
+}
+
+export type AnnualTargetStatus = 'Approved' | 'Draft';
+
+export interface AnnualProjectTarget {
+  /** Stable key: <project id>-<reporting year>. */
+  id: string;
+  projectId: string;
+  reportingYear: string;
+  /** Planned new / unique people reached. Returning participants are excluded. */
+  targetBeneficiaries: number;
+  status: AnnualTargetStatus;
+  notes?: string;
+  updatedBy?: string;
+  updatedAtIso?: string;
+}
+
+export interface AnnualTargetFormInput {
+  projectId: string;
+  reportingYear: string;
+  targetBeneficiaries: number;
+  status: AnnualTargetStatus;
+  notes?: string;
 }
 
 export interface NgoProject {

@@ -130,9 +130,11 @@ export function AnnualSummaryView({
         albums,
         photos,
         selectedYear,
-        selectedProgram
+        selectedProgram,
+        'all',
+        page.annualTargets ?? []
       ),
-    [projects, albums, photos, selectedYear, selectedProgram]
+    [projects, albums, photos, selectedYear, selectedProgram, page.annualTargets]
   );
 
   const archiveOverview = useMemo(

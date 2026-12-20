@@ -286,6 +286,64 @@ test('Google Sheets row serialization round-trips page info, projects, albums, a
   assert.equal(parsedPhotos[0].isSharedPublic, true);
 });
 
+test('annual targets round-trip independently and annual progress ignores the month filter', async () => {
+  const {
+    annualTargetsToRows,
+    computeScopedProjectTargetBreakdown,
+    resolveProjectAnnualTarget,
+    rowsToAnnualTargets,
+  } = await import('./reportLogic');
+
+  const targets = [
+    {
+      id: 'prj_1-2027',
+      projectId: 'prj_1',
+      reportingYear: '2027',
+      targetBeneficiaries: 800,
+      status: 'Approved' as const,
+      notes: 'Expanded village outreach.',
+      updatedBy: 'owner@example.org',
+      updatedAtIso: '2027-01-02T10:00:00.000Z',
+    },
+  ];
+  const rows = annualTargetsToRows(targets);
+  assert.equal(rows[0][3], 'annualUniquePeopleTarget');
+  assert.deepEqual(rowsToAnnualTargets(rows), targets);
+
+  const resolved = resolveProjectAnnualTarget(sampleProjects[0], '2027', targets);
+  assert.equal(resolved.targetBeneficiaries, 800);
+  assert.equal(resolved.source, 'annual');
+  assert.equal(resolveProjectAnnualTarget(sampleProjects[0], '2028', targets).source, 'legacy');
+
+  const yearlyAlbums: EventAlbum[] = [
+    {
+      ...sampleAlbums[0],
+      id: 'alb_2027_march',
+      eventDate: '2027-03-12',
+      beneficiariesCount: 140,
+    },
+    {
+      ...sampleAlbums[0],
+      id: 'alb_2027_december',
+      eventDate: '2027-12-18',
+      beneficiariesCount: 60,
+    },
+  ];
+  const breakdown = computeScopedProjectTargetBreakdown(
+    sampleProjects,
+    yearlyAlbums,
+    [],
+    '2027',
+    'all',
+    '12',
+    targets
+  );
+  assert.equal(breakdown.rows[0].eventsCount, 1); // December list/scope
+  assert.equal(breakdown.rows[0].actualBeneficiaries, 200); // full 2027 progress
+  assert.equal(breakdown.rows[0].targetBeneficiaries, 800);
+  assert.equal(breakdown.rows[0].progressPct, 25);
+});
+
 test('cover slideshow URLs preserve order through Sheets and keep legacy primary fallback', async () => {
   const { getPageCoverImageUrls, normalizeCoverImageUrls, rowsToPagePatch } = await import('./reportLogic');
   const pageWithCovers: NgoPage = {
@@ -791,9 +849,10 @@ test('project code and case variants canonicalize consistently across filters, s
     '2025',
     'all'
   );
-  // Neither Clean Water nor Community Health had events in 2025, so targeted projects for 2025 is 0
-  assert.equal(scoped2025.overall.totalTargetedProjects, 0);
-  assert.equal(scoped2025.overall.totalTargetBeneficiaries, 0);
+  // No year-specific rows exist yet, so the safe legacy targets remain visible
+  // rather than disappearing from a new reporting year.
+  assert.equal(scoped2025.overall.totalTargetedProjects, 2);
+  assert.equal(scoped2025.overall.totalTargetBeneficiaries, 1700);
 
   const scoped2026CleanWater = computeScopedProjectTargetBreakdown(
     multiProjects,

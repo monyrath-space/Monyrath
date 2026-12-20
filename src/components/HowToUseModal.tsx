@@ -150,7 +150,7 @@ export function HowToUseModal({
                   <UsersRound className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                   <p className="text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
                     <strong className="text-[var(--color-slate-navy)]">Owner checklist / បញ្ជីត្រួតពិនិត្យអ្នកគ្រប់គ្រង៖</strong>{' '}
-                    approve viewer requests in Share View-Only, then check Sheet &amp; Data if a new AppSheet entry is not yet visible.
+                    set or revise each project’s annual unique-reach target from NGO Projects → Annual Targets before reporting begins; approve viewer requests in Share View-Only; then check Sheet &amp; Data if a new AppSheet entry is not yet visible.
                   </p>
                 </div>
                 <button

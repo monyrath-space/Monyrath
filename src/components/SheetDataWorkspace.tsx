@@ -58,6 +58,7 @@ interface SheetDataWorkspaceProps {
   onLinkSpreadsheet: (spreadsheetId: string, mode: 'pull' | 'push') => Promise<void>;
   onPushSpreadsheet: () => Promise<void>;
   onPullSpreadsheet: () => Promise<void>;
+  onManageAnnualTargets?: () => void;
   onAddProject: () => void;
   onSaveProject: (input: ProjectFormInput, existing: NgoProject) => Promise<void>;
   onDeleteProject: (project: NgoProject) => void;
@@ -128,6 +129,7 @@ export function SheetDataWorkspace({
   onLinkSpreadsheet,
   onPushSpreadsheet,
   onPullSpreadsheet,
+  onManageAnnualTargets,
   onAddProject,
   onSaveProject,
   onDeleteProject,
@@ -409,7 +411,8 @@ export function SheetDataWorkspace({
               Store your <span className="font-mono text-xs text-[var(--color-slate-navy)]">Page_Info</span>,{' '}
               <span className="font-mono text-xs text-[var(--color-slate-navy)]">Projects</span>,{' '}
               <span className="font-mono text-xs text-[var(--color-slate-navy)]">Events</span>, and{' '}
-              <span className="font-mono text-xs text-[var(--color-slate-navy)]">Photos</span> tables inside Google Sheets so you
+              <span className="font-mono text-xs text-[var(--color-slate-navy)]">Photos</span>, plus the new{' '}
+              <span className="font-mono text-xs text-[var(--color-slate-navy)]">Annual_Targets</span> table inside Google Sheets so you
               can add, update, or replace any record from this workspace or directly in Google Sheets / AppSheet.
             </p>
           </div>
@@ -505,6 +508,15 @@ export function SheetDataWorkspace({
                       <ImagePlus className="w-3.5 h-3.5 text-[var(--color-forest-green)]" aria-hidden="true" />
                       <span>{isPreparingAppSheetPhotos ? 'Preparing Mobile Photos...' : 'Prepare AppSheet Mobile Photos'}</span>
                     </button>
+                    {onManageAnnualTargets && (
+                      <button
+                        type="button"
+                        onClick={onManageAnnualTargets}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
+                      >
+                        <span>Manage Annual Targets</span>
+                      </button>
+                    )}
                     <a
                       href={`https://docs.google.com/spreadsheets/d/${page.spreadsheetId}/edit`}
                       target="_blank"

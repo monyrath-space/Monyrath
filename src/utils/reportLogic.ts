@@ -1,4 +1,7 @@
 import type {
+  AnnualProjectTarget,
+  AnnualTargetFormInput,
+  AnnualTargetStatus,
   AlbumFilterState,
   AlbumFormInput,
   AlbumPhoto,
@@ -1087,6 +1090,16 @@ export const SHEET_HEADERS = {
     'isSharedPublic',
     'submittedBy',
   ],
+  Annual_Targets: [
+    'id',
+    'projectId',
+    'reportingYear',
+    'annualUniquePeopleTarget',
+    'status',
+    'notes',
+    'updatedBy',
+    'updatedAtIso',
+  ],
 } as const;
 
 function normalizeHeaderKey(header: string): string {
@@ -1211,6 +1224,26 @@ export function projectsToRows(projects: NgoProject[]): string[][] {
         toSheetPhoto(p.coordinatorPhotoUrl),
       ];
     }),
+  ];
+}
+
+/**
+ * Annual targets intentionally live in their own Sheet tab. This keeps one
+ * stable project record while preserving the target that applied to each year.
+ */
+export function annualTargetsToRows(targets: AnnualProjectTarget[]): string[][] {
+  return [
+    [...SHEET_HEADERS.Annual_Targets],
+    ...targets.map((target) => [
+      target.id,
+      target.projectId,
+      target.reportingYear,
+      String(Math.max(0, Math.round(target.targetBeneficiaries || 0))),
+      target.status,
+      (target.notes ?? '').slice(0, 600),
+      (target.updatedBy ?? '').trim().toLowerCase().slice(0, 320),
+      (target.updatedAtIso ?? '').slice(0, 64),
+    ]),
   ];
 }
 
@@ -1563,6 +1596,95 @@ export function rowsToProjects(rows: string[][], ownerId: string): NgoProject[] 
   return out;
 }
 
+const VALID_ANNUAL_TARGET_STATUSES = new Set<AnnualTargetStatus>(['Approved', 'Draft']);
+
+export function annualTargetId(projectId: string, reportingYear: string): string {
+  return `${normalizeFirestoreId(projectId, 'prj', 'project')}-${reportingYear}`.slice(0, 128);
+}
+
+export function isValidReportingYear(value: string): boolean {
+  return /^(20\d{2}|21\d{2})$/.test(String(value).trim());
+}
+
+export function validateAnnualTargetInput(input: AnnualTargetFormInput): string | null {
+  if (!input.projectId.trim()) return 'Select a project for this annual target.';
+  if (!isValidReportingYear(input.reportingYear)) {
+    return 'Reporting year must be between 2000 and 2199.';
+  }
+  if (!Number.isFinite(input.targetBeneficiaries) || input.targetBeneficiaries < 0) {
+    return 'Annual unique people target must be zero or a positive number.';
+  }
+  if (!VALID_ANNUAL_TARGET_STATUSES.has(input.status)) {
+    return 'Annual target status must be Draft or Approved.';
+  }
+  if ((input.notes ?? '').trim().length > 600) {
+    return 'Annual target notes must be 600 characters or fewer.';
+  }
+  return null;
+}
+
+/** Read the optional Annual_Targets sheet without changing legacy project rows. */
+export function rowsToAnnualTargets(rows: string[][]): AnnualProjectTarget[] {
+  if (rows.length <= 1) return [];
+  const headerMap = buildHeaderIndexMap(rows[0]);
+  const hasKnownHeaders =
+    headerMap.has('projectid') ||
+    headerMap.has('reportingyear') ||
+    headerMap.has('annualuniquepeopletarget');
+  const activeMap = hasKnownHeaders ? headerMap : new Map<string, number>();
+  const byProjectYear = new Map<string, AnnualProjectTarget>();
+
+  for (let index = 1; index < rows.length; index += 1) {
+    const row = rows[index];
+    const projectId = readMappedCell(row, activeMap, ['projectid', 'project', 'projectkey'], 1)
+      .trim()
+      .slice(0, 128);
+    const reportingYear = readMappedCell(row, activeMap, ['reportingyear', 'year'], 2).trim();
+    if (!projectId || !isValidReportingYear(reportingYear)) continue;
+
+    const rawId = readMappedCell(row, activeMap, ['id', 'annualtargetid', 'projectyearid'], 0).trim();
+    const rawStatus = readMappedCell(row, activeMap, ['status'], 4).trim() as AnnualTargetStatus;
+    const target = Math.max(
+      0,
+      Math.round(
+        Number(
+          readMappedCell(
+            row,
+            activeMap,
+            ['annualuniquepeopletarget', 'targetbeneficiaries', 'target', 'annualtarget'],
+            3
+          ) || 0
+        ) || 0
+      )
+    );
+    const item: AnnualProjectTarget = {
+      id: normalizeFirestoreId(rawId, 'target', annualTargetId(projectId, reportingYear)),
+      projectId,
+      reportingYear,
+      targetBeneficiaries: target,
+      status: VALID_ANNUAL_TARGET_STATUSES.has(rawStatus) ? rawStatus : 'Approved',
+      notes: readMappedCell(row, activeMap, ['notes', 'note', 'rationale', 'reason'], 5)
+        .trim()
+        .slice(0, 600),
+      updatedBy: readMappedCell(row, activeMap, ['updatedby', 'changedby', 'owneremail'], 6)
+        .trim()
+        .toLowerCase()
+        .slice(0, 320),
+      updatedAtIso: readMappedCell(row, activeMap, ['updatedatiso', 'updatedat', 'changedat'], 7)
+        .trim()
+        .slice(0, 64),
+    };
+    // A duplicate row never creates duplicate targets. The last row wins so an
+    // AppSheet owner update is reflected even if a prior draft is still present.
+    byProjectYear.set(`${projectId}\u0001${reportingYear}`, item);
+  }
+
+  return Array.from(byProjectYear.values()).sort(
+    (a, b) =>
+      b.reportingYear.localeCompare(a.reportingYear) || a.projectId.localeCompare(b.projectId)
+  );
+}
+
 export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
   if (rows.length <= 1) return [];
   const headerMap = buildHeaderIndexMap(rows[0]);
@@ -1740,6 +1862,11 @@ export interface ProjectImpactProgress {
   returningParticipants: number;
   totalAttendance: number;
   targetBeneficiaries: number;
+  /** Whether this number was set specifically for the selected reporting year. */
+  targetSource: 'annual' | 'legacy' | 'none';
+  targetReportingYear: string | null;
+  targetStatus: AnnualTargetStatus | null;
+  targetNotes: string;
   progressPct: number | null;
   barFillPct: number;
   remainingBeneficiaries: number;
@@ -1747,6 +1874,71 @@ export interface ProjectImpactProgress {
   eventsCount: number;
   photosCount: number;
   highlightPhotos: ProjectHighlightPhoto[];
+}
+
+export interface ResolvedProjectTarget {
+  targetBeneficiaries: number;
+  source: 'annual' | 'legacy' | 'none';
+  reportingYear: string | null;
+  status: AnnualTargetStatus | null;
+  notes: string;
+}
+
+/**
+ * Select the target that applied to the reporting year. The old project target
+ * remains a read-only fallback for existing archives until the owner creates
+ * a year-specific target; this prevents a safe schema upgrade from changing
+ * any historical progress figures unexpectedly.
+ */
+export function resolveProjectAnnualTarget(
+  project: NgoProject | null | undefined,
+  reportingYear: string,
+  annualTargets: AnnualProjectTarget[] = []
+): ResolvedProjectTarget {
+  if (!project) {
+    return {
+      targetBeneficiaries: 0,
+      source: 'none',
+      reportingYear: null,
+      status: null,
+      notes: '',
+    };
+  }
+
+  if (isValidReportingYear(reportingYear)) {
+    const exact = annualTargets.find(
+      (target) =>
+        target.projectId === project.id && target.reportingYear === reportingYear
+    );
+    if (exact) {
+      return {
+        targetBeneficiaries: Math.max(0, Math.round(exact.targetBeneficiaries || 0)),
+        source: 'annual',
+        reportingYear,
+        status: exact.status,
+        notes: exact.notes?.trim() ?? '',
+      };
+    }
+  }
+
+  const legacyTarget = Number.isFinite(project.targetBeneficiaries)
+    ? Math.max(0, Math.round(project.targetBeneficiaries || 0))
+    : 0;
+  return legacyTarget > 0
+    ? {
+        targetBeneficiaries: legacyTarget,
+        source: 'legacy',
+        reportingYear: isValidReportingYear(reportingYear) ? reportingYear : null,
+        status: null,
+        notes: '',
+      }
+    : {
+        targetBeneficiaries: 0,
+        source: 'none',
+        reportingYear: isValidReportingYear(reportingYear) ? reportingYear : null,
+        status: null,
+        notes: '',
+      };
 }
 
 export interface OverallTargetSummary {
@@ -1766,7 +1958,8 @@ export function isUnresolvedAppSheetPhoto(photo: AlbumPhoto): boolean {
 export function computeProjectImpactProgress(
   projects: NgoProject[],
   albums: EventAlbum[],
-  photos: AlbumPhoto[]
+  photos: AlbumPhoto[],
+  options: { annualTargets?: AnnualProjectTarget[]; reportingYear?: string } = {}
 ): ProjectImpactProgress[] {
   const projectByKey = buildProjectLookup(projects);
 
@@ -1837,10 +2030,12 @@ export function computeProjectImpactProgress(
 
   for (const bucket of buckets.values()) {
     const proj = bucket.project;
-    const targetBeneficiaries =
-      proj && Number.isFinite(proj.targetBeneficiaries)
-        ? Math.max(0, Math.round(proj.targetBeneficiaries))
-        : 0;
+    const target = resolveProjectAnnualTarget(
+      proj,
+      options.reportingYear ?? 'all',
+      options.annualTargets ?? []
+    );
+    const targetBeneficiaries = target.targetBeneficiaries;
     const actualBeneficiaries = bucket.actualBeneficiaries;
     const returningParticipants = bucket.returningParticipants;
     const progressPct =
@@ -1895,6 +2090,10 @@ export function computeProjectImpactProgress(
       returningParticipants,
       totalAttendance: actualBeneficiaries + returningParticipants,
       targetBeneficiaries,
+      targetSource: target.source,
+      targetReportingYear: target.reportingYear,
+      targetStatus: target.status,
+      targetNotes: target.notes,
       progressPct,
       barFillPct,
       remainingBeneficiaries,
@@ -1947,14 +2146,24 @@ export function computeScopedProjectTargetBreakdown(
   photos: AlbumPhoto[],
   year: string,
   program: string = 'all',
-  month: string = 'all'
+  month: string = 'all',
+  annualTargets: AnnualProjectTarget[] = []
 ): {
   rows: ProjectImpactProgress[];
   overall: OverallTargetSummary;
 } {
+  // Event counts honour the optional month filter. Target progress does not:
+  // a December screen still compares the year-to-date unique reach with the
+  // full annual target, rather than accidentally treating an annual goal as a
+  // December-only goal.
   const periodAlbums = filterAndSortAlbums(
     albums,
     { year, month, program, query: '' },
+    projects
+  );
+  const annualAlbums = filterAndSortAlbums(
+    albums,
+    { year, month: 'all', program, query: '' },
     projects
   );
   const targetProgramKey =
@@ -1966,13 +2175,30 @@ export function computeScopedProjectTargetBreakdown(
       ? projects
       : projects.filter((p) => p.name.trim().toLowerCase() === targetProgramKey);
 
-  const rows = computeProjectImpactProgress(
+  const annualRows = computeProjectImpactProgress(
+    scopedProjects,
+    annualAlbums,
+    photos,
+    { annualTargets, reportingYear: year }
+  );
+  const periodRows = computeProjectImpactProgress(
     scopedProjects,
     periodAlbums,
-    photos
-  ).filter(
-    (row) => row.eventsCount > 0 || (year === 'all' && row.targetBeneficiaries > 0)
+    photos,
+    { annualTargets, reportingYear: year }
   );
+  const periodByProjectKey = new Map(
+    periodRows.map((row) => [row.projectId || row.projectName.trim().toLowerCase(), row])
+  );
+
+  const rows = annualRows
+    .map((row) => {
+      const periodRow = periodByProjectKey.get(row.projectId || row.projectName.trim().toLowerCase());
+      return periodRow
+        ? { ...row, eventsCount: periodRow.eventsCount, photosCount: periodRow.photosCount }
+        : row;
+    })
+    .filter((row) => row.eventsCount > 0 || row.targetBeneficiaries > 0 || year === 'all');
 
   return {
     rows,

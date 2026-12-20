@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Search,
   Sparkles,
+  Target,
   Trash2,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -79,6 +80,7 @@ import {
 } from './services/firestoreArchive';
 import { SEED_ALBUMS, SEED_PAGE, SEED_PHOTOS, SEED_PROJECTS } from './data/seedData';
 import type {
+  AnnualTargetFormInput,
   ActivityAction,
   ActivityEvent,
   ActivityTargetType,
@@ -96,9 +98,9 @@ import type {
 import {
   computeAnnualSummaryStats,
   computeArchiveOverview,
-  computeProjectImpactProgress,
   computeScopedProjectTargetBreakdown,
   appSheetImageReference,
+  annualTargetId,
   diffSyncedRecords,
   hasSyncedRecordChanged,
   filterAndSortAlbums,
@@ -112,6 +114,7 @@ import {
   parseShareIdFromSearch,
   resolveCanonicalProgramName,
   sanitizeDriveFolderName,
+  validateAnnualTargetInput,
 } from './utils/reportLogic';
 import {
   buildAlbumTrashItem,
@@ -154,6 +157,7 @@ import { AccessGate } from './components/AccessGate';
 import { ArchiveWelcomeGate } from './components/ArchiveWelcomeGate';
 import { HowToUseModal } from './components/HowToUseModal';
 import { TrashModal } from './components/TrashModal';
+import { AnnualTargetsModal } from './components/AnnualTargetsModal';
 
 const LOCAL_TRASH_STORAGE_KEY = 'horizon_trash_v1';
 const LOCAL_ACTIVITY_STORAGE_KEY = 'horizon_activity_events_v1';
@@ -368,6 +372,8 @@ export default function App() {
   const [prefillProjectLead, setPrefillProjectLead] = useState<string | undefined>(undefined);
   const [selectedCoordinatorKey, setSelectedCoordinatorKey] = useState<string | null>(null);
   const [isSavingProject, setIsSavingProject] = useState(false);
+  const [annualTargetsModalOpen, setAnnualTargetsModalOpen] = useState(false);
+  const [isSavingAnnualTarget, setIsSavingAnnualTarget] = useState(false);
 
   const openCoordinatorHub = (coordinatorName?: string) => {
     const clean = (coordinatorName ?? '').trim();
@@ -573,6 +579,7 @@ export default function App() {
           projects: nextProjects,
           albums: nextAlbums,
           photos: nextPhotos,
+          annualTargets: nextPage.annualTargets ?? [],
         });
       } catch (err) {
         if (handleGoogleApiAuthFailure(err)) return;
@@ -1306,10 +1313,21 @@ export default function App() {
     [albums, projects, yearFilter, monthFilter]
   );
 
-  const sidebarProjectRows = useMemo(
-    () => computeProjectImpactProgress(projects, periodAlbumsForSidebar, photos),
-    [projects, periodAlbumsForSidebar, photos]
+  const sidebarTargetBreakdown = useMemo(
+    () =>
+      computeScopedProjectTargetBreakdown(
+        projects,
+        albums,
+        photos,
+        yearFilter,
+        'all',
+        monthFilter,
+        page.annualTargets ?? []
+      ),
+    [projects, albums, photos, yearFilter, monthFilter, page.annualTargets]
   );
+
+  const sidebarProjectRows = sidebarTargetBreakdown.rows;
 
   const archiveOverview = useMemo(
     () => computeArchiveOverview(albums, projects, photos),
@@ -1337,9 +1355,10 @@ export default function App() {
         photos,
         yearFilter,
         programFilter,
-        monthFilter
+        monthFilter,
+        page.annualTargets ?? []
       ).overall,
-    [projects, albums, photos, yearFilter, monthFilter, programFilter]
+    [projects, albums, photos, yearFilter, monthFilter, programFilter, page.annualTargets]
   );
 
   const selectedMonthLabel = useMemo(
@@ -1452,6 +1471,60 @@ export default function App() {
       await syncSheetIfLinked(page, nextProjects, albums, photos);
     } finally {
       setIsSavingProject(false);
+    }
+  };
+
+  const handleSaveAnnualTarget = async (input: AnnualTargetFormInput): Promise<void> => {
+    const validationError = validateAnnualTargetInput(input);
+    if (validationError) throw new Error(validationError);
+
+    setIsSavingAnnualTarget(true);
+    try {
+      const targetId = annualTargetId(input.projectId, input.reportingYear);
+      const updatedAtIso = new Date().toISOString();
+      const updatedBy = (user?.email ?? '').trim().toLowerCase();
+      const nextTarget = {
+        id: targetId,
+        projectId: input.projectId,
+        reportingYear: input.reportingYear,
+        targetBeneficiaries: Math.max(0, Math.round(input.targetBeneficiaries)),
+        status: input.status,
+        notes: input.notes?.trim() ?? '',
+        updatedBy,
+        updatedAtIso,
+      } as const;
+      const previousTargets = page.annualTargets ?? [];
+      const nextTargets = [
+        ...previousTargets.filter(
+          (target) =>
+            !(target.projectId === input.projectId && target.reportingYear === input.reportingYear)
+        ),
+        nextTarget,
+      ].sort(
+        (a, b) =>
+          b.reportingYear.localeCompare(a.reportingYear) || a.projectId.localeCompare(b.projectId)
+      );
+      const nextPage: NgoPage = { ...page, annualTargets: nextTargets };
+
+      if (user && isCloudSynced) {
+        await saveNgoPageDoc(nextPage, false);
+      }
+      setPage(nextPage);
+      await syncSheetIfLinked(nextPage, projects, albums, photos);
+
+      const projectName = projects.find((project) => project.id === input.projectId)?.name ?? 'Project';
+      setStatusBanner({
+        type: 'success',
+        text: `Saved ${input.reportingYear} annual unique-reach target for ${projectName}.`,
+      });
+    } catch (error) {
+      setStatusBanner({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Unable to save the annual target.',
+      });
+      throw error;
+    } finally {
+      setIsSavingAnnualTarget(false);
     }
   };
 
@@ -2118,6 +2191,7 @@ export default function App() {
         projects,
         albums,
         photos,
+        annualTargets: nextPage.annualTargets ?? [],
       });
 
       setStatusBanner({
@@ -2308,7 +2382,7 @@ export default function App() {
         if (!options.silent) {
           setStatusBanner({
             type: 'success',
-            text: `Linked & loaded ${result.projects.length} project(s), ${result.albums.length} event(s), and ${acceptedPhotos.length} photo(s) from Google Sheets.${sheetDuplicates.length > 0 ? ` ${sheetDuplicates.length} exact duplicate photo(s) were kept in the Sheet but not added to the website.` : ''}`,
+            text: `Linked & loaded ${result.projects.length} project(s), ${result.albums.length} event(s), ${acceptedPhotos.length} photo(s), and ${result.annualTargets.length} annual target(s) from Google Sheets.${sheetDuplicates.length > 0 ? ` ${sheetDuplicates.length} exact duplicate photo(s) were kept in the Sheet but not added to the website.` : ''}`,
           });
         } else if (sheetDuplicates.length > 0) {
           setStatusBanner({
@@ -2394,6 +2468,7 @@ export default function App() {
         projects,
         albums,
         photos,
+        annualTargets: nextPage.annualTargets ?? [],
       });
       if (user && isCloudSynced) {
         await saveNgoPageDoc(nextPage, false);
@@ -2401,7 +2476,7 @@ export default function App() {
       setPage(nextPage);
       setStatusBanner({
         type: 'success',
-        text: 'Pushed Page_Info, Projects, Events, and Photos to Google Sheets.',
+        text: 'Pushed Page_Info, Projects, Events, Photos, and Annual_Targets to Google Sheets.',
       });
     } catch (err) {
       if (handleGoogleApiAuthFailure(err)) return;
@@ -3475,18 +3550,28 @@ export default function App() {
                     </p>
                   </button>
                   {!isViewOnly && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingProject(null);
-                        setPrefillProjectLead(undefined);
-                        setProjectModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Add Project</span>
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setAnnualTargetsModalOpen(true)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
+                      >
+                        <Target className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Annual Targets</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingProject(null);
+                          setPrefillProjectLead(undefined);
+                          setProjectModalOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] transition-colors whitespace-nowrap"
+                      >
+                        <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Add Project</span>
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -3517,7 +3602,9 @@ export default function App() {
                     const projEventCount = progStats?.eventsCount ?? 0;
                     const actualReached = progStats?.actualBeneficiaries ?? 0;
                     const returningCount = progStats?.returningParticipants ?? 0;
-                    const targetReached = Math.max(0, Math.round(proj.targetBeneficiaries || 0));
+                    const targetReached = Math.max(0, Math.round(progStats?.targetBeneficiaries || 0));
+                    const targetSource = progStats?.targetSource ?? 'none';
+                    const targetYear = progStats?.targetReportingYear;
                     const progressPct =
                       targetReached > 0
                         ? Math.round((actualReached / targetReached) * 100)
@@ -3617,6 +3704,19 @@ export default function App() {
                                     style={{ width: `${barWidthPct}%` }}
                                   />
                                 </div>
+                              )}
+                              {yearFilter !== 'all' && (
+                                <p
+                                  className={`text-[10px] leading-snug ${
+                                    isSelected ? 'text-white/65' : 'text-[var(--color-slate-navy-muted)]/80'
+                                  }`}
+                                >
+                                  {targetSource === 'annual'
+                                    ? `${targetYear} annual unique-reach target`
+                                    : targetSource === 'legacy'
+                                      ? `Using legacy target for ${targetYear} — set annual target`
+                                      : `No annual target set for ${yearFilter}`}
+                                </p>
                               )}
                             </div>
                           </button>
@@ -4318,6 +4418,7 @@ export default function App() {
               if (!page.spreadsheetId) return;
               await pullFromSheetById(page.spreadsheetId);
             }}
+            onManageAnnualTargets={() => setAnnualTargetsModalOpen(true)}
             onAddProject={() => {
               setEditingProject(null);
               setPrefillProjectLead(undefined);
@@ -4557,6 +4658,16 @@ export default function App() {
           setPendingConfirm({ kind: 'delete-project', project: proj });
         }}
         onOpenCoordinatorHub={(coordName) => openCoordinatorHub(coordName)}
+      />
+
+      <AnnualTargetsModal
+        isOpen={annualTargetsModalOpen}
+        projects={projects}
+        annualTargets={page.annualTargets ?? []}
+        initialYear={yearFilter}
+        isSaving={isSavingAnnualTarget}
+        onClose={() => setAnnualTargetsModalOpen(false)}
+        onSave={handleSaveAnnualTarget}
       />
 
       <UploadPhotosModal

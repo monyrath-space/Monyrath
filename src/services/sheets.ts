@@ -1,11 +1,13 @@
-import type { AlbumPhoto, EventAlbum, NgoPage, NgoProject } from '../types';
+import type { AnnualProjectTarget, AlbumPhoto, EventAlbum, NgoPage, NgoProject } from '../types';
 import {
+  annualTargetsToRows,
   albumsToRows,
   pageToRows,
   parseGvizTableToRows,
   photosToRows,
   projectsToRows,
   rowsToAlbums,
+  rowsToAnnualTargets,
   rowsToPagePatch,
   rowsToPhotos,
   rowsToProjects,
@@ -33,16 +35,18 @@ export interface PulledSpreadsheetResult {
   projects: NgoProject[];
   albums: EventAlbum[];
   photos: AlbumPhoto[];
+  annualTargets: AnnualProjectTarget[];
   hasData: boolean;
   presentTabs: {
     pageInfo: boolean;
     projects: boolean;
     events: boolean;
     photos: boolean;
+    annualTargets: boolean;
   };
 }
 
-const REQUIRED_TABS = ['Page_Info', 'Projects', 'Events', 'Photos'] as const;
+const REQUIRED_TABS = ['Page_Info', 'Projects', 'Events', 'Photos', 'Annual_Targets'] as const;
 
 function findSheetTab(sheetNames: string[], candidates: string[]): string | null {
   const lowerLookup = new Map(sheetNames.map((n) => [n.trim().toLowerCase(), n]));
@@ -266,14 +270,21 @@ export async function pushAllToSpreadsheet(params: {
   projects: NgoProject[];
   albums: EventAlbum[];
   photos: AlbumPhoto[];
+  annualTargets?: AnnualProjectTarget[];
 }): Promise<void> {
-  const { accessToken, spreadsheetId, page, projects, albums, photos } = params;
+  const { accessToken, spreadsheetId, page, projects, albums, photos, annualTargets = [] } = params;
   await ensureRequiredTabs(accessToken, spreadsheetId);
 
   await clearAndWriteTab(accessToken, spreadsheetId, 'Page_Info', pageToRows(page));
   await clearAndWriteTab(accessToken, spreadsheetId, 'Projects', projectsToRows(projects));
   await clearAndWriteTab(accessToken, spreadsheetId, 'Events', albumsToRows(albums, photos));
   await clearAndWriteTab(accessToken, spreadsheetId, 'Photos', photosToRows(photos));
+  await clearAndWriteTab(
+    accessToken,
+    spreadsheetId,
+    'Annual_Targets',
+    annualTargetsToRows(annualTargets)
+  );
 }
 
 async function readTabValues(
@@ -313,25 +324,39 @@ export async function pullAllFromSpreadsheet(params: {
   const projectsTab = findSheetTab(meta.sheetNames, ['Projects', 'Project', 'Programs']);
   const eventsTab = findSheetTab(meta.sheetNames, ['Events', 'Event', 'Albums', 'Sheet1']);
   const photosTab = findSheetTab(meta.sheetNames, ['Photos', 'Photo', 'Images']);
+  const annualTargetsTab = findSheetTab(meta.sheetNames, [
+    'Annual_Targets',
+    'Annual Targets',
+    'Project Annual Targets',
+  ]);
 
   const pageRows = pageTab ? await readTabValues(accessToken, spreadsheetId, pageTab) : [];
   const projectRows = projectsTab ? await readTabValues(accessToken, spreadsheetId, projectsTab) : [];
   const eventRows = eventsTab ? await readTabValues(accessToken, spreadsheetId, eventsTab) : [];
   const photoRows = photosTab ? await readTabValues(accessToken, spreadsheetId, photosTab) : [];
+  const annualTargetRows = annualTargetsTab
+    ? await readTabValues(accessToken, spreadsheetId, annualTargetsTab)
+    : [];
 
   const pagePatch: Partial<NgoPage> = {
     spreadsheetId: meta.spreadsheetId,
     spreadsheetTitle: meta.title,
     ...rowsToPagePatch(pageRows, currentPage),
+    ...(annualTargetsTab ? { annualTargets: rowsToAnnualTargets(annualTargetRows) } : {}),
   };
 
   const projects = rowsToProjects(projectRows, ownerId);
   const rawAlbums = rowsToAlbums(eventRows, ownerId);
   const rawPhotos = rowsToPhotos(photoRows, ownerId);
   const { albums, photos } = reconcilePhotosAndAlbums(rawAlbums, rawPhotos);
+  const annualTargets = rowsToAnnualTargets(annualTargetRows);
 
   const hasData =
-    pageRows.length > 1 || projects.length > 0 || albums.length > 0 || photos.length > 0;
+    pageRows.length > 1 ||
+    projects.length > 0 ||
+    albums.length > 0 ||
+    photos.length > 0 ||
+    annualTargets.length > 0;
 
   if (!projectsTab || !eventsTab) {
     await ensureRequiredTabs(accessToken, spreadsheetId);
@@ -339,6 +364,12 @@ export async function pullAllFromSpreadsheet(params: {
       await clearAndWriteTab(accessToken, spreadsheetId, 'Projects', [[...SHEET_HEADERS.Projects]]);
       await clearAndWriteTab(accessToken, spreadsheetId, 'Events', [[...SHEET_HEADERS.Events]]);
       await clearAndWriteTab(accessToken, spreadsheetId, 'Photos', [[...SHEET_HEADERS.Photos]]);
+      await clearAndWriteTab(
+        accessToken,
+        spreadsheetId,
+        'Annual_Targets',
+        [[...SHEET_HEADERS.Annual_Targets]]
+      );
     }
   }
 
@@ -347,12 +378,14 @@ export async function pullAllFromSpreadsheet(params: {
     projects,
     albums,
     photos,
+    annualTargets,
     hasData,
     presentTabs: {
       pageInfo: Boolean(pageTab),
       projects: Boolean(projectsTab),
       events: Boolean(eventsTab),
       photos: Boolean(photosTab),
+      annualTargets: Boolean(annualTargetsTab),
     },
   };
 }
@@ -383,44 +416,50 @@ export async function pullPublicSpreadsheetFallback(params: {
   ownerId: string;
 }): Promise<PulledSpreadsheetResult | null> {
   const { spreadsheetId, currentPage, ownerId } = params;
-  const [pageRows, projectRows, eventRows, photoRows] = await Promise.all([
+  const [pageRows, projectRows, eventRows, photoRows, annualTargetRows] = await Promise.all([
     fetchPublicGvizTab(spreadsheetId, 'Page_Info'),
     fetchPublicGvizTab(spreadsheetId, 'Projects'),
     fetchPublicGvizTab(spreadsheetId, 'Events'),
     fetchPublicGvizTab(spreadsheetId, 'Photos'),
+    fetchPublicGvizTab(spreadsheetId, 'Annual_Targets'),
   ]);
 
-  if (!pageRows && !projectRows && !eventRows && !photoRows) {
+  if (!pageRows && !projectRows && !eventRows && !photoRows && !annualTargetRows) {
     return null;
   }
 
   const pagePatch: Partial<NgoPage> = {
     spreadsheetId,
     ...(pageRows ? rowsToPagePatch(pageRows, currentPage) : {}),
+    ...(annualTargetRows ? { annualTargets: rowsToAnnualTargets(annualTargetRows) } : {}),
   };
 
   const projects = projectRows ? rowsToProjects(projectRows, ownerId) : [];
   const rawAlbums = eventRows ? rowsToAlbums(eventRows, ownerId) : [];
   const rawPhotos = photoRows ? rowsToPhotos(photoRows, ownerId) : [];
   const { albums, photos } = reconcilePhotosAndAlbums(rawAlbums, rawPhotos);
+  const annualTargets = annualTargetRows ? rowsToAnnualTargets(annualTargetRows) : [];
 
   const hasData =
     Boolean(pageRows && pageRows.length > 1) ||
     projects.length > 0 ||
     albums.length > 0 ||
-    photos.length > 0;
+    photos.length > 0 ||
+    annualTargets.length > 0;
 
   return {
     pagePatch,
     projects,
     albums,
     photos,
+    annualTargets,
     hasData,
     presentTabs: {
       pageInfo: Boolean(pageRows),
       projects: Boolean(projectRows),
       events: Boolean(eventRows),
       photos: Boolean(photoRows),
+      annualTargets: Boolean(annualTargetRows),
     },
   };
 }
