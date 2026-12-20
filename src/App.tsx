@@ -134,6 +134,7 @@ import { AlbumReportView } from './components/AlbumReportView';
 import { AllPhotosGrid } from './components/AllPhotosGrid';
 import { FieldPresentationMap } from './components/FieldPresentationMap';
 import { TeamCommunityHub } from './components/TeamCommunityHub';
+import { AboutArchivePage } from './components/AboutArchivePage';
 import { AnnualSummaryView } from './components/AnnualSummaryView';
 import { SheetDataWorkspace } from './components/SheetDataWorkspace';
 import { ActivityDashboard } from './components/ActivityDashboard';
@@ -3105,14 +3106,6 @@ export default function App() {
         isViewOnly={isViewOnly}
         canViewActivity={canViewActivity}
         onSelectTab={handleSelectTab}
-        onScrollToAbout={() => {
-          setActiveTab('albums');
-          setReportAlbumId(null);
-          setSidebarPanels((current) => ({ ...current, about: true }));
-          setTimeout(() => {
-            aboutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 50);
-        }}
         onNewEvent={() => {
           setEditingAlbum(null);
           setEventModalOpen(true);
@@ -4131,6 +4124,26 @@ export default function App() {
             onRequestDeletePhoto={(photo) =>
               setPendingConfirm({ kind: 'delete-photo', photo })
             }
+          />
+        ) : activeTab === 'about' ? (
+          <AboutArchivePage
+            page={page}
+            projects={projects}
+            albums={albums}
+            photos={photos}
+            archiveOverview={archiveOverview}
+            availableYears={availableYears}
+            accessToken={accessToken}
+            onOpenProjectEvents={(projectName) => {
+              setProgramFilter(projectName);
+              setReportAlbumId(null);
+              setActiveTab('albums');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenTeams={() => {
+              setActiveTab('teams');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         ) : activeTab === 'map' ? (
           <FieldPresentationMap

@@ -1,4 +1,4 @@
-export type AppTab = 'albums' | 'photos' | 'map' | 'teams' | 'summary' | 'sheet' | 'activity';
+export type AppTab = 'albums' | 'photos' | 'map' | 'teams' | 'summary' | 'sheet' | 'activity' | 'about';
 
 export type ProjectStatus = 'Active' | 'Completed' | 'Planned';
 

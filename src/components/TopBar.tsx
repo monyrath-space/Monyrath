@@ -7,7 +7,6 @@ interface TopBarProps {
   isViewOnly: boolean;
   canViewActivity?: boolean;
   onSelectTab: (tab: AppTab) => void;
-  onScrollToAbout: () => void;
   onNewEvent: () => void;
   onPrintReport: () => void;
 }
@@ -18,7 +17,6 @@ export function TopBar({
   isViewOnly,
   canViewActivity = false,
   onSelectTab,
-  onScrollToAbout,
   onNewEvent,
   onPrintReport,
 }: TopBarProps) {
@@ -128,8 +126,12 @@ export function TopBar({
           )}
           <button
             type="button"
-            onClick={onScrollToAbout}
-            className="py-1.5 border-b-2 border-transparent hover:text-white hover:border-white/35 transition-colors whitespace-nowrap shrink-0"
+            onClick={() => onSelectTab('about')}
+            className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+              activeTab === 'about'
+                ? 'border-[#FBBF24] text-white font-semibold'
+                : 'border-transparent hover:text-white hover:border-white/35'
+            }`}
           >
             About
           </button>
