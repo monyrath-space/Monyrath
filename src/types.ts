@@ -102,6 +102,8 @@ export interface AlbumPhoto {
 
 export interface AlbumFilterState {
   year: string;
+  /** Two-digit event month (01–12), or all. Optional for existing callers. */
+  month?: string;
   program: string;
   query: string;
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Calendar,
+  ChevronDown,
   FileSpreadsheet,
   FolderOpen,
   ImagePlus,
@@ -154,6 +155,21 @@ const LOCAL_ACTIVITY_STORAGE_KEY = 'horizon_activity_events_v1';
 const ANON_VISITOR_KEY_STORAGE = 'horizon_visitor_key_v1';
 const SESSION_ID_STORAGE = 'horizon_session_id_v1';
 
+const MONTH_FILTER_OPTIONS = [
+  { value: '01', label: 'January' },
+  { value: '02', label: 'February' },
+  { value: '03', label: 'March' },
+  { value: '04', label: 'April' },
+  { value: '05', label: 'May' },
+  { value: '06', label: 'June' },
+  { value: '07', label: 'July' },
+  { value: '08', label: 'August' },
+  { value: '09', label: 'September' },
+  { value: '10', label: 'October' },
+  { value: '11', label: 'November' },
+  { value: '12', label: 'December' },
+] as const;
+
 function getOrCreateAnonVisitorKey(): string {
   try {
     const existing = localStorage.getItem(ANON_VISITOR_KEY_STORAGE);
@@ -301,13 +317,31 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('albums');
   const [reportAlbumId, setReportAlbumId] = useState<string | null>(null);
   const [yearFilter, setYearFilter] = useState<string>('all');
+  const [monthFilter, setMonthFilter] = useState<string>('all');
   const [programFilter, setProgramFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [visibleAlbumLimit, setVisibleAlbumLimit] = useState<number>(18);
+  const [sidebarPanels, setSidebarPanels] = useState({
+    about: false,
+    projects: false,
+    totals: false,
+  });
 
   useEffect(() => {
     setVisibleAlbumLimit(18);
-  }, [yearFilter, programFilter, searchQuery]);
+  }, [yearFilter, monthFilter, programFilter, searchQuery]);
+
+  // Month is intentionally an Event Albums filter. Other sections retain their
+  // existing year/project scope so their own reports never look incomplete.
+  useEffect(() => {
+    if (activeTab !== 'albums' && monthFilter !== 'all') {
+      setMonthFilter('all');
+    }
+  }, [activeTab, monthFilter]);
+
+  const toggleSidebarPanel = (panel: keyof typeof sidebarPanels) => {
+    setSidebarPanels((current) => ({ ...current, [panel]: !current[panel] }));
+  };
 
   // Modals
   const [lightboxState, setLightboxState] = useState<{
@@ -1170,12 +1204,13 @@ export default function App() {
         albums,
         {
           year: yearFilter,
+          month: monthFilter,
           program: programFilter,
           query: '',
         },
         projects
       ),
-    [albums, projects, yearFilter, programFilter]
+    [albums, projects, yearFilter, monthFilter, programFilter]
   );
 
   const filteredAlbums = useMemo(
@@ -1184,12 +1219,13 @@ export default function App() {
         albums,
         {
           year: yearFilter,
+          month: monthFilter,
           program: programFilter,
           query: searchQuery,
         },
         projects
       ),
-    [albums, projects, yearFilter, programFilter, searchQuery]
+    [albums, projects, yearFilter, monthFilter, programFilter, searchQuery]
   );
 
   const photosByAlbumId = useMemo(() => {
@@ -1213,8 +1249,8 @@ export default function App() {
   );
 
   const summaryStats = useMemo(
-    () => computeAnnualSummaryStats(albums, photos, yearFilter, programFilter, projects),
-    [albums, photos, yearFilter, programFilter, projects]
+    () => computeAnnualSummaryStats(albums, photos, yearFilter, programFilter, projects, monthFilter),
+    [albums, photos, yearFilter, monthFilter, programFilter, projects]
   );
 
   const periodAlbumsForSidebar = useMemo(
@@ -1223,12 +1259,13 @@ export default function App() {
         albums,
         {
           year: yearFilter,
+          month: monthFilter,
           program: 'all',
           query: '',
         },
         projects
       ),
-    [albums, projects, yearFilter]
+    [albums, projects, yearFilter, monthFilter]
   );
 
   const sidebarProjectRows = useMemo(
@@ -1261,9 +1298,15 @@ export default function App() {
         albums,
         photos,
         yearFilter,
-        programFilter
+        programFilter,
+        monthFilter
       ).overall,
-    [projects, albums, photos, yearFilter, programFilter]
+    [projects, albums, photos, yearFilter, monthFilter, programFilter]
+  );
+
+  const selectedMonthLabel = useMemo(
+    () => MONTH_FILTER_OPTIONS.find((month) => month.value === monthFilter)?.label ?? null,
+    [monthFilter]
   );
 
   const unresolvedDrivePhotosCount = useMemo(
@@ -3033,6 +3076,7 @@ export default function App() {
         onScrollToAbout={() => {
           setActiveTab('albums');
           setReportAlbumId(null);
+          setSidebarPanels((current) => ({ ...current, about: true }));
           setTimeout(() => {
             aboutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 50);
@@ -3174,9 +3218,24 @@ export default function App() {
                 className="bg-white border border-[#DCE4EC] rounded-xl p-5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-serif text-lg font-semibold text-[#163A59]">
-                    About This Archive
-                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => toggleSidebarPanel('about')}
+                    aria-expanded={sidebarPanels.about}
+                    aria-controls="archive-about-content"
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left group"
+                  >
+                    <span className="font-serif text-lg font-semibold text-[#163A59]">
+                      About This Archive
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#4B5E71] group-hover:text-[#163A59]">
+                      {sidebarPanels.about ? 'Hide' : 'Show'}
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform ${sidebarPanels.about ? '' : '-rotate-90'}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </button>
                   {!isViewOnly && (
                     <button
                       type="button"
@@ -3188,6 +3247,8 @@ export default function App() {
                     </button>
                   )}
                 </div>
+                {sidebarPanels.about && (
+                  <div id="archive-about-content">
                 <p className="mt-2.5 text-sm leading-relaxed text-[#4B5E71] whitespace-pre-line">
                   {page.mission}
                 </p>
@@ -3300,19 +3361,35 @@ export default function App() {
                     <span>Import Sample NGO Data</span>
                   </button>
                 )}
+                  </div>
+                )}
               </div>
 
               {/* Dynamic Projects Manager Card */}
               <div className="bg-white border border-[#DCE4EC] rounded-xl p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <div>
+                  <button
+                    type="button"
+                    onClick={() => toggleSidebarPanel('projects')}
+                    aria-expanded={sidebarPanels.projects}
+                    aria-controls="archive-projects-content"
+                    className="min-w-0 flex-1 text-left group"
+                  >
                     <h2 className="font-serif text-[17px] font-semibold text-[#163A59] whitespace-nowrap">
                       NGO Projects ({projects.length})
                     </h2>
-                    <p className="text-[11px] text-[#4B5E71]">
-                      Scope: {yearFilter === 'all' ? 'All Years' : yearFilter}
+                    <p className="inline-flex items-center gap-1 text-[11px] text-[#4B5E71] group-hover:text-[#163A59]">
+                      Scope: {selectedMonthLabel ? `${selectedMonthLabel} · ` : ''}
+                      {yearFilter === 'all' ? 'All Years' : yearFilter}
+                      <span className="ml-1 inline-flex items-center gap-0.5 font-semibold">
+                        {sidebarPanels.projects ? 'Hide' : 'Show'}
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform ${sidebarPanels.projects ? '' : '-rotate-90'}`}
+                          aria-hidden="true"
+                        />
+                      </span>
                     </p>
-                  </div>
+                  </button>
                   {!isViewOnly && (
                     <button
                       type="button"
@@ -3329,7 +3406,8 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="mt-3 space-y-1.5">
+                {sidebarPanels.projects && (
+                  <div id="archive-projects-content" className="mt-3 space-y-1.5">
                   <button
                     type="button"
                     onClick={() => setProgramFilter('all')}
@@ -3535,7 +3613,8 @@ export default function App() {
                       </button>
                     );
                   })}
-                </div>
+                  </div>
+                )}
               </div>
 
               {/* Filters Box */}
@@ -3599,6 +3678,31 @@ export default function App() {
 
                 <div>
                   <label
+                    htmlFor="month-filter-select"
+                    className="block text-xs font-semibold text-[#163A59] mb-1.5"
+                  >
+                    Month
+                  </label>
+                  <select
+                    id="month-filter-select"
+                    value={monthFilter}
+                    onChange={(e) => setMonthFilter(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                  >
+                    <option value="all">All Months</option>
+                    {MONTH_FILTER_OPTIONS.map((month) => (
+                      <option key={month.value} value={month.value}>
+                        {month.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#4B5E71]">
+                    Filters by the event date. Select a year first for one calendar month.
+                  </p>
+                </div>
+
+                <div>
+                  <label
                     htmlFor="program-filter-select"
                     className="block text-xs font-semibold text-[#163A59] mb-1.5"
                   >
@@ -3622,21 +3726,56 @@ export default function App() {
                     ))}
                   </select>
                 </div>
+
+                {(yearFilter !== 'all' ||
+                  monthFilter !== 'all' ||
+                  programFilter !== 'all' ||
+                  searchQuery.trim()) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setYearFilter('all');
+                      setMonthFilter('all');
+                      setProgramFilter('all');
+                      setSearchQuery('');
+                    }}
+                    className="w-full text-center text-xs font-semibold text-[#B45309] hover:underline"
+                  >
+                    Clear Event Filters
+                  </button>
+                )}
               </div>
 
               {/* Impact Metrics Box */}
               <div className="bg-white border border-[#DCE4EC] rounded-xl p-5">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <button
+                    type="button"
+                    onClick={() => toggleSidebarPanel('totals')}
+                    aria-expanded={sidebarPanels.totals}
+                    aria-controls="archive-totals-content"
+                    className="min-w-0 flex-1 text-left group"
+                  >
                     <h2 className="font-serif text-lg font-semibold text-[#163A59]">
-                      {yearFilter === 'all' ? 'Archive Totals' : `${yearFilter} Summary`}
+                      {selectedMonthLabel
+                        ? `${selectedMonthLabel} ${yearFilter === 'all' ? 'Summary' : `${yearFilter} Summary`}`
+                        : yearFilter === 'all'
+                          ? 'Archive Totals'
+                          : `${yearFilter} Summary`}
                     </h2>
                     {programFilter !== 'all' && (
                       <p className="text-[11px] text-[#4B5E71] mt-0.5 truncate max-w-[160px]">
                         {resolveCanonicalProgramName(programFilter, projects)}
                       </p>
                     )}
-                  </div>
+                    <span className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#4B5E71] group-hover:text-[#163A59]">
+                      {sidebarPanels.totals ? 'Hide totals' : 'Show totals'}
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform ${sidebarPanels.totals ? '' : '-rotate-90'}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -3649,6 +3788,8 @@ export default function App() {
                     Full Report →
                   </button>
                 </div>
+                {sidebarPanels.totals && (
+                  <div id="archive-totals-content">
                 <div className="mt-4 grid grid-cols-2 gap-3 tabular-nums">
                   <div className="p-3 bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg">
                     <p className="text-xs font-medium text-[#163A59]">Events</p>
@@ -3702,6 +3843,8 @@ export default function App() {
                       {sidebarTargetSummary.totalTargetedProjects}{' '}
                       {sidebarTargetSummary.totalTargetedProjects === 1 ? 'project' : 'projects'}
                     </p>
+                  </div>
+                )}
                   </div>
                 )}
               </div>
@@ -3828,6 +3971,7 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           setYearFilter('all');
+                          setMonthFilter('all');
                           setProgramFilter('all');
                           setSearchQuery('');
                         }}

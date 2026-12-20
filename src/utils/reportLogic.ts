@@ -98,6 +98,13 @@ export function filterAndSortAlbums(
       if (filters.year !== 'all' && !album.eventDate.startsWith(filters.year)) {
         return false;
       }
+      if (
+        filters.month &&
+        filters.month !== 'all' &&
+        album.eventDate.slice(5, 7) !== filters.month
+      ) {
+        return false;
+      }
       if (targetProgramKey !== null) {
         const albumProgramKey = resolveCanonicalProgramName(
           album.program,
@@ -124,12 +131,14 @@ export function computeAnnualSummaryStats(
   photos: AlbumPhoto[],
   year: string,
   program: string = 'all',
-  projects: NgoProject[] = []
+  projects: NgoProject[] = [],
+  month: string = 'all'
 ): AnnualSummaryStats {
   const filteredAlbums = filterAndSortAlbums(
     albums,
     {
       year,
+      month,
       program,
       query: '',
     },
@@ -1866,14 +1875,15 @@ export function computeScopedProjectTargetBreakdown(
   albums: EventAlbum[],
   photos: AlbumPhoto[],
   year: string,
-  program: string = 'all'
+  program: string = 'all',
+  month: string = 'all'
 ): {
   rows: ProjectImpactProgress[];
   overall: OverallTargetSummary;
 } {
   const periodAlbums = filterAndSortAlbums(
     albums,
-    { year, program, query: '' },
+    { year, month, program, query: '' },
     projects
   );
   const targetProgramKey =

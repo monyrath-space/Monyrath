@@ -185,6 +185,15 @@ test('filterAndSortAlbums filters by year, program, and search query sorted newe
   });
   assert.equal(searchKumi.length, 1);
   assert.equal(searchKumi[0].id, 'alb_1');
+
+  const onlyAugust = filterAndSortAlbums(sampleAlbums, {
+    year: 'all',
+    month: '08',
+    program: 'all',
+    query: '',
+  });
+  assert.equal(onlyAugust.length, 1);
+  assert.equal(onlyAugust[0].id, 'alb_3');
 });
 
 test('computeAnnualSummaryStats aggregates events, photos, places, and beneficiaries', () => {
