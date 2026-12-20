@@ -43,21 +43,17 @@ export function AccessGate({
   };
 
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-[#F3F6F8] flex items-center justify-center p-4 sm:p-6">
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-28 right-[-5rem] h-72 w-72 rounded-full bg-[#D7E8F4] blur-3xl" />
-        <div className="absolute -bottom-28 left-[-5rem] h-72 w-72 rounded-full bg-[#FBE3BF] blur-3xl" />
-      </div>
-      <section className="max-w-md w-full bg-white border border-[#C9D8E6] rounded-3xl shadow-xl shadow-[#163A59]/10 p-8 sm:p-10 text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#B45309]">Private visitor access</p>
-        <div className="mt-4 mx-auto w-14 h-14 rounded-2xl bg-[#E9F0F6] text-[#163A59] flex items-center justify-center shadow-sm">
+    <main className="min-h-screen bg-[var(--color-warm-ivory)] flex items-center justify-center p-4 sm:p-6">
+      <section className="max-w-md w-full bg-white border border-[var(--color-forest-border)] rounded-3xl shadow-xl shadow-[var(--color-slate-navy)]/10 p-8 sm:p-10 text-center">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--color-muted-crimson)]">Private visitor access</p>
+        <div className="mt-4 mx-auto w-14 h-14 rounded-2xl bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] flex items-center justify-center shadow-sm">
           {requestSent ? (
             <MailCheck className="w-6 h-6" aria-hidden="true" />
           ) : (
             <LockKeyhole className="w-6 h-6" aria-hidden="true" />
           )}
         </div>
-        <h1 className="mt-4 font-serif text-2xl font-semibold text-[#122334]">
+        <h1 className="mt-4 font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)]">
           {showLoading
             ? 'Checking secure access'
             : requestSent
@@ -66,7 +62,7 @@ export function AccessGate({
             ? 'This archive needs approval'
             : 'Welcome to NGO Field Work Update'}
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-[#4B5E71]">
+        <p className="mt-3 text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
           {showLoading
             ? 'Please wait while we verify this share link.'
             : requestSent
@@ -77,15 +73,15 @@ export function AccessGate({
         </p>
 
         {message && (
-          <p className="mt-4 rounded-lg border border-[#F4CFA3] bg-[#FEF4E6] px-3 py-2 text-xs leading-relaxed text-[#8E3D05]">
+          <p className="mt-4 rounded-lg border border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)] px-3 py-2 text-xs leading-relaxed text-[var(--color-muted-crimson-dark)]">
             {message}
           </p>
         )}
 
         {!showLoading && !user && inAppBrowser && (
-          <div className="mt-4 rounded-lg border border-[#C9D8E6] bg-[#E9F0F6] px-3 py-2.5 text-left text-xs leading-relaxed text-[#163A59]">
+          <div className="mt-4 rounded-lg border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] px-3 py-2.5 text-left text-xs leading-relaxed text-[var(--color-slate-navy)]">
             <p className="font-semibold">Open in Chrome or Safari to sign in</p>
-            <p className="mt-1 text-[#4B5E71]">
+            <p className="mt-1 text-[var(--color-slate-navy-muted)]">
               In-app browsers (like Facebook or Messenger) block Google sign-in storage. Copy this link and paste it into Chrome or Safari.
             </p>
           </div>
@@ -101,11 +97,11 @@ export function AccessGate({
             <button
               type="button"
               onClick={() => void handleCopyCurrentLink()}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#163A59] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-slate-navy)] hover:underline"
             >
               {copiedLink ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                  <Check className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                   <span>Link copied</span>
                 </>
               ) : (
@@ -120,14 +116,14 @@ export function AccessGate({
 
         {!showLoading && user && (
           <>
-            <p className="mt-5 text-xs text-[#4B5E71]">
-              Signed in as <span className="font-semibold text-[#163A59]">{user.email}</span>
+            <p className="mt-5 text-xs text-[var(--color-slate-navy-muted)]">
+              Signed in as <span className="font-semibold text-[var(--color-slate-navy)]">{user.email}</span>
             </p>
             {!requestSent && (
               <button
                 type="button"
                 onClick={onRequestAccess}
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#163A59] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0F2B44]"
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[var(--color-slate-navy)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-slate-navy-deep)]"
               >
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 Request view access
@@ -136,7 +132,7 @@ export function AccessGate({
             <button
               type="button"
               onClick={onSignOut}
-              className="mt-4 block w-full text-xs font-semibold text-[#4B5E71] hover:text-[#163A59] hover:underline"
+              className="mt-4 block w-full text-xs font-semibold text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:underline"
             >
               Use a different Google account
             </button>

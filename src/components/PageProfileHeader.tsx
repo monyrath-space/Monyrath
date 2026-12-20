@@ -76,10 +76,10 @@ export function PageProfileHeader({
   const activeCoverUrl = coverImageUrls[activeCoverIndex] ?? page.coverImageUrl;
 
   return (
-    <section className="no-print bg-white border-b border-[#DCE4EC]">
+    <section className="no-print bg-white border-b border-[var(--color-ivory-border)]">
       <div className="w-full max-w-none mx-auto lg:px-10">
         {/* Facebook-Page Cover Banner */}
-        <div className="relative h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-[#163A59]/15 overflow-hidden lg:rounded-b-xl">
+        <div className="relative h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-[var(--color-slate-navy)]/15 overflow-hidden lg:rounded-b-xl">
           <ResilientPhoto
             key={activeCoverUrl}
             src={activeCoverUrl}
@@ -90,12 +90,12 @@ export function PageProfileHeader({
             eager
           />
           <div
-            className="absolute inset-0 bg-gradient-to-t from-[#163A59]/55 via-[#163A59]/10 to-transparent pointer-events-none"
+            className="absolute inset-0 bg-gradient-to-t from-[var(--color-slate-navy)]/55 via-[var(--color-slate-navy)]/10 to-transparent pointer-events-none"
             aria-hidden="true"
           />
           {coverImageUrls.length > 1 && (
             <div
-              className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-white bg-[#0F2B44]/65 rounded-full backdrop-blur-sm pointer-events-none"
+              className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-white bg-[var(--color-slate-navy-deep)]/65 rounded-full backdrop-blur-sm pointer-events-none"
               aria-live="polite"
             >
               <span className="sr-only">Cover slideshow:</span>
@@ -107,9 +107,9 @@ export function PageProfileHeader({
             <button
               type="button"
               onClick={onOpenEditPage}
-              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-white/95 hover:bg-white border border-[#C9D8E6] rounded-lg shadow-sm transition-colors"
+              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-white/95 hover:bg-white border border-[var(--color-forest-border)] rounded-lg shadow-sm transition-colors"
             >
-              <Pencil className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+              <Pencil className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
               <span>Edit Page Info</span>
             </button>
           )}
@@ -120,7 +120,7 @@ export function PageProfileHeader({
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pt-3 sm:pt-4 relative z-10">
             <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-5 min-w-0 flex-1">
               {/* Organization Emblem Avatar (only element overlapping the cover banner) */}
-              <div className="-mt-12 sm:-mt-16 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white p-1.5 border border-[#C9D8E6] shadow-sm shrink-0 relative group">
+              <div className="-mt-12 sm:-mt-16 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white p-1.5 border border-[var(--color-forest-border)] shadow-sm shrink-0 relative group">
                 {page.logoUrl ? (
                   <ResilientPhoto
                     src={page.logoUrl}
@@ -130,7 +130,7 @@ export function PageProfileHeader({
                     fallbackTitle={page.name}
                   />
                 ) : (
-                  <div className="w-full h-full rounded-xl bg-[#163A59] flex items-center justify-center text-[#FBBF24]">
+                  <div className="w-full h-full rounded-xl bg-[var(--color-slate-navy)] flex items-center justify-center text-[var(--color-champagne-gold)]">
                     <svg
                       viewBox="0 0 64 64"
                       className="w-14 h-14"
@@ -157,7 +157,7 @@ export function PageProfileHeader({
                     type="button"
                     onClick={onOpenEditPage}
                     aria-label="Edit or replace organization logo and page info"
-                    className="absolute -bottom-1.5 -right-1.5 p-1.5 bg-white border border-[#C9D8E6] text-[#163A59] hover:text-[#B45309] rounded-lg shadow-sm transition-colors"
+                    className="absolute -bottom-1.5 -right-1.5 p-1.5 bg-white border border-[var(--color-forest-border)] text-[var(--color-slate-navy)] hover:text-[var(--color-muted-crimson)] rounded-lg shadow-sm transition-colors"
                   >
                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -165,16 +165,16 @@ export function PageProfileHeader({
               </div>
 
               <div className="min-w-0 pb-1">
-                <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#122334] tracking-tight leading-tight">
+                <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-slate-navy-ink)] tracking-tight leading-tight">
                   {page.name}
                 </h1>
                 {page.tagline && (
-                  <p className="mt-1 text-sm text-[#4B5E71] max-w-3xl">
+                  <p className="mt-1 text-sm text-[var(--color-slate-navy-muted)] max-w-3xl">
                     {page.tagline}
                   </p>
                 )}
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#4B5E71] font-medium tabular-nums">
-                  <span className="text-[#163A59] font-semibold">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--color-slate-navy-muted)] font-medium tabular-nums">
+                  <span className="text-[var(--color-slate-navy)] font-semibold">
                     {page.headquarters || 'Field Operations'}
                   </span>
                   <span aria-hidden="true">·</span>
@@ -194,15 +194,15 @@ export function PageProfileHeader({
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors whitespace-nowrap shrink-0"
               >
-                <Search className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+                <Search className="w-4 h-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                 <span>Search</span>
               </button>
               {isViewOnly ? (
                 <>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#163A59] whitespace-nowrap shrink-0 mr-1">
-                    <Eye className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-slate-navy)] whitespace-nowrap shrink-0 mr-1">
+                    <Eye className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                     <span>View-Only Report</span>
                   </span>
                   {!isPreviewingShare && onRefreshShared && (
@@ -211,10 +211,10 @@ export function PageProfileHeader({
                       onClick={onRefreshShared}
                       disabled={isRefreshingShared}
                       aria-label="Refresh latest archive data"
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
                     >
                       <RefreshCw
-                        className={`w-3.5 h-3.5 text-[#163A59] ${isRefreshingShared ? 'animate-spin' : ''}`}
+                        className={`w-3.5 h-3.5 text-[var(--color-slate-navy)] ${isRefreshingShared ? 'animate-spin' : ''}`}
                         aria-hidden="true"
                       />
                       <span>{isRefreshingShared ? 'Refreshing...' : 'Refresh'}</span>
@@ -223,7 +223,7 @@ export function PageProfileHeader({
                   <button
                     type="button"
                     onClick={onOpenSummaryPrint}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap shrink-0"
                   >
                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Annual Summary &amp; PDF</span>
@@ -231,13 +231,13 @@ export function PageProfileHeader({
                   <button
                     type="button"
                     onClick={onOpenGuide}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors whitespace-nowrap shrink-0"
                   >
-                    <CircleHelp className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                    <CircleHelp className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                     <span>How to View</span>
                   </button>
                   {!isPreviewingShare && user && (
-                    <div className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 bg-[#F2F6FA] border border-[#C9D8E6] rounded-lg text-xs text-[#163A59] whitespace-nowrap shrink-0">
+                    <div className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 bg-[var(--color-ivory-soft)] border border-[var(--color-forest-border)] rounded-lg text-xs text-[var(--color-slate-navy)] whitespace-nowrap shrink-0">
                       <span className="font-medium max-w-[140px] truncate" title={user.email ?? undefined}>
                         {user.email}
                       </span>
@@ -246,7 +246,7 @@ export function PageProfileHeader({
                         onClick={onSignOut}
                         title="Switch Google account"
                         aria-label="Sign out or switch Google account"
-                        className="p-1 text-[#4B5E71] hover:text-[#122334] rounded transition-colors"
+                        className="p-1 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)] rounded transition-colors"
                       >
                         <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -256,7 +256,7 @@ export function PageProfileHeader({
                     <button
                       type="button"
                       onClick={onExitPreview}
-                      className="px-3.5 py-2 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors whitespace-nowrap shrink-0"
+                      className="px-3.5 py-2 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] transition-colors whitespace-nowrap shrink-0"
                     >
                       Back to Owner Mode
                     </button>
@@ -267,7 +267,7 @@ export function PageProfileHeader({
                   <button
                     type="button"
                     onClick={onOpenUpload}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap shrink-0"
                   >
                     <Upload className="w-4 h-4" aria-hidden="true" />
                     <span>Upload Photos</span>
@@ -275,7 +275,7 @@ export function PageProfileHeader({
                   <button
                     type="button"
                     onClick={onOpenShare}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap shrink-0"
                   >
                     <Share2 className="w-4 h-4" aria-hidden="true" />
                     <span>Share View-Only</span>
@@ -283,15 +283,15 @@ export function PageProfileHeader({
                   <button
                     type="button"
                     onClick={onOpenGuide}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors whitespace-nowrap shrink-0"
                   >
-                    <CircleHelp className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+                    <CircleHelp className="w-4 h-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                     <span>How to Use</span>
                   </button>
 
                   {user && hasDriveToken ? (
-                    <div className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 bg-[#F2F6FA] border border-[#C9D8E6] rounded-lg text-xs text-[#163A59] whitespace-nowrap shrink-0">
-                      <FolderOpen className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                    <div className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 bg-[var(--color-ivory-soft)] border border-[var(--color-forest-border)] rounded-lg text-xs text-[var(--color-slate-navy)] whitespace-nowrap shrink-0">
+                      <FolderOpen className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                       <span className="font-medium max-w-[140px] truncate">
                         Google: {user.email}
                       </span>
@@ -299,7 +299,7 @@ export function PageProfileHeader({
                         type="button"
                         onClick={onSignOut}
                         aria-label="Sign out of Google account"
-                        className="p-1 text-[#4B5E71] hover:text-[#122334] rounded transition-colors"
+                        className="p-1 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)] rounded transition-colors"
                       >
                         <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -326,7 +326,7 @@ export function PageProfileHeader({
           <div
             role="tablist"
             aria-label="Archive sections"
-            className="mt-4 pt-1 border-t border-[#DCE4EC] flex items-center gap-1 sm:gap-2 overflow-x-auto"
+            className="mt-4 pt-1 border-t border-[var(--color-ivory-border)] flex items-center gap-1 sm:gap-2 overflow-x-auto"
           >
             <button
               type="button"
@@ -335,8 +335,8 @@ export function PageProfileHeader({
               onClick={() => onSelectTab('albums')}
               className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'albums'
-                  ? 'border-[#B45309] text-[#163A59]'
-                  : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+                  ? 'border-[var(--color-muted-crimson)] text-[var(--color-slate-navy)]'
+                  : 'border-transparent text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] rounded-t-lg'
               }`}
             >
               <span className="hidden sm:inline">Event </span>Albums
@@ -348,8 +348,8 @@ export function PageProfileHeader({
               onClick={() => onSelectTab('photos')}
               className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'photos'
-                  ? 'border-[#B45309] text-[#163A59]'
-                  : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+                  ? 'border-[var(--color-muted-crimson)] text-[var(--color-slate-navy)]'
+                  : 'border-transparent text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] rounded-t-lg'
               }`}
             >
               <span className="hidden sm:inline">All </span>Photos
@@ -361,8 +361,8 @@ export function PageProfileHeader({
               onClick={() => onSelectTab('map')}
               className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'map'
-                  ? 'border-[#B45309] text-[#163A59]'
-                  : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+                  ? 'border-[var(--color-muted-crimson)] text-[var(--color-slate-navy)]'
+                  : 'border-transparent text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] rounded-t-lg'
               }`}
             >
               Field Map
@@ -374,8 +374,8 @@ export function PageProfileHeader({
               onClick={() => onSelectTab('teams')}
               className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'teams'
-                  ? 'border-[#B45309] text-[#163A59]'
-                  : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+                  ? 'border-[var(--color-muted-crimson)] text-[var(--color-slate-navy)]'
+                  : 'border-transparent text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] rounded-t-lg'
               }`}
             >
               Teams <span className="hidden sm:inline">&amp; Focal People</span>
@@ -387,8 +387,8 @@ export function PageProfileHeader({
               onClick={() => onSelectTab('summary')}
               className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'summary'
-                  ? 'border-[#B45309] text-[#163A59]'
-                  : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+                  ? 'border-[var(--color-muted-crimson)] text-[var(--color-slate-navy)]'
+                  : 'border-transparent text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] rounded-t-lg'
               }`}
             >
               <span className="hidden sm:inline">Annual </span>Summary
@@ -402,8 +402,8 @@ export function PageProfileHeader({
                   onClick={() => onSelectTab('sheet')}
                   className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                     activeTab === 'sheet'
-                      ? 'border-[#B45309] text-[#163A59]'
-                      : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+                      ? 'border-[var(--color-muted-crimson)] text-[var(--color-slate-navy)]'
+                      : 'border-transparent text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] rounded-t-lg'
                   }`}
                 >
                   Sheet &amp; Data
@@ -416,8 +416,8 @@ export function PageProfileHeader({
                     onClick={() => onSelectTab('activity')}
                     className={`px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                       activeTab === 'activity'
-                        ? 'border-[#B45309] text-[#163A59]'
-                        : 'border-transparent text-[#4B5E71] hover:text-[#163A59] hover:bg-[#F2F6FA] rounded-t-lg'
+                        ? 'border-[var(--color-muted-crimson)] text-[var(--color-slate-navy)]'
+                        : 'border-transparent text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] rounded-t-lg'
                     }`}
                   >
                     Activity

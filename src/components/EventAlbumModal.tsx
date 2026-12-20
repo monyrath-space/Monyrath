@@ -109,10 +109,10 @@ export function EventAlbumModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="event-modal-title"
-      className="no-print fixed inset-0 z-50 bg-[#0F2B44]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+      className="no-print fixed inset-0 z-50 bg-[var(--color-slate-navy-deep)]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
     >
-      <div className="bg-white border border-[#C9D8E6] rounded-xl max-w-xl w-full shadow-xl overflow-hidden my-8">
-        <div className="px-6 py-4 bg-[#163A59] text-white border-b border-[#0F2B44] flex items-center justify-between">
+      <div className="bg-white border border-[var(--color-forest-border)] rounded-xl max-w-xl w-full shadow-xl overflow-hidden my-8">
+        <div className="px-6 py-4 bg-[var(--color-slate-navy)] text-white border-b border-[var(--color-slate-navy-deep)] flex items-center justify-between">
           <h2 id="event-modal-title" className="font-serif text-xl font-semibold text-white">
             {editingAlbum ? 'Edit Event Album' : 'Create New Event Album'}
           </h2>
@@ -147,7 +147,7 @@ export function EventAlbumModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Community Solar Water Tapstand Handover"
               maxLength={160}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
             />
           </div>
 
@@ -161,7 +161,7 @@ export function EventAlbumModal({
                 type="date"
                 value={eventDate}
                 onChange={(e) => setEventDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
               />
             </div>
 
@@ -173,7 +173,7 @@ export function EventAlbumModal({
                 <button
                   type="button"
                   onClick={() => setIsAddingProject((v) => !v)}
-                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#B45309] hover:underline"
+                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline"
                 >
                   <Plus className="w-3 h-3" aria-hidden="true" />
                   <span>{isAddingProject ? 'Choose Existing' : 'New Project'}</span>
@@ -187,14 +187,14 @@ export function EventAlbumModal({
                   onChange={(e) => setNewProjectName(e.target.value)}
                   placeholder="Enter new project name..."
                   maxLength={120}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                 />
               ) : (
                 <select
                   id="event-program"
                   value={program}
                   onChange={(e) => setProgram(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
                 >
                   {availableOptions.map((opt) => (
                     <option key={opt} value={opt}>
@@ -217,7 +217,7 @@ export function EventAlbumModal({
               onChange={(e) => setPlace(e.target.value)}
               placeholder="e.g., Kumi District, Sector 4"
               maxLength={180}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
             />
           </div>
 
@@ -235,7 +235,7 @@ export function EventAlbumModal({
                 min={0}
                 value={beneficiariesCount}
                 onChange={(e) => setBeneficiariesCount(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
               />
               <p className="mt-1 text-[11px] text-slate-500">
                 Counts toward the project&apos;s target goal.
@@ -255,7 +255,7 @@ export function EventAlbumModal({
                 min={0}
                 value={returningParticipants}
                 onChange={(e) => setReturningParticipants(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
               />
               <p className="mt-1 text-[11px] text-slate-500">
                 Repeat attendees (recorded without inflating unique target).
@@ -277,23 +277,23 @@ export function EventAlbumModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Summarize activities, partners, community outcomes, and field notes for the annual report..."
               maxLength={2500}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
             />
           </div>
 
-          <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#DCE4EC]">
+          <div className="pt-2 flex items-center justify-end gap-3 border-t border-[var(--color-ivory-border)]">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="px-4 py-2 text-sm font-medium text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+              className="px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors disabled:opacity-50"
+              className="px-5 py-2 text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors disabled:opacity-50"
             >
               {isSaving ? 'Saving...' : editingAlbum ? 'Save Changes' : 'Create Event Album'}
             </button>

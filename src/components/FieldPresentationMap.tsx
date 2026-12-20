@@ -249,10 +249,10 @@ function IconPickerPanel({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[#163A59]">
+        <span className="text-xs font-semibold text-[var(--color-slate-navy)]">
           Choose Friendly Icon ({MAP_ICON_OPTIONS.length})
           {!safeCustom && (
-            <span className="ml-1.5 font-normal text-[#4B5E71]">· {selectedLabel}</span>
+            <span className="ml-1.5 font-normal text-[var(--color-slate-navy-muted)]">· {selectedLabel}</span>
           )}
         </span>
         {safeCustom && (
@@ -262,7 +262,7 @@ function IconPickerPanel({
               onChangeCustomIconUrl('');
               setUrlInput('');
             }}
-            className="text-[11px] font-semibold text-[#B45309] hover:underline"
+            className="text-[11px] font-semibold text-[var(--color-muted-crimson)] hover:underline"
           >
             Switch back to built-in icon
           </button>
@@ -285,8 +285,8 @@ function IconPickerPanel({
               }}
               className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${
                 isSelected
-                  ? 'bg-[#163A59] text-[#FBBF24] border-[#163A59] ring-2 ring-[#FBBF24]/50'
-                  : 'bg-white text-[#163A59] border-[#C9D8E6] hover:bg-[#E9F0F6]'
+                  ? 'bg-[var(--color-slate-navy)] text-[var(--color-champagne-gold)] border-[var(--color-slate-navy)] ring-2 ring-[var(--color-champagne-gold)]/50'
+                  : 'bg-white text-[var(--color-slate-navy)] border-[var(--color-forest-border)] hover:bg-[var(--color-forest-soft)]'
               }`}
             >
               {renderFriendlyIcon(opt.value, 'w-4 h-4')}
@@ -296,25 +296,25 @@ function IconPickerPanel({
       </div>
 
       {/* Insert Your Own Icon box */}
-      <div className="p-2.5 rounded-lg bg-[#FEF4E6]/70 border border-[#F4CFA3] space-y-2">
+      <div className="p-2.5 rounded-lg bg-[var(--color-crimson-soft)]/70 border border-[var(--color-crimson-border)] space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {safeCustom ? (
               <img
                 src={safeCustom}
                 alt="Custom icon preview"
-                className="w-8 h-8 rounded-md bg-white border border-[#C9D8E6] object-contain p-0.5 shrink-0"
+                className="w-8 h-8 rounded-md bg-white border border-[var(--color-forest-border)] object-contain p-0.5 shrink-0"
               />
             ) : (
-              <div className="w-8 h-8 rounded-md bg-white border border-dashed border-[#B45309]/50 flex items-center justify-center text-[#B45309] shrink-0">
+              <div className="w-8 h-8 rounded-md bg-white border border-dashed border-[var(--color-muted-crimson)]/50 flex items-center justify-center text-[var(--color-muted-crimson)] shrink-0">
                 <ImagePlus className="w-4 h-4" aria-hidden="true" />
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-[11px] font-bold text-[#163A59]">
+              <p className="text-[11px] font-bold text-[var(--color-slate-navy)]">
                 Insert Your Own Icon
               </p>
-              <p className="text-[10px] text-[#4B5E71] truncate">
+              <p className="text-[10px] text-[var(--color-slate-navy-muted)] truncate">
                 Upload PNG, JPG, WebP, or SVG you made
               </p>
             </div>
@@ -331,7 +331,7 @@ function IconPickerPanel({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[#B45309] rounded-md hover:bg-[#964206] shrink-0"
+            className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[var(--color-muted-crimson)] rounded-md hover:bg-[var(--color-muted-crimson-dark)] shrink-0"
           >
             {safeCustom ? 'Replace Image' : 'Upload Icon'}
           </button>
@@ -344,12 +344,12 @@ function IconPickerPanel({
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             placeholder="Or paste https:// icon image link..."
-            className="flex-1 min-w-0 px-2 py-1 text-[11px] bg-white border border-[#C9D8E6] rounded-md focus:outline-none focus:border-[#163A59]"
+            className="flex-1 min-w-0 px-2 py-1 text-[11px] bg-white border border-[var(--color-forest-border)] rounded-md focus:outline-none focus:border-[var(--color-slate-navy)]"
           />
           <button
             type="button"
             onClick={handleApplyUrl}
-            className="px-2 py-1 text-[11px] font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-md hover:bg-[#E9F0F6] shrink-0"
+            className="px-2 py-1 text-[11px] font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-md hover:bg-[var(--color-forest-soft)] shrink-0"
           >
             Use Link
           </button>
@@ -716,24 +716,24 @@ export function FieldPresentationMap({
   }, [config.showRoute, hydratedPins]);
 
   const containerClass = isFullPreview
-    ? 'fixed inset-0 z-50 bg-[#F3F6F8] flex flex-col p-3 sm:p-5 overflow-hidden'
+    ? 'fixed inset-0 z-50 bg-[var(--color-warm-ivory)] flex flex-col p-3 sm:p-5 overflow-hidden'
     : 'space-y-4';
 
   return (
     <section className={containerClass} aria-label="Field work locations presentation map">
       {/* Top Toolbar */}
-      <div className="bg-white border border-[#DCE4EC] rounded-xl px-4 sm:px-6 py-3.5 space-y-3 shrink-0">
+      <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl px-4 sm:px-6 py-3.5 space-y-3 shrink-0">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#163A59] text-[#FBBF24] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--color-slate-navy)] text-[var(--color-champagne-gold)] flex items-center justify-center shrink-0">
               <Compass className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#163A59]">
+                <h2 className="font-serif text-lg sm:text-xl font-semibold text-[var(--color-slate-navy)]">
                   Field Work Locations Board
                 </h2>
-                <span className="text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] px-2 py-0.5 rounded-md tabular-nums">
+                <span className="text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] px-2 py-0.5 rounded-md tabular-nums">
                   {hydratedPins.length} {hydratedPins.length === 1 ? 'Location' : 'Locations'} ·{' '}
                   {totalEventsOnMap} {totalEventsOnMap === 1 ? 'Event' : 'Events'} ·{' '}
                   {totalPhotosOnMap} {totalPhotosOnMap === 1 ? 'Photo' : 'Photos'} ·{' '}
@@ -744,7 +744,7 @@ export function FieldPresentationMap({
                   {hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''}
                 </span>
               </div>
-              <p className="text-xs text-[#4B5E71] mt-0.5">
+              <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5">
                 {isViewOnly
                   ? 'Click any location pin to preview field stories and open event reports.'
                   : 'Drag and drop any location card to arrange your presentation flow, or click a pin to customize its icon and story.'}
@@ -760,11 +760,11 @@ export function FieldPresentationMap({
               }
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
                 config.showRoute
-                  ? 'bg-[#E9F0F6] border-[#163A59] text-[#163A59]'
-                  : 'bg-white border-[#C9D8E6] text-[#4B5E71] hover:bg-[#F2F6FA]'
+                  ? 'bg-[var(--color-forest-soft)] border-[var(--color-slate-navy)] text-[var(--color-slate-navy)]'
+                  : 'bg-white border-[var(--color-forest-border)] text-[var(--color-slate-navy-muted)] hover:bg-[var(--color-ivory-soft)]'
               }`}
             >
-              <Route className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+              <Route className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
               <span>Journey Path</span>
             </button>
 
@@ -775,11 +775,11 @@ export function FieldPresentationMap({
               }
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
                 config.showMetrics
-                  ? 'bg-[#E9F0F6] border-[#163A59] text-[#163A59]'
-                  : 'bg-white border-[#C9D8E6] text-[#4B5E71] hover:bg-[#F2F6FA]'
+                  ? 'bg-[var(--color-forest-soft)] border-[var(--color-slate-navy)] text-[var(--color-slate-navy)]'
+                  : 'bg-white border-[var(--color-forest-border)] text-[var(--color-slate-navy-muted)] hover:bg-[var(--color-ivory-soft)]'
               }`}
             >
-              <Eye className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+              <Eye className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
               <span>Show Counts</span>
             </button>
 
@@ -788,7 +788,7 @@ export function FieldPresentationMap({
                 <button
                   type="button"
                   onClick={() => setIsAddingStop((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Add Stop</span>
@@ -797,7 +797,7 @@ export function FieldPresentationMap({
                   type="button"
                   onClick={handleResetLayout}
                   title="Arrange all locations cleanly along the scenic path"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Reset Layout</span>
@@ -807,7 +807,7 @@ export function FieldPresentationMap({
                     type="button"
                     onClick={handleRestoreHiddenPins}
                     title="Show event locations previously hidden from this map"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors tabular-nums"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] transition-colors tabular-nums"
                   >
                     <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Show Hidden ({hiddenCount})</span>
@@ -823,7 +823,7 @@ export function FieldPresentationMap({
                   setIsFullPreview(false);
                   onOpenAnnualReport();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
               >
                 <span>Annual Report</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -833,16 +833,16 @@ export function FieldPresentationMap({
             <button
               type="button"
               onClick={() => setIsFullPreview((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] transition-colors"
             >
               {isFullPreview ? (
                 <>
-                  <Minimize2 className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  <Minimize2 className="w-3.5 h-3.5 text-[var(--color-champagne-gold)]" aria-hidden="true" />
                   <span>Exit Full Preview</span>
                 </>
               ) : (
                 <>
-                  <Maximize2 className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  <Maximize2 className="w-3.5 h-3.5 text-[var(--color-champagne-gold)]" aria-hidden="true" />
                   <span>Full Preview</span>
                 </>
               )}
@@ -851,18 +851,18 @@ export function FieldPresentationMap({
         </div>
 
         {(onChangeYear || onChangeProgram) && (
-          <div className="pt-2.5 border-t border-[#DCE4EC] flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-2.5 border-t border-[var(--color-ivory-border)] flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
               {onChangeYear && (
                 <div className="flex items-center gap-1.5">
-                  <label htmlFor="map-year-filter" className="font-semibold text-[#163A59]">
+                  <label htmlFor="map-year-filter" className="font-semibold text-[var(--color-slate-navy)]">
                     Year:
                   </label>
                   <select
                     id="map-year-filter"
                     value={yearFilter}
                     onChange={(e) => onChangeYear(e.target.value)}
-                    className="px-2.5 py-1 text-xs border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+                    className="px-2.5 py-1 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
                   >
                     <option value="all">All Years</option>
                     {availableYears.map((yr) => (
@@ -876,14 +876,14 @@ export function FieldPresentationMap({
 
               {onChangeProgram && (
                 <div className="flex items-center gap-1.5">
-                  <label htmlFor="map-program-filter" className="font-semibold text-[#163A59]">
+                  <label htmlFor="map-program-filter" className="font-semibold text-[var(--color-slate-navy)]">
                     Project:
                   </label>
                   <select
                     id="map-program-filter"
                     value={programFilter}
                     onChange={(e) => onChangeProgram(e.target.value)}
-                    className="px-2.5 py-1 text-xs border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+                    className="px-2.5 py-1 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
                   >
                     <option value="all">All Projects</option>
                     {projectNames.map((prog) => (
@@ -902,14 +902,14 @@ export function FieldPresentationMap({
                     onChangeYear?.('all');
                     onChangeProgram?.('all');
                   }}
-                  className="text-xs font-semibold text-[#B45309] hover:underline"
+                  className="text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline"
                 >
                   Reset Filters
                 </button>
               )}
             </div>
 
-            <span className="text-[11px] text-[#4B5E71]">
+            <span className="text-[11px] text-[var(--color-slate-navy-muted)]">
               Synced live with Event Albums, Photos &amp; Annual Summary
             </span>
           </div>
@@ -920,11 +920,11 @@ export function FieldPresentationMap({
       {isAddingStop && !isViewOnly && (
         <form
           onSubmit={handleAddCustomStop}
-          className="bg-[#FEF4E6] border border-[#F4CFA3] rounded-xl p-4 space-y-3 shrink-0"
+          className="bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-xl p-4 space-y-3 shrink-0"
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label htmlFor="map-add-label" className="block text-xs font-semibold text-[#163A59] mb-1">
+              <label htmlFor="map-add-label" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                 Location Label *
               </label>
               <input
@@ -935,11 +935,11 @@ export function FieldPresentationMap({
                 onChange={(e) => setNewLabel(e.target.value)}
                 placeholder="e.g., East Basin Logistics Hub"
                 maxLength={80}
-                className="w-full px-3 py-1.5 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                className="w-full px-3 py-1.5 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
               />
             </div>
             <div>
-              <label htmlFor="map-add-sub" className="block text-xs font-semibold text-[#163A59] mb-1">
+              <label htmlFor="map-add-sub" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                 Friendly Subtitle
               </label>
               <input
@@ -949,18 +949,18 @@ export function FieldPresentationMap({
                 onChange={(e) => setNewSubtitle(e.target.value)}
                 placeholder="e.g., Starting point for field teams"
                 maxLength={140}
-                className="w-full px-3 py-1.5 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                className="w-full px-3 py-1.5 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
               />
             </div>
             <div>
-              <label htmlFor="map-add-tone" className="block text-xs font-semibold text-[#163A59] mb-1">
+              <label htmlFor="map-add-tone" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                 Badge Color
               </label>
               <select
                 id="map-add-tone"
                 value={newTone}
                 onChange={(e) => setNewTone(e.target.value as MapPinTone)}
-                className="w-full px-3 py-1.5 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                className="w-full px-3 py-1.5 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
               >
                 <option value="amber">Warm Amber</option>
                 <option value="navy">Harbor Navy</option>
@@ -968,7 +968,7 @@ export function FieldPresentationMap({
             </div>
           </div>
 
-          <div className="bg-white/90 border border-[#F4CFA3] rounded-xl p-3">
+          <div className="bg-white/90 border border-[var(--color-crimson-border)] rounded-xl p-3">
             <IconPickerPanel
               idPrefix="add-stop"
               selectedIcon={newIcon}
@@ -982,13 +982,13 @@ export function FieldPresentationMap({
             <button
               type="button"
               onClick={() => setIsAddingStop(false)}
-              className="px-3 py-1.5 text-sm font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#F2F6FA]"
+              className="px-3 py-1.5 text-sm font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206]"
+              className="px-4 py-1.5 text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
             >
               Place on Map
             </button>
@@ -1007,7 +1007,7 @@ export function FieldPresentationMap({
         {/* Illustrated Presentation Canvas */}
         <div
           ref={boardRef}
-          className={`relative w-full rounded-2xl border-2 border-[#C9D8E6] bg-[#FAFBFD] overflow-hidden select-none shadow-sm ${
+          className={`relative w-full rounded-2xl border-2 border-[var(--color-forest-border)] bg-[var(--color-paper)] overflow-hidden select-none shadow-sm ${
             isFullPreview ? 'h-full min-h-[460px]' : 'h-[580px] sm:h-[640px] lg:h-[680px]'
           }`}
         >
@@ -1020,12 +1020,12 @@ export function FieldPresentationMap({
           >
             <defs>
               <linearGradient id="field-sky-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#EFF4F8" />
-                <stop offset="45%" stopColor="#F9FBFD" />
-                <stop offset="100%" stopColor="#F2F6FA" />
+                <stop offset="0%" stopColor="#E3EFE9" />
+                <stop offset="45%" stopColor="#F8F7F4" />
+                <stop offset="100%" stopColor="var(--color-ivory-soft)" />
               </linearGradient>
               <pattern id="field-dot-grid" width="28" height="28" patternUnits="userSpaceOnUse">
-                <circle cx="14" cy="14" r="1.15" fill="#C9D8E6" opacity="0.65" />
+                <circle cx="14" cy="14" r="1.15" fill="var(--color-forest-border)" opacity="0.65" />
               </pattern>
             </defs>
 
@@ -1034,19 +1034,19 @@ export function FieldPresentationMap({
             <rect width="1000" height="560" fill="url(#field-dot-grid)" />
 
             {/* Warm sunlit glow halo */}
-            <circle cx="835" cy="95" r="78" fill="#FEF4E6" opacity="0.95" />
-            <circle cx="835" cy="95" r="46" fill="#FDE9CE" opacity="0.9" />
-            <circle cx="835" cy="95" r="22" fill="#FBBF24" opacity="0.35" />
+            <circle cx="835" cy="95" r="78" fill="var(--color-crimson-soft)" opacity="0.95" />
+            <circle cx="835" cy="95" r="46" fill="var(--color-crimson-soft-hover)" opacity="0.9" />
+            <circle cx="835" cy="95" r="22" fill="var(--color-champagne-gold)" opacity="0.35" />
 
             {/* Soft illustrated highland ridge silhouettes */}
             <path
               d="M0 190 Q140 120 290 175 T610 155 T1000 170 L1000 560 L0 560 Z"
-              fill="#E9F0F6"
+              fill="var(--color-forest-soft)"
               opacity="0.7"
             />
             <path
               d="M0 295 Q210 235 410 285 T810 260 T1000 290 L1000 560 L0 560 Z"
-              fill="#E2ECF4"
+              fill="#E3EFE9"
               opacity="0.55"
             />
 
@@ -1054,7 +1054,7 @@ export function FieldPresentationMap({
             <path
               d="M -20 445 C 190 385, 300 495, 510 420 C 710 350, 820 450, 1020 390"
               fill="none"
-              stroke="#C9D8E6"
+              stroke="var(--color-forest-border)"
               strokeWidth="26"
               strokeLinecap="round"
               opacity="0.65"
@@ -1062,7 +1062,7 @@ export function FieldPresentationMap({
             <path
               d="M -20 445 C 190 385, 300 495, 510 420 C 710 350, 820 450, 1020 390"
               fill="none"
-              stroke="#FFFFFF"
+              stroke="#FFFDF9"
               strokeWidth="2"
               strokeDasharray="10 12"
               opacity="0.75"
@@ -1075,7 +1075,7 @@ export function FieldPresentationMap({
               rx="135"
               ry="70"
               fill="none"
-              stroke="#C9D8E6"
+              stroke="var(--color-forest-border)"
               strokeWidth="1.2"
               strokeDasharray="4 6"
             />
@@ -1085,7 +1085,7 @@ export function FieldPresentationMap({
               rx="155"
               ry="82"
               fill="none"
-              stroke="#C9D8E6"
+              stroke="var(--color-forest-border)"
               strokeWidth="1.2"
               strokeDasharray="4 6"
             />
@@ -1102,7 +1102,7 @@ export function FieldPresentationMap({
               <path
                 d={routePathD}
                 fill="none"
-                stroke="#FFFFFF"
+                stroke="#FFFDF9"
                 strokeWidth="6"
                 vectorEffect="non-scaling-stroke"
                 strokeLinecap="round"
@@ -1111,7 +1111,7 @@ export function FieldPresentationMap({
               <path
                 d={routePathD}
                 fill="none"
-                stroke="#B45309"
+                stroke="var(--color-muted-crimson)"
                 strokeWidth="3"
                 vectorEffect="non-scaling-stroke"
                 strokeDasharray="9 8"
@@ -1121,33 +1121,33 @@ export function FieldPresentationMap({
           )}
 
           {/* Editorial Title Badge inside Top-Left of Map */}
-          <div className="absolute top-4 left-4 z-10 pointer-events-none bg-white/95 backdrop-blur-xs border border-[#C9D8E6] rounded-xl px-3.5 py-2 shadow-xs">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-[#B45309]">
+          <div className="absolute top-4 left-4 z-10 pointer-events-none bg-white/95 backdrop-blur-xs border border-[var(--color-forest-border)] rounded-xl px-3.5 py-2 shadow-xs">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-muted-crimson)]">
               Field Presentation Map
             </p>
-            <p className="font-serif text-sm sm:text-base font-semibold text-[#163A59]">
+            <p className="font-serif text-sm sm:text-base font-semibold text-[var(--color-slate-navy)]">
               {page.name}
             </p>
           </div>
 
           {/* Decorative Compass Rose in Top-Right */}
           <div
-            className="hidden sm:flex absolute top-4 right-4 z-10 pointer-events-none items-center gap-2 bg-white/90 border border-[#C9D8E6] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#163A59]"
+            className="hidden sm:flex absolute top-4 right-4 z-10 pointer-events-none items-center gap-2 bg-white/90 border border-[var(--color-forest-border)] rounded-xl px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)]"
             aria-hidden="true"
           >
-            <Compass className="w-4 h-4 text-[#B45309]" />
+            <Compass className="w-4 h-4 text-[var(--color-muted-crimson)]" />
             <span>{page.headquarters || 'Field Region'}</span>
           </div>
 
           {/* Empty state if zero locations */}
           {hydratedPins.length === 0 && (
             <div className="absolute inset-0 flex items-center justify-center p-6">
-              <div className="bg-white border border-[#DCE4EC] rounded-xl p-6 text-center max-w-sm shadow-sm">
-                <MapPin className="w-8 h-8 text-[#B45309] mx-auto mb-2" aria-hidden="true" />
-                <p className="font-serif text-lg font-semibold text-[#163A59]">
+              <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-6 text-center max-w-sm shadow-sm">
+                <MapPin className="w-8 h-8 text-[var(--color-muted-crimson)] mx-auto mb-2" aria-hidden="true" />
+                <p className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
                   No field locations yet
                 </p>
-                <p className="text-xs text-[#4B5E71] mt-1">
+                <p className="text-xs text-[var(--color-slate-navy-muted)] mt-1">
                   Create an event album or click “Add Stop” above to place your first friendly location marker.
                 </p>
               </div>
@@ -1193,18 +1193,18 @@ export function FieldPresentationMap({
                 <div
                   className={`flex items-center gap-2.5 pl-2 pr-3 py-2 rounded-2xl border-2 bg-white transition-shadow ${
                     isSelected
-                      ? 'border-[#B45309] shadow-lg ring-4 ring-[#FBBF24]/25'
+                      ? 'border-[var(--color-muted-crimson)] shadow-lg ring-4 ring-[var(--color-champagne-gold)]/25'
                       : isDragging
-                      ? 'border-[#163A59] shadow-xl'
-                      : 'border-[#C9D8E6] shadow-md group-hover:border-[#163A59] group-hover:shadow-lg'
+                      ? 'border-[var(--color-slate-navy)] shadow-xl'
+                      : 'border-[var(--color-forest-border)] shadow-md group-hover:border-[var(--color-slate-navy)] group-hover:shadow-lg'
                   }`}
                 >
                   {/* Friendly Rounded Icon Badge */}
                   <div
                     className={`relative w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                       isAmber
-                        ? 'bg-[#B45309] text-white'
-                        : 'bg-[#163A59] text-[#FBBF24]'
+                        ? 'bg-[var(--color-muted-crimson)] text-white'
+                        : 'bg-[var(--color-slate-navy)] text-[var(--color-champagne-gold)]'
                     }`}
                   >
                     <PinBadgeVisual
@@ -1216,8 +1216,8 @@ export function FieldPresentationMap({
                     <span
                       className={`absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center border border-white tabular-nums ${
                         isAmber
-                          ? 'bg-[#163A59] text-white'
-                          : 'bg-[#B45309] text-white'
+                          ? 'bg-[var(--color-slate-navy)] text-white'
+                          : 'bg-[var(--color-muted-crimson)] text-white'
                       }`}
                     >
                       {String(idx + 1).padStart(2, '0')}
@@ -1227,23 +1227,23 @@ export function FieldPresentationMap({
                   {/* Friendly Readable Label & Subtitle */}
                   <div className="min-w-0 max-w-[210px] sm:max-w-[235px] text-left">
                     <div className="flex items-center gap-1">
-                      <p className="text-xs sm:text-sm font-bold text-[#122334] truncate leading-tight">
+                      <p className="text-xs sm:text-sm font-bold text-[var(--color-slate-navy-ink)] truncate leading-tight">
                         {pin.label}
                       </p>
                       {!isViewOnly && (
                         <GripHorizontal
-                          className="w-3.5 h-3.5 text-[#4B5E71]/60 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="w-3.5 h-3.5 text-[var(--color-slate-navy-muted)]/60 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
                           aria-hidden="true"
                         />
                       )}
                     </div>
                     {pin.subtitle && (
-                      <p className="text-[11px] text-[#4B5E71] truncate leading-tight mt-0.5">
+                      <p className="text-[11px] text-[var(--color-slate-navy-muted)] truncate leading-tight mt-0.5">
                         {pin.subtitle}
                       </p>
                     )}
                     {config.showMetrics && (
-                      <p className="text-[11px] font-semibold text-[#B45309] mt-0.5 tabular-nums truncate">
+                      <p className="text-[11px] font-semibold text-[var(--color-muted-crimson)] mt-0.5 tabular-nums truncate">
                         {pin.eventsCount > 0
                           ? `${pin.eventsCount} ${pin.eventsCount === 1 ? 'event' : 'events'} · ${
                               formatEventReachLabel({
@@ -1261,12 +1261,12 @@ export function FieldPresentationMap({
                 <div className="flex flex-col items-center pointer-events-none" aria-hidden="true">
                   <div
                     className={`w-0.5 h-2.5 ${
-                      isSelected || isAmber ? 'bg-[#B45309]' : 'bg-[#163A59]'
+                      isSelected || isAmber ? 'bg-[var(--color-muted-crimson)]' : 'bg-[var(--color-slate-navy)]'
                     }`}
                   />
                   <div
                     className={`w-3 h-3 rounded-full border-2 border-white shadow-xs ${
-                      isSelected || isAmber ? 'bg-[#B45309]' : 'bg-[#163A59]'
+                      isSelected || isAmber ? 'bg-[var(--color-muted-crimson)]' : 'bg-[var(--color-slate-navy)]'
                     }`}
                   />
                 </div>
@@ -1275,13 +1275,13 @@ export function FieldPresentationMap({
           })}
 
           {/* Bottom Legend Bar inside Canvas */}
-          <div className="hidden sm:flex absolute bottom-3 left-4 right-4 z-10 pointer-events-none items-center justify-between text-[11px] text-[#4B5E71]">
-            <span className="bg-white/90 border border-[#C9D8E6] rounded-lg px-2.5 py-1 font-medium">
+          <div className="hidden sm:flex absolute bottom-3 left-4 right-4 z-10 pointer-events-none items-center justify-between text-[11px] text-[var(--color-slate-navy-muted)]">
+            <span className="bg-white/90 border border-[var(--color-forest-border)] rounded-lg px-2.5 py-1 font-medium">
               {isViewOnly
                 ? 'Interactive Presentation Board · Click any pin to view field stories'
                 : 'Presentation Mode · Drag any pin to reposition · Click a pin to edit or preview'}
             </span>
-            <span className="bg-white/90 border border-[#C9D8E6] rounded-lg px-2.5 py-1 font-semibold text-[#163A59] tabular-nums">
+            <span className="bg-white/90 border border-[var(--color-forest-border)] rounded-lg px-2.5 py-1 font-semibold text-[var(--color-slate-navy)] tabular-nums">
               {hydratedPins.length} Stops Mapped
             </span>
           </div>
@@ -1290,7 +1290,7 @@ export function FieldPresentationMap({
         {/* Side Spotlight Card when a Pin is Clicked */}
         {selectedPin && (
           <aside
-            className={`bg-white border border-[#DCE4EC] rounded-2xl p-5 flex flex-col justify-between gap-4 overflow-y-auto shadow-sm ${
+            className={`bg-white border border-[var(--color-ivory-border)] rounded-2xl p-5 flex flex-col justify-between gap-4 overflow-y-auto shadow-sm ${
               isFullPreview ? 'max-h-full' : 'max-h-[680px]'
             }`}
           >
@@ -1300,8 +1300,8 @@ export function FieldPresentationMap({
                   <div
                     className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                       selectedPin.tone === 'amber'
-                        ? 'bg-[#B45309] text-white'
-                        : 'bg-[#163A59] text-[#FBBF24]'
+                        ? 'bg-[var(--color-muted-crimson)] text-white'
+                        : 'bg-[var(--color-slate-navy)] text-[var(--color-champagne-gold)]'
                     }`}
                   >
                     <PinBadgeVisual
@@ -1312,10 +1312,10 @@ export function FieldPresentationMap({
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted-crimson)]">
                       Stop {String(selectedPin.order).padStart(2, '0')}
                     </p>
-                    <h3 className="font-serif text-lg font-semibold text-[#122334] leading-snug">
+                    <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy-ink)] leading-snug">
                       {selectedPin.label}
                     </h3>
                   </div>
@@ -1327,45 +1327,45 @@ export function FieldPresentationMap({
                     setIsEditingPin(false);
                   }}
                   aria-label="Close location details"
-                  className="p-1.5 text-[#4B5E71] hover:text-[#122334] hover:bg-[#E9F0F6] rounded-lg transition-colors"
+                  className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)] hover:bg-[var(--color-forest-soft)] rounded-lg transition-colors"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 
               {selectedPin.subtitle && (
-                <p className="text-sm text-[#4B5E71] leading-relaxed">
+                <p className="text-sm text-[var(--color-slate-navy-muted)] leading-relaxed">
                   {selectedPin.subtitle}
                 </p>
               )}
 
-              <div className="text-xs text-[#4B5E71] flex items-center gap-1.5 bg-[#F2F6FA] border border-[#DCE4EC] rounded-lg px-3 py-2">
-                <MapPin className="w-3.5 h-3.5 text-[#163A59] shrink-0" aria-hidden="true" />
-                <span className="font-medium text-[#122334]">{selectedPin.place}</span>
+              <div className="text-xs text-[var(--color-slate-navy-muted)] flex items-center gap-1.5 bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)] rounded-lg px-3 py-2">
+                <MapPin className="w-3.5 h-3.5 text-[var(--color-slate-navy)] shrink-0" aria-hidden="true" />
+                <span className="font-medium text-[var(--color-slate-navy-ink)]">{selectedPin.place}</span>
               </div>
 
               {/* Metrics Strip */}
               {selectedPin.eventsCount > 0 && (
                 <div className="grid grid-cols-3 gap-2 tabular-nums">
-                  <div className="p-2.5 bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg">
-                    <p className="text-[11px] font-semibold text-[#163A59]">Events</p>
-                    <p className="font-serif text-lg font-semibold text-[#122334]">
+                  <div className="p-2.5 bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg">
+                    <p className="text-[11px] font-semibold text-[var(--color-slate-navy)]">Events</p>
+                    <p className="font-serif text-lg font-semibold text-[var(--color-slate-navy-ink)]">
                       {selectedPin.eventsCount}
                     </p>
                   </div>
-                  <div className="p-2.5 bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg">
-                    <p className="text-[11px] font-semibold text-[#163A59]">Photos</p>
-                    <p className="font-serif text-lg font-semibold text-[#122334]">
+                  <div className="p-2.5 bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg">
+                    <p className="text-[11px] font-semibold text-[var(--color-slate-navy)]">Photos</p>
+                    <p className="font-serif text-lg font-semibold text-[var(--color-slate-navy-ink)]">
                       {selectedPin.photosCount}
                     </p>
                   </div>
-                  <div className="p-2.5 bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg">
-                    <p className="text-[11px] font-semibold text-[#8E3D05]">Unique Reached</p>
-                    <p className="font-serif text-lg font-semibold text-[#122334]">
+                  <div className="p-2.5 bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg">
+                    <p className="text-[11px] font-semibold text-[var(--color-muted-crimson-dark)]">Unique Reached</p>
+                    <p className="font-serif text-lg font-semibold text-[var(--color-slate-navy-ink)]">
                       {selectedPin.beneficiariesCount.toLocaleString()}
                     </p>
                     {selectedPin.returningParticipants > 0 && (
-                      <p className="text-[10px] font-semibold text-[#8E3D05] mt-0.5">
+                      <p className="text-[10px] font-semibold text-[var(--color-muted-crimson-dark)] mt-0.5">
                         +{selectedPin.returningParticipants.toLocaleString()} returning
                       </p>
                     )}
@@ -1377,10 +1377,10 @@ export function FieldPresentationMap({
               {isEditingPin && !isViewOnly ? (
                 <form
                   onSubmit={handleSavePinEdit}
-                  className="p-3.5 bg-[#F2F6FA] border border-[#C9D8E6] rounded-xl space-y-3"
+                  className="p-3.5 bg-[var(--color-ivory-soft)] border border-[var(--color-forest-border)] rounded-xl space-y-3"
                 >
                   <div>
-                    <label htmlFor="edit-pin-label" className="block text-xs font-semibold text-[#163A59] mb-1">
+                    <label htmlFor="edit-pin-label" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                       Pin Title
                     </label>
                     <input
@@ -1390,11 +1390,11 @@ export function FieldPresentationMap({
                       value={editLabel}
                       onChange={(e) => setEditLabel(e.target.value)}
                       maxLength={80}
-                      className="w-full px-2.5 py-1.5 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                      className="w-full px-2.5 py-1.5 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="edit-pin-sub" className="block text-xs font-semibold text-[#163A59] mb-1">
+                    <label htmlFor="edit-pin-sub" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                       Friendly Note
                     </label>
                     <input
@@ -1403,7 +1403,7 @@ export function FieldPresentationMap({
                       value={editSubtitle}
                       onChange={(e) => setEditSubtitle(e.target.value)}
                       maxLength={140}
-                      className="w-full px-2.5 py-1.5 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                      className="w-full px-2.5 py-1.5 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                     />
                   </div>
                   <IconPickerPanel
@@ -1415,21 +1415,21 @@ export function FieldPresentationMap({
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label htmlFor="edit-pin-tone" className="block text-xs font-semibold text-[#163A59] mb-1">
+                      <label htmlFor="edit-pin-tone" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                         Color
                       </label>
                       <select
                         id="edit-pin-tone"
                         value={editTone}
                         onChange={(e) => setEditTone(e.target.value as MapPinTone)}
-                        className="w-full px-2 py-1.5 text-xs bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                        className="w-full px-2 py-1.5 text-xs bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                       >
                         <option value="navy">Harbor Navy</option>
                         <option value="amber">Warm Amber</option>
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="edit-pin-order" className="block text-xs font-semibold text-[#163A59] mb-1">
+                      <label htmlFor="edit-pin-order" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                         Stop Number
                       </label>
                       <input
@@ -1439,7 +1439,7 @@ export function FieldPresentationMap({
                         max={99}
                         value={editOrder}
                         onChange={(e) => setEditOrder(Math.max(1, Number(e.target.value || 1)))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#C9D8E6] rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-[var(--color-forest-border)] rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
                       />
                     </div>
                   </div>
@@ -1447,13 +1447,13 @@ export function FieldPresentationMap({
                     <button
                       type="button"
                       onClick={() => setIsEditingPin(false)}
-                      className="px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg"
+                      className="px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206]"
+                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
                     >
                       Save Pin
                     </button>
@@ -1462,11 +1462,11 @@ export function FieldPresentationMap({
               ) : (
                 /* Matching Event Albums at this Location */
                 <div className="space-y-2.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#163A59]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-slate-navy)]">
                     Field Activities Here ({selectedPin.albums.length})
                   </p>
                   {selectedPin.albums.length === 0 ? (
-                    <p className="text-xs text-[#4B5E71] bg-[#F2F6FA] border border-[#DCE4EC] rounded-lg p-3">
+                    <p className="text-xs text-[var(--color-slate-navy-muted)] bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)] rounded-lg p-3">
                       Custom presentation stop. Drag it anywhere on the map to help explain your team&apos;s journey.
                     </p>
                   ) : (
@@ -1478,10 +1478,10 @@ export function FieldPresentationMap({
                       return (
                         <div
                           key={alb.id}
-                          className="border border-[#DCE4EC] rounded-xl overflow-hidden bg-white hover:border-[#9BB4CA] transition-colors"
+                          className="border border-[var(--color-ivory-border)] rounded-xl overflow-hidden bg-white hover:border-[var(--color-forest-green)] transition-colors"
                         >
                           {coverUrl && (
-                            <div className="relative h-28 bg-[#E9F0F6] overflow-hidden">
+                            <div className="relative h-28 bg-[var(--color-forest-soft)] overflow-hidden">
                               <ResilientPhoto
                                 src={coverUrl}
                                 alt={alb.title}
@@ -1492,13 +1492,13 @@ export function FieldPresentationMap({
                             </div>
                           )}
                           <div className="p-3">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted-crimson)]">
                               {alb.program}
                             </p>
-                            <p className="font-serif text-sm font-semibold text-[#122334] mt-0.5">
+                            <p className="font-serif text-sm font-semibold text-[var(--color-slate-navy-ink)] mt-0.5">
                               {alb.title}
                             </p>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#4B5E71] tabular-nums">
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--color-slate-navy-muted)] tabular-nums">
                               <span className="inline-flex items-center gap-1">
                                 <Calendar className="w-3 h-3" aria-hidden="true" />
                                 {formatReadableDate(alb.eventDate)}
@@ -1514,7 +1514,7 @@ export function FieldPresentationMap({
                                 setIsFullPreview(false);
                                 onOpenAlbumReport(alb);
                               }}
-                              className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-[#B45309] hover:text-[#964206]"
+                              className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-[var(--color-muted-crimson)] hover:text-[var(--color-muted-crimson-dark)]"
                             >
                               <span>Open Album Report</span>
                               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1530,11 +1530,11 @@ export function FieldPresentationMap({
 
             {/* Footer Controls on Spotlight Card */}
             {!isViewOnly && !isEditingPin && (
-              <div className="pt-3 border-t border-[#DCE4EC] flex items-center justify-between gap-2">
+              <div className="pt-3 border-t border-[var(--color-ivory-border)] flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => openEditForPin(selectedPin)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
                 >
                   <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Customize Icon &amp; Text</span>
@@ -1553,7 +1553,7 @@ export function FieldPresentationMap({
                     type="button"
                     onClick={() => handleHideOrRemovePin(selectedPin)}
                     title="Hide this location pin from the presentation map without deleting your album"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#4B5E71] hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy-muted)] hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
                   >
                     <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Hide Pin</span>

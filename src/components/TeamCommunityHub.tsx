@@ -576,16 +576,16 @@ export function TeamCommunityHub({
   return (
     <div className="space-y-6">
       {/* Header & Live Filter Bar */}
-      <section className="bg-white border border-[#DCE4EC] rounded-xl p-5 sm:p-6 space-y-5">
+      <section className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#B45309]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted-crimson)]">
               Field Leadership &amp; Community Ownership
             </p>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#163A59] leading-tight">
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-slate-navy)] leading-tight">
               Coordinators, Field Teams &amp; Community Focal People
             </h2>
-            <p className="text-sm text-[#4B5E71] leading-relaxed">
+            <p className="text-sm text-[var(--color-slate-navy-muted)] leading-relaxed">
               See how each project coordinator works alongside field staff to mentor and raise local focal leaders across partner communities—linked directly to live projects, events, and impact totals.
             </p>
           </div>
@@ -593,7 +593,7 @@ export function TeamCommunityHub({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <div className="relative">
               <Search
-                className="w-3.5 h-3.5 text-[#4B5E71] absolute left-3 top-1/2 -translate-y-1/2"
+                className="w-3.5 h-3.5 text-[var(--color-slate-navy-muted)] absolute left-3 top-1/2 -translate-y-1/2"
                 aria-hidden="true"
               />
               <input
@@ -602,7 +602,7 @@ export function TeamCommunityHub({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search coordinator, team, focal leader..."
-                className="pl-8 pr-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59] w-56 sm:w-64"
+                className="pl-8 pr-3 py-2 text-xs sm:text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)] w-56 sm:w-64"
               />
             </div>
 
@@ -610,7 +610,7 @@ export function TeamCommunityHub({
               aria-label="Filter team impact by year"
               value={yearFilter}
               onChange={(e) => onChangeYear(e.target.value)}
-              className="px-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+              className="px-3 py-2 text-xs sm:text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
             >
               <option value="all">All Years</option>
               {availableYears.map((yr) => (
@@ -624,7 +624,7 @@ export function TeamCommunityHub({
               aria-label="Filter team directory by project"
               value={canonicalProgram}
               onChange={(e) => onChangeProgram(e.target.value)}
-              className="px-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+              className="px-3 py-2 text-xs sm:text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
             >
               <option value="all">All Projects</option>
               {projectNames.map((name) => (
@@ -643,7 +643,7 @@ export function TeamCommunityHub({
                   onSelectCoordinator(null);
                   setSearchQuery('');
                 }}
-                className="px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
+                className="px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
               >
                 Show All
               </button>
@@ -653,7 +653,7 @@ export function TeamCommunityHub({
               <button
                 type="button"
                 onClick={() => onAddProject()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Add Project</span>
@@ -664,46 +664,46 @@ export function TeamCommunityHub({
 
         {/* 4 Live Tabular KPI Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 tabular-nums">
-          <div className="px-4 py-3 bg-[#F6F8FA] rounded-lg">
-            <p className="text-xs font-medium text-[#4B5E71]">Project Coordinators</p>
-            <p className="mt-0.5 font-serif text-2xl font-semibold text-[#163A59]">
+          <div className="px-4 py-3 bg-[var(--color-ivory-soft)] rounded-lg">
+            <p className="text-xs font-medium text-[var(--color-slate-navy-muted)]">Project Coordinators</p>
+            <p className="mt-0.5 font-serif text-2xl font-semibold text-[var(--color-slate-navy)]">
               {overviewTotals.activeCoordinators}
             </p>
-            <p className="text-[11px] text-[#4B5E71]">leading {overviewTotals.projectCount} projects</p>
+            <p className="text-[11px] text-[var(--color-slate-navy-muted)]">leading {overviewTotals.projectCount} projects</p>
           </div>
-          <div className="px-4 py-3 bg-[#F6F8FA] rounded-lg">
-            <p className="text-xs font-medium text-[#4B5E71]">Field Team Members</p>
-            <p className="mt-0.5 font-serif text-2xl font-semibold text-[#163A59]">
+          <div className="px-4 py-3 bg-[var(--color-ivory-soft)] rounded-lg">
+            <p className="text-xs font-medium text-[var(--color-slate-navy-muted)]">Field Team Members</p>
+            <p className="mt-0.5 font-serif text-2xl font-semibold text-[var(--color-slate-navy)]">
               {overviewTotals.teamCount}
             </p>
-            <p className="text-[11px] text-[#4B5E71]">supporting field delivery</p>
+            <p className="text-[11px] text-[var(--color-slate-navy-muted)]">supporting field delivery</p>
           </div>
-          <div className="px-4 py-3 bg-[#FEF7EE] rounded-lg">
-            <p className="text-xs font-medium text-[#8E3D05]">Community Focal People</p>
-            <p className="mt-0.5 font-serif text-2xl font-semibold text-[#122334]">
+          <div className="px-4 py-3 bg-[var(--color-crimson-soft)] rounded-lg">
+            <p className="text-xs font-medium text-[var(--color-muted-crimson-dark)]">Community Focal People</p>
+            <p className="mt-0.5 font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)]">
               {overviewTotals.focalCount}
             </p>
-            <p className="text-[11px] text-[#8E3D05]">local champions mentored</p>
+            <p className="text-[11px] text-[var(--color-muted-crimson-dark)]">local champions mentored</p>
           </div>
-          <div className="px-4 py-3 bg-[#F6F8FA] rounded-lg">
-            <p className="text-xs font-medium text-[#4B5E71]">
+          <div className="px-4 py-3 bg-[var(--color-ivory-soft)] rounded-lg">
+            <p className="text-xs font-medium text-[var(--color-slate-navy-muted)]">
               Unique Reached ({yearFilter === 'all' ? 'All Years' : yearFilter})
             </p>
-            <p className="mt-0.5 font-serif text-2xl font-semibold text-[#163A59]">
+            <p className="mt-0.5 font-serif text-2xl font-semibold text-[var(--color-slate-navy)]">
               {overviewTotals.totalReached.toLocaleString()}
             </p>
-            <p className="text-[11px] text-[#4B5E71]">across linked project events</p>
+            <p className="text-[11px] text-[var(--color-slate-navy-muted)]">across linked project events</p>
           </div>
         </div>
       </section>
 
       {scopedProfiles.length === 0 ? (
-        <div className="bg-white border border-[#DCE4EC] rounded-xl p-12 text-center">
-          <Users className="w-8 h-8 text-[#163A59]/50 mx-auto mb-3" aria-hidden="true" />
-          <h3 className="font-serif text-xl font-semibold text-[#122334]">
+        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-12 text-center">
+          <Users className="w-8 h-8 text-[var(--color-slate-navy)]/50 mx-auto mb-3" aria-hidden="true" />
+          <h3 className="font-serif text-xl font-semibold text-[var(--color-slate-navy-ink)]">
             No matching coordinators or team records
           </h3>
-          <p className="mt-1.5 text-sm text-[#4B5E71] max-w-md mx-auto">
+          <p className="mt-1.5 text-sm text-[var(--color-slate-navy-muted)] max-w-md mx-auto">
             {projects.length === 0
               ? 'Add an NGO project with a coordinator name to start linking field team members and community focal leaders.'
               : 'No coordinators, team members, or community focal people match the active project or search filter.'}
@@ -718,7 +718,7 @@ export function TeamCommunityHub({
                   onSelectCoordinator(null);
                   setSearchQuery('');
                 }}
-                className="px-4 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2]"
+                className="px-4 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)]"
               >
                 Reset Filters
               </button>
@@ -726,7 +726,7 @@ export function TeamCommunityHub({
               <button
                 type="button"
                 onClick={() => onAddProject()}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206]"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
               >
                 Add First Project
               </button>
@@ -736,16 +736,16 @@ export function TeamCommunityHub({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-6 items-start">
           {/* Coordinator Selector Rail */}
-          <aside className="bg-white border border-[#DCE4EC] rounded-xl p-4 lg:sticky lg:top-20 space-y-2">
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DCE4EC]">
-              <h3 className="font-serif text-base font-semibold text-[#163A59]">
+          <aside className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4 lg:sticky lg:top-20 space-y-2">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--color-ivory-border)]">
+              <h3 className="font-serif text-base font-semibold text-[var(--color-slate-navy)]">
                 Coordinators ({scopedProfiles.length})
               </h3>
               {selectedCoordinatorKey && (
                 <button
                   type="button"
                   onClick={() => onSelectCoordinator(null)}
-                  className="text-xs font-semibold text-[#B45309] hover:underline"
+                  className="text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline"
                 >
                   View All
                 </button>
@@ -757,14 +757,14 @@ export function TeamCommunityHub({
               onClick={() => onSelectCoordinator(null)}
               className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
                 !selectedCoordinatorKey
-                  ? 'bg-[#163A59] text-white'
-                  : 'text-[#122334] hover:bg-[#E9F0F6]'
+                  ? 'bg-[var(--color-slate-navy)] text-white'
+                  : 'text-[var(--color-slate-navy-ink)] hover:bg-[var(--color-forest-soft)]'
               }`}
             >
               <span>All Coordinators</span>
               <span
                 className={`tabular-nums ${
-                  !selectedCoordinatorKey ? 'text-[#FBBF24]' : 'text-[#4B5E71]'
+                  !selectedCoordinatorKey ? 'text-[var(--color-champagne-gold)]' : 'text-[var(--color-slate-navy-muted)]'
                 }`}
               >
                 {overviewTotals.projectCount} projects
@@ -785,8 +785,8 @@ export function TeamCommunityHub({
                     onClick={() => onSelectCoordinator(profile.coordinatorKey)}
                     className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors flex items-start gap-2.5 ${
                       isSelected
-                        ? 'bg-[#163A59] text-white'
-                        : 'hover:bg-[#E9F0F6]/80 text-[#122334]'
+                        ? 'bg-[var(--color-slate-navy)] text-white'
+                        : 'hover:bg-[var(--color-forest-soft)]/80 text-[var(--color-slate-navy-ink)]'
                     }`}
                   >
                     <ProfileAvatar
@@ -802,7 +802,7 @@ export function TeamCommunityHub({
                         <span className="truncate">{profile.coordinatorName}</span>
                         <span
                           className={`tabular-nums shrink-0 ${
-                            isSelected ? 'text-[#FBBF24]' : 'text-[#B45309]'
+                            isSelected ? 'text-[var(--color-champagne-gold)]' : 'text-[var(--color-muted-crimson)]'
                           }`}
                         >
                           {profile.uniqueFocalCount} focal
@@ -810,14 +810,14 @@ export function TeamCommunityHub({
                       </div>
                       <p
                         className={`text-[11px] truncate mt-0.5 ${
-                          isSelected ? 'text-white/75' : 'text-[#4B5E71]'
+                          isSelected ? 'text-white/75' : 'text-[var(--color-slate-navy-muted)]'
                         }`}
                       >
                         {profile.coordinatorRole || 'Project Coordinator'}
                       </p>
                       <p
                         className={`text-[11px] truncate mt-1 tabular-nums ${
-                          isSelected ? 'text-white/85' : 'text-[#4B5E71]'
+                          isSelected ? 'text-white/85' : 'text-[var(--color-slate-navy-muted)]'
                         }`}
                       >
                         {profile.projects.length}{' '}
@@ -851,10 +851,10 @@ export function TeamCommunityHub({
               return (
                 <article
                   key={profile.coordinatorKey}
-                  className="bg-white border border-[#DCE4EC] rounded-xl p-5 sm:p-6 space-y-6"
+                  className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6 space-y-6"
                 >
                   {/* 1. Coordinator Identity & Action Header */}
-                  <header className="pb-5 border-b border-[#DCE4EC] space-y-4">
+                  <header className="pb-5 border-b border-[var(--color-ivory-border)] space-y-4">
                     <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
                       <div className="flex items-start gap-4 max-w-2xl min-w-0">
                         <ProfileAvatar
@@ -865,22 +865,22 @@ export function TeamCommunityHub({
                           tone="navy"
                         />
                         <div className="space-y-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-[#B45309] font-semibold">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted-crimson)] font-semibold">
                             <span>{profile.coordinatorRole || 'Project Coordinator'}</span>
-                            <span aria-hidden="true" className="text-[#DCE4EC]">
+                            <span aria-hidden="true" className="text-[var(--color-ivory-border)]">
                               /
                             </span>
-                            <span className="text-[#4B5E71] font-medium tabular-nums">
+                            <span className="text-[var(--color-slate-navy-muted)] font-medium tabular-nums">
                               {profile.projects.length}{' '}
                               {profile.projects.length === 1 ? 'linked project' : 'linked projects'} ·{' '}
                               {profile.places.length}{' '}
                               {profile.places.length === 1 ? 'community site' : 'community sites'}
                             </span>
                           </div>
-                          <h3 className="font-serif text-2xl font-semibold text-[#122334]">
+                          <h3 className="font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)]">
                             {profile.coordinatorName}
                           </h3>
-                          <p className="text-sm leading-relaxed text-[#4B5E71]">
+                          <p className="text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
                             {profile.coordinatorNote ||
                               `Coordinates field team operations and community focal point mentorship across ${profile.projects
                                 .map((l) => l.project.name)
@@ -891,21 +891,21 @@ export function TeamCommunityHub({
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <div className="grid grid-cols-3 gap-2 text-center tabular-nums mr-1">
-                          <div className="px-3 py-1.5 bg-[#F6F8FA] rounded-lg">
-                            <p className="text-[11px] text-[#4B5E71]">Team</p>
-                            <p className="font-serif text-base font-semibold text-[#163A59]">
+                          <div className="px-3 py-1.5 bg-[var(--color-ivory-soft)] rounded-lg">
+                            <p className="text-[11px] text-[var(--color-slate-navy-muted)]">Team</p>
+                            <p className="font-serif text-base font-semibold text-[var(--color-slate-navy)]">
                               {profile.uniqueTeamCount}
                             </p>
                           </div>
-                          <div className="px-3 py-1.5 bg-[#FEF7EE] rounded-lg">
-                            <p className="text-[11px] text-[#8E3D05]">Focal Raised</p>
-                            <p className="font-serif text-base font-semibold text-[#122334]">
+                          <div className="px-3 py-1.5 bg-[var(--color-crimson-soft)] rounded-lg">
+                            <p className="text-[11px] text-[var(--color-muted-crimson-dark)]">Focal Raised</p>
+                            <p className="font-serif text-base font-semibold text-[var(--color-slate-navy-ink)]">
                               {profile.uniqueFocalCount}
                             </p>
                           </div>
-                          <div className="px-3 py-1.5 bg-[#F6F8FA] rounded-lg">
-                            <p className="text-[11px] text-[#4B5E71]">Reached</p>
-                            <p className="font-serif text-base font-semibold text-[#163A59]">
+                          <div className="px-3 py-1.5 bg-[var(--color-ivory-soft)] rounded-lg">
+                            <p className="text-[11px] text-[var(--color-slate-navy-muted)]">Reached</p>
+                            <p className="font-serif text-base font-semibold text-[var(--color-slate-navy)]">
                               {profile.totalUniqueReached.toLocaleString()}
                             </p>
                           </div>
@@ -919,7 +919,7 @@ export function TeamCommunityHub({
                                 ? setEditingCoordKey(null)
                                 : openEditCoordinator(profile)
                             }
-                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6] transition-colors whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft)] transition-colors whitespace-nowrap"
                           >
                             <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>
@@ -934,7 +934,7 @@ export function TeamCommunityHub({
                           <button
                             type="button"
                             onClick={() => onAddProject(profile.coordinatorName)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
                           >
                             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Link Project</span>
@@ -948,10 +948,10 @@ export function TeamCommunityHub({
                         onSubmit={(e) => {
                           void submitEditCoordinator(e, profile);
                         }}
-                        className="p-4 bg-[#F8FAFC] border border-[#C9D8E6] rounded-xl space-y-3"
+                        className="p-4 bg-[var(--color-ivory-soft)] border border-[var(--color-forest-border)] rounded-xl space-y-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-xs font-semibold text-[#163A59]">
+                          <p className="text-xs font-semibold text-[var(--color-slate-navy)]">
                             Update Coordinator Profile (applies to {profile.projects.length}{' '}
                             {profile.projects.length === 1 ? 'linked project' : 'linked projects'})
                           </p>
@@ -976,7 +976,7 @@ export function TeamCommunityHub({
                             maxLength={120}
                             placeholder="Coordinator name"
                             aria-label="Coordinator name"
-                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
                           />
                           <input
                             type="text"
@@ -985,7 +985,7 @@ export function TeamCommunityHub({
                             maxLength={120}
                             placeholder="Coordinator role / title"
                             aria-label="Coordinator role"
-                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
                           />
                         </div>
 
@@ -996,21 +996,21 @@ export function TeamCommunityHub({
                           maxLength={500}
                           placeholder="Short bio or how this coordinator leads partner outreach & field teams..."
                           aria-label="Coordinator focus note"
-                          className="w-full px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                          className="w-full px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
                         />
 
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setEditingCoordKey(null)}
-                            className="px-3 py-1.5 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                            className="px-3 py-1.5 text-xs font-medium text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)]"
                           >
                             Cancel
                           </button>
                           <button
                             type="submit"
                             disabled={isMutating}
-                            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] disabled:opacity-50"
+                            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] disabled:opacity-50"
                           >
                             Save Coordinator Profile
                           </button>
@@ -1022,10 +1022,10 @@ export function TeamCommunityHub({
                   {/* 2. Linked Projects from This Coordinator */}
                   <section className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <h4 className="font-serif text-lg font-semibold text-[#163A59]">
+                      <h4 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
                         Linked Projects ({profile.projects.length})
                       </h4>
-                      <span className="text-xs text-[#4B5E71] tabular-nums">
+                      <span className="text-xs text-[var(--color-slate-navy-muted)] tabular-nums">
                         {profile.totalEvents} events · {profile.totalPhotos} photos
                         {profile.totalReturning > 0
                           ? ` · +${profile.totalReturning.toLocaleString()} returning`
@@ -1043,14 +1043,14 @@ export function TeamCommunityHub({
                         return (
                           <div
                             key={project.id}
-                            className="border border-[#DCE4EC] bg-[#F8FAFC] rounded-xl p-4 space-y-3"
+                            className="border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)] rounded-xl p-4 space-y-3"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <h5 className="font-serif text-base font-semibold text-[#122334] truncate">
+                                <h5 className="font-serif text-base font-semibold text-[var(--color-slate-navy-ink)] truncate">
                                   {project.name}
                                 </h5>
-                                <p className="text-xs text-[#4B5E71] mt-0.5 truncate">
+                                <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5 truncate">
                                   {[project.code, project.status, project.location]
                                     .filter(Boolean)
                                     .join(' · ')}
@@ -1061,7 +1061,7 @@ export function TeamCommunityHub({
                                   type="button"
                                   onClick={() => onEditProject(project)}
                                   aria-label={`Edit ${project.name}`}
-                                  className="p-1.5 text-[#4B5E71] hover:text-[#163A59] hover:bg-white rounded-lg transition-colors shrink-0"
+                                  className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-white rounded-lg transition-colors shrink-0"
                                 >
                                   <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                                 </button>
@@ -1069,14 +1069,14 @@ export function TeamCommunityHub({
                             </div>
 
                             {project.description && (
-                              <p className="text-xs text-[#4B5E71] leading-relaxed line-clamp-2">
+                              <p className="text-xs text-[var(--color-slate-navy-muted)] leading-relaxed line-clamp-2">
                                 {project.description}
                               </p>
                             )}
 
                             <div className="space-y-1 tabular-nums">
                               <div className="flex items-center justify-between text-xs">
-                                <span className="font-semibold text-[#122334]">
+                                <span className="font-semibold text-[var(--color-slate-navy-ink)]">
                                   {link.actualBeneficiaries.toLocaleString()}
                                   {link.targetBeneficiaries > 0
                                     ? ` / ${link.targetBeneficiaries.toLocaleString()} reached`
@@ -1085,41 +1085,41 @@ export function TeamCommunityHub({
                                     ? ` (+${link.returningParticipants.toLocaleString()} ret)`
                                     : ''}
                                 </span>
-                                <span className="font-semibold text-[#B45309]">
+                                <span className="font-semibold text-[var(--color-muted-crimson)]">
                                   {link.progressPct !== null ? `${link.progressPct}%` : `${link.eventsCount} events`}
                                 </span>
                               </div>
                               {link.targetBeneficiaries > 0 && (
-                                <div className="h-1.5 w-full bg-[#E9F0F6] rounded-full overflow-hidden">
+                                <div className="h-1.5 w-full bg-[var(--color-forest-soft)] rounded-full overflow-hidden">
                                   <div
-                                    className="h-full bg-[#163A59] rounded-full"
+                                    className="h-full bg-[var(--color-slate-navy)] rounded-full"
                                     style={{ width: `${fillPct}%` }}
                                   />
                                 </div>
                               )}
                             </div>
 
-                            <div className="pt-2 border-t border-[#DCE4EC] flex flex-wrap items-center gap-2 text-xs">
+                            <div className="pt-2 border-t border-[var(--color-ivory-border)] flex flex-wrap items-center gap-2 text-xs">
                               <button
                                 type="button"
                                 onClick={() => onOpenProjectEvents(project.name)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6] transition-colors whitespace-nowrap"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft)] transition-colors whitespace-nowrap"
                               >
-                                <FolderKanban className="w-3 h-3 text-[#B45309]" aria-hidden="true" />
+                                <FolderKanban className="w-3 h-3 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                                 <span>Events ({link.eventsCount})</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => onOpenProjectMap(project.name)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6] transition-colors whitespace-nowrap"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft)] transition-colors whitespace-nowrap"
                               >
-                                <MapPin className="w-3 h-3 text-[#B45309]" aria-hidden="true" />
+                                <MapPin className="w-3 h-3 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                                 <span>Field Map</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => onOpenProjectReport(project.name)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors whitespace-nowrap"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] transition-colors whitespace-nowrap"
                               >
                                 <span>Report</span>
                                 <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
@@ -1132,13 +1132,13 @@ export function TeamCommunityHub({
                   </section>
 
                   {/* 3. Their Team Members */}
-                  <section className="pt-5 border-t border-[#DCE4EC] space-y-3">
+                  <section className="pt-5 border-t border-[var(--color-ivory-border)] space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h4 className="font-serif text-lg font-semibold text-[#163A59]">
+                        <h4 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
                           Field Team Members ({profile.teamMembers.length})
                         </h4>
-                        <p className="text-xs text-[#4B5E71]">
+                        <p className="text-xs text-[var(--color-slate-navy-muted)]">
                           Staff &amp; field officers working directly with {profile.coordinatorName}
                         </p>
                       </div>
@@ -1146,7 +1146,7 @@ export function TeamCommunityHub({
                         <button
                           type="button"
                           onClick={() => openAddTeam(profile.coordinatorKey, firstProjectId)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
                         >
                           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Add Team Member</span>
@@ -1157,7 +1157,7 @@ export function TeamCommunityHub({
                     {addingTeamForKey === profile.coordinatorKey && (
                       <form
                         onSubmit={submitAddTeam}
-                        className="p-4 bg-[#F8FAFC] border border-[#C9D8E6] rounded-xl space-y-3"
+                        className="p-4 bg-[var(--color-ivory-soft)] border border-[var(--color-forest-border)] rounded-xl space-y-3"
                       >
                         <ProfilePhotoPicker
                           value={teamPhotoUrl}
@@ -1175,7 +1175,7 @@ export function TeamCommunityHub({
                               aria-label="Select linked project for team member"
                               value={teamProjectId}
                               onChange={(e) => setTeamProjectId(e.target.value)}
-                              className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                              className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                             >
                               {profile.projects.map((l) => (
                                 <option key={l.project.id} value={l.project.id}>
@@ -1190,21 +1190,21 @@ export function TeamCommunityHub({
                             value={teamName}
                             onChange={(e) => setTeamName(e.target.value)}
                             placeholder="Team member name *"
-                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                           />
                           <input
                             type="text"
                             value={teamRole}
                             onChange={(e) => setTeamRole(e.target.value)}
                             placeholder="Role (e.g. WASH Field Officer)"
-                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                           />
                           <input
                             type="text"
                             value={teamArea}
                             onChange={(e) => setTeamArea(e.target.value)}
                             placeholder="Assigned area / province"
-                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                           />
                         </div>
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -1213,20 +1213,20 @@ export function TeamCommunityHub({
                             value={teamFocusNote}
                             onChange={(e) => setTeamFocusNote(e.target.value)}
                             placeholder="What they work on (e.g. household mobilization & water committee coaching)"
-                            className="flex-1 px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            className="flex-1 px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                           />
                           <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
                               onClick={() => setAddingTeamForKey(null)}
-                              className="px-3 py-2 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                              className="px-3 py-2 text-xs font-medium text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)]"
                             >
                               Cancel
                             </button>
                             <button
                               type="submit"
                               disabled={isMutating}
-                              className="px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] disabled:opacity-50"
+                              className="px-3.5 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] disabled:opacity-50"
                             >
                               Save Member
                             </button>
@@ -1236,7 +1236,7 @@ export function TeamCommunityHub({
                     )}
 
                     {profile.teamMembers.length === 0 ? (
-                      <p className="text-xs text-[#4B5E71] py-2">
+                      <p className="text-xs text-[var(--color-slate-navy-muted)] py-2">
                         No team members listed yet. Add field officers or community mobilizers who work with this coordinator.
                       </p>
                     ) : (
@@ -1251,10 +1251,10 @@ export function TeamCommunityHub({
                               <form
                                 key={`${member.projectId}_${member.id}`}
                                 onSubmit={submitEditTeamMember}
-                                className="md:col-span-2 lg:col-span-3 border border-[#163A59]/30 rounded-xl p-4 bg-[#F8FAFC] space-y-3"
+                                className="md:col-span-2 lg:col-span-3 border border-[var(--color-slate-navy)]/30 rounded-xl p-4 bg-[var(--color-ivory-soft)] space-y-3"
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <p className="text-xs font-semibold text-[#163A59]">
+                                  <p className="text-xs font-semibold text-[var(--color-slate-navy)]">
                                     Edit Team Member · {member.name}
                                   </p>
                                 </div>
@@ -1274,7 +1274,7 @@ export function TeamCommunityHub({
                                       aria-label="Reassign team member project"
                                       value={editTeamProjectId}
                                       onChange={(e) => setEditTeamProjectId(e.target.value)}
-                                      className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                      className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                     >
                                       {profile.projects.map((l) => (
                                         <option key={l.project.id} value={l.project.id}>
@@ -1291,7 +1291,7 @@ export function TeamCommunityHub({
                                     maxLength={120}
                                     placeholder="Team member name *"
                                     aria-label="Edit team member name"
-                                    className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                    className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                   />
                                   <input
                                     type="text"
@@ -1300,7 +1300,7 @@ export function TeamCommunityHub({
                                     maxLength={120}
                                     placeholder="Role"
                                     aria-label="Edit team member role"
-                                    className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                    className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                   />
                                   <input
                                     type="text"
@@ -1309,7 +1309,7 @@ export function TeamCommunityHub({
                                     maxLength={160}
                                     placeholder="Assigned area / province"
                                     aria-label="Edit team member area"
-                                    className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                    className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                   />
                                 </div>
                                 <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -1320,20 +1320,20 @@ export function TeamCommunityHub({
                                     maxLength={240}
                                     placeholder="Focus note / key responsibilities"
                                     aria-label="Edit team member focus note"
-                                    className="flex-1 px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                    className="flex-1 px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                   />
                                   <div className="flex items-center gap-2 shrink-0">
                                     <button
                                       type="button"
                                       onClick={() => setEditingTeamTarget(null)}
-                                      className="px-3 py-1.5 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                                      className="px-3 py-1.5 text-xs font-medium text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)]"
                                     >
                                       Cancel
                                     </button>
                                     <button
                                       type="submit"
                                       disabled={isMutating}
-                                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] disabled:opacity-50"
+                                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] disabled:opacity-50"
                                     >
                                       Save Changes
                                     </button>
@@ -1346,7 +1346,7 @@ export function TeamCommunityHub({
                           return (
                             <div
                               key={`${member.projectId}_${member.id}`}
-                              className="border border-[#DCE4EC] rounded-lg p-3.5 bg-white flex items-start justify-between gap-2.5"
+                              className="border border-[var(--color-ivory-border)] rounded-lg p-3.5 bg-white flex items-start justify-between gap-2.5"
                             >
                               <div className="flex items-start gap-2.5 min-w-0">
                                 <ProfileAvatar
@@ -1357,17 +1357,17 @@ export function TeamCommunityHub({
                                   tone="navy"
                                 />
                                 <div className="min-w-0 space-y-0.5">
-                                  <p className="text-sm font-semibold text-[#122334] truncate">
+                                  <p className="text-sm font-semibold text-[var(--color-slate-navy-ink)] truncate">
                                     {member.name}
                                   </p>
-                                  <p className="text-xs text-[#163A59] font-medium truncate">
+                                  <p className="text-xs text-[var(--color-slate-navy)] font-medium truncate">
                                     {member.role || 'Field Team Member'}
                                   </p>
-                                  <p className="text-[11px] text-[#4B5E71] truncate">
+                                  <p className="text-[11px] text-[var(--color-slate-navy-muted)] truncate">
                                     {[member.projectName, member.area].filter(Boolean).join(' · ')}
                                   </p>
                                   {member.focusNote && (
-                                    <p className="text-[11px] text-[#4B5E71] leading-relaxed pt-0.5">
+                                    <p className="text-[11px] text-[var(--color-slate-navy-muted)] leading-relaxed pt-0.5">
                                       {member.focusNote}
                                     </p>
                                   )}
@@ -1380,7 +1380,7 @@ export function TeamCommunityHub({
                                     disabled={isMutating}
                                     onClick={() => openEditTeamMember(member)}
                                     aria-label={`Edit team member ${member.name}`}
-                                    className="p-1 text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6] rounded transition-colors"
+                                    className="p-1 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft)] rounded transition-colors"
                                   >
                                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                                   </button>
@@ -1391,7 +1391,7 @@ export function TeamCommunityHub({
                                       void removeTeamMember(member.projectId, member.id);
                                     }}
                                     aria-label={`Remove team member ${member.name}`}
-                                    className="p-1 text-[#4B5E71] hover:text-red-700 hover:bg-red-50 rounded transition-colors"
+                                    className="p-1 text-[var(--color-slate-navy-muted)] hover:text-red-700 hover:bg-red-50 rounded transition-colors"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                   </button>
@@ -1405,13 +1405,13 @@ export function TeamCommunityHub({
                   </section>
 
                   {/* 4. How They Work to Raise Community Focal People + Community Focal People Raised */}
-                  <section className="pt-5 border-t border-[#DCE4EC] space-y-4">
+                  <section className="pt-5 border-t border-[var(--color-ivory-border)] space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h4 className="font-serif text-lg font-semibold text-[#163A59]">
+                        <h4 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
                           Raising Community Focal People ({profile.communityFocalPeople.length})
                         </h4>
-                        <p className="text-xs text-[#4B5E71]">
+                        <p className="text-xs text-[var(--color-slate-navy-muted)]">
                           How {profile.coordinatorName} and team mentor local champions to sustain project outcomes
                         </p>
                       </div>
@@ -1419,7 +1419,7 @@ export function TeamCommunityHub({
                         <button
                           type="button"
                           onClick={() => openAddFocal(profile.coordinatorKey, firstProjectId)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] transition-colors whitespace-nowrap"
                         >
                           <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Add Community Focal Person</span>
@@ -1434,10 +1434,10 @@ export function TeamCommunityHub({
                         return (
                           <div
                             key={`approach_${link.project.id}`}
-                            className="bg-[#F8FAFC] border border-[#DCE4EC] rounded-xl p-4 space-y-2"
+                            className="bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)] rounded-xl p-4 space-y-2"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <p className="text-xs font-semibold text-[#163A59]">
+                              <p className="text-xs font-semibold text-[var(--color-slate-navy)]">
                                 Mentorship &amp; Handover Model · {link.project.name}
                               </p>
                               {!isViewOnly && !isEditingThis && (
@@ -1447,7 +1447,7 @@ export function TeamCommunityHub({
                                     setEditingApproachProjectId(link.project.id);
                                     setApproachDraft(link.focalRaisingApproach);
                                   }}
-                                  className="text-xs font-semibold text-[#B45309] hover:underline"
+                                  className="text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline"
                                 >
                                   {link.focalRaisingApproach ? 'Edit Approach' : '+ Describe Approach'}
                                 </button>
@@ -1462,13 +1462,13 @@ export function TeamCommunityHub({
                                   onChange={(e) => setApproachDraft(e.target.value)}
                                   maxLength={1500}
                                   placeholder="Explain how the coordinator and team select, train, coach, and hand ownership over to community focal leaders..."
-                                  className="w-full px-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                                  className="w-full px-3 py-2 text-xs sm:text-sm border border-[var(--color-forest-border)] rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
                                 />
                                 <div className="flex items-center justify-end gap-2">
                                   <button
                                     type="button"
                                     onClick={() => setEditingApproachProjectId(null)}
-                                    className="px-3 py-1.5 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                                    className="px-3 py-1.5 text-xs font-medium text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)]"
                                   >
                                     Cancel
                                   </button>
@@ -1478,14 +1478,14 @@ export function TeamCommunityHub({
                                     onClick={() => {
                                       void saveApproachInline(link.project);
                                     }}
-                                    className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] disabled:opacity-50"
+                                    className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] disabled:opacity-50"
                                   >
                                     Save Approach
                                   </button>
                                 </div>
                               </div>
                             ) : (
-                              <p className="text-xs sm:text-sm text-[#4B5E71] leading-relaxed max-w-3xl">
+                              <p className="text-xs sm:text-sm text-[var(--color-slate-navy-muted)] leading-relaxed max-w-3xl">
                                 {link.focalRaisingApproach ||
                                   'No mentorship methodology recorded yet. Click "+ Describe Approach" to document how this team builds community leadership.'}
                               </p>
@@ -1498,7 +1498,7 @@ export function TeamCommunityHub({
                     {addingFocalForKey === profile.coordinatorKey && (
                       <form
                         onSubmit={submitAddFocal}
-                        className="p-4 bg-[#FEF9F3] border border-[#F4CFA3] rounded-xl space-y-3"
+                        className="p-4 bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-xl space-y-3"
                       >
                         <ProfilePhotoPicker
                           value={focalPhotoUrl}
@@ -1516,7 +1516,7 @@ export function TeamCommunityHub({
                               aria-label="Select project for community focal person"
                               value={focalProjectId}
                               onChange={(e) => setFocalProjectId(e.target.value)}
-                              className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                              className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                             >
                               {profile.projects.map((l) => (
                                 <option key={l.project.id} value={l.project.id}>
@@ -1531,21 +1531,21 @@ export function TeamCommunityHub({
                             value={focalName}
                             onChange={(e) => setFocalName(e.target.value)}
                             placeholder="Community focal person name *"
-                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                           />
                           <input
                             type="text"
                             value={focalRole}
                             onChange={(e) => setFocalRole(e.target.value)}
                             placeholder="Community role (e.g. Water Committee Chair)"
-                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                           />
                           <input
                             type="text"
                             value={focalCommunity}
                             onChange={(e) => setFocalCommunity(e.target.value)}
                             placeholder="Village / Commune / Site"
-                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                           />
                         </div>
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -1554,13 +1554,13 @@ export function TeamCommunityHub({
                             value={focalMentorship}
                             onChange={(e) => setFocalMentorship(e.target.value)}
                             placeholder="What they were trained/raised to lead in the community..."
-                            className="flex-1 px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            className="flex-1 px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                           />
                           <select
                             aria-label="Focal leader readiness status"
                             value={focalStatus}
                             onChange={(e) => setFocalStatus(e.target.value as FocalPersonStatus)}
-                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                           >
                             {FOCAL_STATUS_OPTIONS.map((opt) => (
                               <option key={opt} value={opt}>
@@ -1572,14 +1572,14 @@ export function TeamCommunityHub({
                             <button
                               type="button"
                               onClick={() => setAddingFocalForKey(null)}
-                              className="px-3 py-2 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                              className="px-3 py-2 text-xs font-medium text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)]"
                             >
                               Cancel
                             </button>
                             <button
                               type="submit"
                               disabled={isMutating}
-                              className="px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] disabled:opacity-50"
+                              className="px-3.5 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] disabled:opacity-50"
                             >
                               Save Focal Leader
                             </button>
@@ -1590,13 +1590,13 @@ export function TeamCommunityHub({
 
                     {/* Community Focal People Table */}
                     {profile.communityFocalPeople.length === 0 ? (
-                      <p className="text-xs text-[#4B5E71] py-1">
+                      <p className="text-xs text-[var(--color-slate-navy-muted)] py-1">
                         No community focal leaders added yet.
                       </p>
                     ) : (
-                      <div className="overflow-x-auto border border-[#DCE4EC] rounded-xl">
+                      <div className="overflow-x-auto border border-[var(--color-ivory-border)] rounded-xl">
                         <table className="w-full text-left text-xs">
-                          <thead className="bg-[#E9F0F6] text-[#163A59] font-semibold">
+                          <thead className="bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] font-semibold">
                             <tr>
                               <th className="py-2.5 px-3.5">Community Focal Person</th>
                               <th className="py-2.5 px-3">Community Role</th>
@@ -1607,7 +1607,7 @@ export function TeamCommunityHub({
                               {!isViewOnly && <th className="py-2.5 px-3 text-right">Actions</th>}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#DCE4EC]">
+                          <tbody className="divide-y divide-[var(--color-ivory-border)]">
                             {profile.communityFocalPeople.map((fp) => {
                               const isEditingFocal =
                                 editingFocalTarget?.projectId === fp.projectId &&
@@ -1615,10 +1615,10 @@ export function TeamCommunityHub({
 
                               if (!isViewOnly && isEditingFocal) {
                                 return (
-                                  <tr key={`${fp.projectId}_${fp.id}`} className="bg-[#FEF9F3]">
+                                  <tr key={`${fp.projectId}_${fp.id}`} className="bg-[var(--color-crimson-soft)]">
                                     <td colSpan={7} className="p-4">
                                       <form onSubmit={submitEditFocalPerson} className="space-y-3">
-                                        <p className="text-xs font-semibold text-[#8E3D05]">
+                                        <p className="text-xs font-semibold text-[var(--color-muted-crimson-dark)]">
                                           Edit Community Focal Person · {fp.name}
                                         </p>
                                         <ProfilePhotoPicker
@@ -1637,7 +1637,7 @@ export function TeamCommunityHub({
                                               aria-label="Reassign focal person project"
                                               value={editFocalProjectId}
                                               onChange={(e) => setEditFocalProjectId(e.target.value)}
-                                              className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                              className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                             >
                                               {profile.projects.map((l) => (
                                                 <option key={l.project.id} value={l.project.id}>
@@ -1654,7 +1654,7 @@ export function TeamCommunityHub({
                                             maxLength={120}
                                             placeholder="Focal person name *"
                                             aria-label="Edit focal person name"
-                                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                           />
                                           <input
                                             type="text"
@@ -1663,7 +1663,7 @@ export function TeamCommunityHub({
                                             maxLength={120}
                                             placeholder="Community role"
                                             aria-label="Edit focal person role"
-                                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                           />
                                           <input
                                             type="text"
@@ -1672,7 +1672,7 @@ export function TeamCommunityHub({
                                             maxLength={180}
                                             placeholder="Village / Community site"
                                             aria-label="Edit focal person community"
-                                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                           />
                                         </div>
                                         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -1683,7 +1683,7 @@ export function TeamCommunityHub({
                                             maxLength={240}
                                             placeholder="Mentorship focus"
                                             aria-label="Edit focal person mentorship focus"
-                                            className="flex-1 px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                            className="flex-1 px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                           />
                                           <select
                                             aria-label="Edit focal leader readiness status"
@@ -1691,7 +1691,7 @@ export function TeamCommunityHub({
                                             onChange={(e) =>
                                               setEditFocalStatus(e.target.value as FocalPersonStatus)
                                             }
-                                            className="px-3 py-2 text-xs border border-[#C9D8E6] rounded-lg bg-white"
+                                            className="px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
                                           >
                                             {FOCAL_STATUS_OPTIONS.map((opt) => (
                                               <option key={opt} value={opt}>
@@ -1703,14 +1703,14 @@ export function TeamCommunityHub({
                                             <button
                                               type="button"
                                               onClick={() => setEditingFocalTarget(null)}
-                                              className="px-3 py-1.5 text-xs font-medium text-[#4B5E71] hover:text-[#122334]"
+                                              className="px-3 py-1.5 text-xs font-medium text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)]"
                                             >
                                               Cancel
                                             </button>
                                             <button
                                               type="submit"
                                               disabled={isMutating}
-                                              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] disabled:opacity-50"
+                                              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] disabled:opacity-50"
                                             >
                                               Save Changes
                                             </button>
@@ -1723,8 +1723,8 @@ export function TeamCommunityHub({
                               }
 
                               return (
-                                <tr key={`${fp.projectId}_${fp.id}`} className="hover:bg-[#F8FAFC]">
-                                  <td className="py-2.5 px-3.5 font-semibold text-[#122334] whitespace-nowrap">
+                                <tr key={`${fp.projectId}_${fp.id}`} className="hover:bg-[var(--color-ivory-soft)]">
+                                  <td className="py-2.5 px-3.5 font-semibold text-[var(--color-slate-navy-ink)] whitespace-nowrap">
                                     <div className="flex items-center gap-2.5">
                                       <ProfileAvatar
                                         src={fp.photoUrl}
@@ -1736,20 +1736,20 @@ export function TeamCommunityHub({
                                       <span>{fp.name}</span>
                                     </div>
                                   </td>
-                                  <td className="py-2.5 px-3 text-[#4B5E71]">
+                                  <td className="py-2.5 px-3 text-[var(--color-slate-navy-muted)]">
                                     {fp.role || 'Community Focal Leader'}
                                   </td>
-                                  <td className="py-2.5 px-3 text-[#4B5E71]">
+                                  <td className="py-2.5 px-3 text-[var(--color-slate-navy-muted)]">
                                     {fp.community || 'Partner Community'}
                                   </td>
-                                  <td className="py-2.5 px-3 text-[#4B5E71] max-w-xs">
+                                  <td className="py-2.5 px-3 text-[var(--color-slate-navy-muted)] max-w-xs">
                                     {fp.mentorshipFocus || '—'}
                                   </td>
                                   <td className="py-2.5 px-3">
                                     <button
                                       type="button"
                                       onClick={() => onOpenProjectEvents(fp.projectName)}
-                                      className="font-semibold text-[#163A59] hover:text-[#B45309] hover:underline whitespace-nowrap"
+                                      className="font-semibold text-[var(--color-slate-navy)] hover:text-[var(--color-muted-crimson)] hover:underline whitespace-nowrap"
                                     >
                                       {fp.projectName}
                                     </button>
@@ -1767,7 +1767,7 @@ export function TeamCommunityHub({
                                             e.target.value as FocalPersonStatus
                                           );
                                         }}
-                                        className="px-2 py-1 text-xs border border-[#C9D8E6] rounded bg-white text-[#163A59] font-medium"
+                                        className="px-2 py-1 text-xs border border-[var(--color-forest-border)] rounded bg-white text-[var(--color-slate-navy)] font-medium"
                                       >
                                         {FOCAL_STATUS_OPTIONS.map((opt) => (
                                           <option key={opt} value={opt}>
@@ -1779,8 +1779,8 @@ export function TeamCommunityHub({
                                       <span
                                         className={`font-semibold ${
                                           fp.status === 'Handover Complete'
-                                            ? 'text-[#B45309]'
-                                            : 'text-[#163A59]'
+                                            ? 'text-[var(--color-muted-crimson)]'
+                                            : 'text-[var(--color-slate-navy)]'
                                         }`}
                                       >
                                         {fp.status}
@@ -1795,7 +1795,7 @@ export function TeamCommunityHub({
                                           disabled={isMutating}
                                           onClick={() => openEditFocalPerson(fp)}
                                           aria-label={`Edit focal person ${fp.name}`}
-                                          className="p-1 text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6] rounded transition-colors"
+                                          className="p-1 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft)] rounded transition-colors"
                                         >
                                           <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                                         </button>
@@ -1806,7 +1806,7 @@ export function TeamCommunityHub({
                                             void removeFocalPerson(fp.projectId, fp.id);
                                           }}
                                           aria-label={`Remove focal person ${fp.name}`}
-                                          className="p-1 text-[#4B5E71] hover:text-red-700 hover:bg-red-50 rounded transition-colors"
+                                          className="p-1 text-[var(--color-slate-navy-muted)] hover:text-red-700 hover:bg-red-50 rounded transition-colors"
                                         >
                                           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                         </button>
@@ -1824,8 +1824,8 @@ export function TeamCommunityHub({
 
                   {/* 5. Recent Field Events Conducted by This Coordinator's Projects */}
                   {relatedAlbums.length > 0 && (
-                    <section className="pt-4 border-t border-[#DCE4EC] space-y-2.5">
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-[#4B5E71]">
+                    <section className="pt-4 border-t border-[var(--color-ivory-border)] space-y-2.5">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-slate-navy-muted)]">
                         Recent Field Events Under {profile.coordinatorName}
                       </h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1834,12 +1834,12 @@ export function TeamCommunityHub({
                             key={alb.id}
                             type="button"
                             onClick={() => onOpenAlbum(alb)}
-                            className="text-left p-3 rounded-lg border border-[#DCE4EC] hover:border-[#163A59] hover:bg-[#F8FAFC] transition-colors"
+                            className="text-left p-3 rounded-lg border border-[var(--color-ivory-border)] hover:border-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] transition-colors"
                           >
-                            <p className="text-xs font-semibold text-[#122334] truncate">
+                            <p className="text-xs font-semibold text-[var(--color-slate-navy-ink)] truncate">
                               {alb.title}
                             </p>
-                            <p className="text-[11px] text-[#4B5E71] truncate mt-0.5 tabular-nums">
+                            <p className="text-[11px] text-[var(--color-slate-navy-muted)] truncate mt-0.5 tabular-nums">
                               {alb.program} · {formatReadableDate(alb.eventDate)} · {alb.place}
                             </p>
                           </button>

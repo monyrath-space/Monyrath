@@ -77,11 +77,11 @@ export function TrashModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="trash-modal-title"
-      className="no-print fixed inset-0 z-50 bg-[#0F2B44]/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="no-print fixed inset-0 z-50 bg-[var(--color-slate-navy-deep)]/60 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
-      <div className="bg-white border border-[#C9D8E6] rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden">
+      <div className="bg-white border border-[var(--color-forest-border)] rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden">
         {/* Header */}
-        <div className="bg-[#163A59] text-white px-6 py-4 flex items-center justify-between gap-4 shrink-0">
+        <div className="bg-[var(--color-slate-navy)] text-white px-6 py-4 flex items-center justify-between gap-4 shrink-0">
           <div className="min-w-0">
             <h2
               id="trash-modal-title"
@@ -104,8 +104,8 @@ export function TrashModal({
         </div>
 
         {/* Filter & Bulk Action Strip */}
-        <div className="px-6 py-3.5 bg-[#F8FAFC] border-b border-[#DCE4EC] flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#E9F0F6] rounded-lg">
+        <div className="px-6 py-3.5 bg-[var(--color-ivory-soft)] border-b border-[var(--color-ivory-border)] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[var(--color-forest-soft)] rounded-lg">
             {(
               [
                 { key: 'all', label: `All (${counts.all})` },
@@ -120,8 +120,8 @@ export function TrashModal({
                 onClick={() => setFilter(tab.key)}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                   filter === tab.key
-                    ? 'bg-white text-[#163A59] shadow-xs'
-                    : 'text-[#4B5E71] hover:text-[#163A59]'
+                    ? 'bg-white text-[var(--color-slate-navy)] shadow-xs'
+                    : 'text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)]'
                 }`}
               >
                 {tab.label}
@@ -135,7 +135,7 @@ export function TrashModal({
                 type="button"
                 disabled={isBulkBusy || busyTrashId !== null}
                 onClick={onRestoreAll}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{isBulkBusy ? 'Working...' : 'Restore All'}</span>
@@ -156,34 +156,34 @@ export function TrashModal({
         {/* Content List */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-3">
           {filteredItems.length === 0 ? (
-            <div className="py-10 px-6 text-center border border-[#DCE4EC] rounded-xl bg-[#F8FAFC]">
-              <Trash2 className="w-7 h-7 text-[#4B5E71] mx-auto mb-2.5" aria-hidden="true" />
-              <p className="font-serif text-lg font-semibold text-[#163A59]">
+            <div className="py-10 px-6 text-center border border-[var(--color-ivory-border)] rounded-xl bg-[var(--color-ivory-soft)]">
+              <Trash2 className="w-7 h-7 text-[var(--color-slate-navy-muted)] mx-auto mb-2.5" aria-hidden="true" />
+              <p className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
                 {items.length === 0
                   ? 'Trash is empty'
                   : 'No deleted items in this category'}
               </p>
-              <p className="mt-1.5 text-sm text-[#4B5E71] max-w-xl mx-auto leading-relaxed">
+              <p className="mt-1.5 text-sm text-[var(--color-slate-navy-muted)] max-w-xl mx-auto leading-relaxed">
                 Any event album, photo, or NGO project you delete from now on appears here first—with linked Google Drive files moved to Google Drive Trash rather than erased permanently.
               </p>
-              <div className="mt-5 pt-4 border-t border-[#DCE4EC] text-xs text-[#4B5E71] max-w-xl mx-auto leading-relaxed text-left">
-                <p className="font-semibold text-[#163A59]">
+              <div className="mt-5 pt-4 border-t border-[var(--color-ivory-border)] text-xs text-[var(--color-slate-navy-muted)] max-w-xl mx-auto leading-relaxed text-left">
+                <p className="font-semibold text-[var(--color-slate-navy)]">
                   Need to recover an item deleted earlier?
                 </p>
                 <p className="mt-1">
                   If your archive was linked to Google Sheets, open your spreadsheet and choose{' '}
-                  <span className="font-semibold text-[#122334]">
+                  <span className="font-semibold text-[var(--color-slate-navy-ink)]">
                     File → Version history → See version history
                   </span>{' '}
                   to restore an earlier snapshot, then click{' '}
-                  <span className="font-semibold text-[#122334]">Pull from Sheet</span> in{' '}
-                  <span className="font-semibold text-[#122334]">Sheet &amp; Data</span>. For starter sample data, use{' '}
-                  <span className="font-semibold text-[#122334]">Import Sample Albums</span>.
+                  <span className="font-semibold text-[var(--color-slate-navy-ink)]">Pull from Sheet</span> in{' '}
+                  <span className="font-semibold text-[var(--color-slate-navy-ink)]">Sheet &amp; Data</span>. For starter sample data, use{' '}
+                  <span className="font-semibold text-[var(--color-slate-navy-ink)]">Import Sample Albums</span>.
                 </p>
               </div>
             </div>
           ) : (
-            <div className="divide-y divide-[#DCE4EC] border border-[#DCE4EC] rounded-xl overflow-hidden bg-white">
+            <div className="divide-y divide-[var(--color-ivory-border)] border border-[var(--color-ivory-border)] rounded-xl overflow-hidden bg-white">
               {filteredItems.map((item) => {
                 const isBusy = busyTrashId === item.id || isBulkBusy;
                 const thumbUrl =
@@ -197,10 +197,10 @@ export function TrashModal({
                 return (
                   <div
                     key={item.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors"
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[var(--color-ivory-soft)] transition-colors"
                   >
                     <div className="flex items-start sm:items-center gap-4 min-w-0">
-                      <div className="w-16 h-12 rounded-lg bg-[#E9F0F6] border border-[#DCE4EC] overflow-hidden flex items-center justify-center shrink-0">
+                      <div className="w-16 h-12 rounded-lg bg-[var(--color-forest-soft)] border border-[var(--color-ivory-border)] overflow-hidden flex items-center justify-center shrink-0">
                         {thumbUrl ? (
                           <ResilientPhoto
                             src={thumbUrl}
@@ -210,17 +210,17 @@ export function TrashModal({
                             fallbackTitle={item.title}
                           />
                         ) : item.kind === 'album' ? (
-                          <Calendar className="w-5 h-5 text-[#163A59]" aria-hidden="true" />
+                          <Calendar className="w-5 h-5 text-[var(--color-slate-navy)]" aria-hidden="true" />
                         ) : item.kind === 'photo' ? (
-                          <ImageIcon className="w-5 h-5 text-[#163A59]" aria-hidden="true" />
+                          <ImageIcon className="w-5 h-5 text-[var(--color-slate-navy)]" aria-hidden="true" />
                         ) : (
-                          <FolderKanban className="w-5 h-5 text-[#163A59]" aria-hidden="true" />
+                          <FolderKanban className="w-5 h-5 text-[var(--color-slate-navy)]" aria-hidden="true" />
                         )}
                       </div>
 
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#4B5E71] tabular-nums">
-                          <span className="font-semibold text-[#B45309]">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--color-slate-navy-muted)] tabular-nums">
+                          <span className="font-semibold text-[var(--color-muted-crimson)]">
                             {getKindLabel(item.kind)}
                           </span>
                           <span aria-hidden="true">·</span>
@@ -234,11 +234,11 @@ export function TrashModal({
                             </>
                           )}
                         </div>
-                        <p className="mt-0.5 text-sm font-semibold text-[#122334] truncate">
+                        <p className="mt-0.5 text-sm font-semibold text-[var(--color-slate-navy-ink)] truncate">
                           {item.title}
                         </p>
                         {item.subtitle && (
-                          <p className="text-xs text-[#4B5E71] truncate">{item.subtitle}</p>
+                          <p className="text-xs text-[var(--color-slate-navy-muted)] truncate">{item.subtitle}</p>
                         )}
                       </div>
                     </div>
@@ -248,7 +248,7 @@ export function TrashModal({
                         type="button"
                         disabled={isBusy}
                         onClick={() => onRestore(item)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
                       >
                         <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{busyTrashId === item.id ? 'Restoring...' : 'Restore'}</span>
@@ -272,14 +272,14 @@ export function TrashModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 bg-[#F8FAFC] border-t border-[#DCE4EC] flex items-center justify-between gap-4 text-xs text-[#4B5E71] shrink-0">
+        <div className="px-6 py-3.5 bg-[var(--color-ivory-soft)] border-t border-[var(--color-ivory-border)] flex items-center justify-between gap-4 text-xs text-[var(--color-slate-navy-muted)] shrink-0">
           <span className="tabular-nums">
             {items.length} {items.length === 1 ? 'item' : 'items'} in Trash
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6] transition-colors"
+            className="px-4 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft)] transition-colors"
           >
             Close
           </button>

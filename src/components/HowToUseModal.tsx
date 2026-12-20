@@ -73,15 +73,15 @@ export function HowToUseModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0F2B44]/55 p-4 sm:p-6"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--color-slate-navy-deep)]/55 p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="how-to-use-title"
     >
-      <section className="my-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-[#C9D8E6] bg-[#F8FAFC] shadow-xl">
-        <header className="flex items-start justify-between gap-4 bg-[#163A59] px-5 py-5 text-white sm:px-7">
+      <section className="my-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-[var(--color-forest-border)] bg-[var(--color-ivory-soft)] shadow-xl">
+        <header className="flex items-start justify-between gap-4 bg-[var(--color-slate-navy)] px-5 py-5 text-white sm:px-7">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24] text-[#163A59]">
+            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-champagne-gold)] text-[var(--color-slate-navy)]">
               <BookOpenCheck className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
@@ -102,13 +102,13 @@ export function HowToUseModal({
         </header>
 
         <div className="max-h-[78vh] space-y-6 overflow-y-auto p-5 sm:p-7">
-          <div className="rounded-xl border border-[#C9D8E6] bg-[#E9F0F6] p-4 text-sm leading-relaxed text-[#163A59]">
+          <div className="rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] p-4 text-sm leading-relaxed text-[var(--color-slate-navy)]">
             <strong>Quick rule / ច្បាប់សំខាន់៖</strong> Viewers use the protected website link. Field staff add their own records in AppSheet. The owner reviews sharing and keeps website sync connected.
           </div>
 
           <GuideSection
             icon={<Eye className="h-5 w-5" aria-hidden="true" />}
-            iconClass="bg-[#E9F0F6] text-[#163A59]"
+            iconClass="bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)]"
             title="Website viewers / សម្រាប់អ្នកមើលគេហទំព័រ"
             steps={viewerSteps}
           />
@@ -117,7 +117,7 @@ export function HowToUseModal({
             <>
               <GuideSection
                 icon={<MonitorSmartphone className="h-5 w-5" aria-hidden="true" />}
-                iconClass="bg-[#FFF2D8] text-[#8E3D05]"
+                iconClass="bg-[var(--color-champagne-soft)] text-[var(--color-muted-crimson-dark)]"
                 title="Field team in AppSheet / សម្រាប់ក្រុមការងារនៅក្នុង AppSheet"
                 steps={contributorSteps}
               />
@@ -134,8 +134,8 @@ export function HowToUseModal({
                     អ្នកចូលរួមអាចមើល និងកែប្រែតែទិន្នន័យរបស់ខ្លួនប៉ុណ្ណោះ។
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#F4CFA3] bg-[#FEF4E6] p-4">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#8E3D05]">
+                <div className="rounded-xl border border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)] p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[var(--color-muted-crimson-dark)]">
                     <RefreshCw className="h-5 w-5" aria-hidden="true" />
                     Sync / ការធ្វើសមកាលកម្ម
                   </div>
@@ -145,11 +145,11 @@ export function HowToUseModal({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#C9D8E6] bg-white p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+              <div className="rounded-xl border border-[var(--color-forest-border)] bg-white p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
                 <div className="flex items-start gap-3">
-                  <UsersRound className="mt-0.5 h-5 w-5 shrink-0 text-[#B45309]" aria-hidden="true" />
-                  <p className="text-sm leading-relaxed text-[#4B5E71]">
-                    <strong className="text-[#163A59]">Owner checklist / បញ្ជីត្រួតពិនិត្យអ្នកគ្រប់គ្រង៖</strong>{' '}
+                  <UsersRound className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-muted-crimson)]" aria-hidden="true" />
+                  <p className="text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
+                    <strong className="text-[var(--color-slate-navy)]">Owner checklist / បញ្ជីត្រួតពិនិត្យអ្នកគ្រប់គ្រង៖</strong>{' '}
                     approve viewer requests in Share View-Only, then check Sheet &amp; Data if a new AppSheet entry is not yet visible.
                   </p>
                 </div>
@@ -159,7 +159,7 @@ export function HowToUseModal({
                     onClose();
                     onOpenSheetData();
                   }}
-                  className="mt-3 inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#163A59] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0F2B44] sm:mt-0"
+                  className="mt-3 inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-slate-navy)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-slate-navy-deep)] sm:mt-0"
                 >
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   Open Sheet &amp; Data
@@ -169,8 +169,8 @@ export function HowToUseModal({
           )}
 
           {isViewOnly && (
-            <div className="rounded-xl border border-[#C9D8E6] bg-white p-4 text-sm leading-relaxed text-[#4B5E71]">
-              <LockKeyhole className="mr-2 inline h-4 w-4 text-[#B45309]" aria-hidden="true" />
+            <div className="rounded-xl border border-[var(--color-forest-border)] bg-white p-4 text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
+              <LockKeyhole className="mr-2 inline h-4 w-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
               This is a view-only archive. To contribute new events or photos, ask the owner to invite your Gmail address to AppSheet.
               <br />
               នេះជាបណ្ណសារសម្រាប់មើលតែប៉ុណ្ណោះ។ សូមស្នើអ្នកគ្រប់គ្រងអញ្ជើញ Gmail របស់អ្នកទៅកាន់ AppSheet ប្រសិនបើអ្នកចង់បន្ថែមទិន្នន័យ។
@@ -181,7 +181,7 @@ export function HowToUseModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-[#C9D8E6] bg-white px-4 py-2 text-sm font-semibold text-[#163A59] transition-colors hover:bg-[#F2F6FA]"
+              className="rounded-lg border border-[var(--color-forest-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--color-slate-navy)] transition-colors hover:bg-[var(--color-ivory-soft)]"
             >
               Done / រួចរាល់
             </button>
@@ -207,18 +207,18 @@ function GuideSection({
     <section>
       <div className="flex items-center gap-3">
         <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${iconClass}`}>{icon}</span>
-        <h3 className="font-serif text-lg font-semibold text-[#163A59]">{title}</h3>
+        <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">{title}</h3>
       </div>
       <ol className="mt-3 grid gap-3 md:grid-cols-2">
         {steps.map((step, index) => (
-          <li key={step.title} className="flex gap-3 rounded-xl border border-[#DCE4EC] bg-white p-4">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#163A59] text-xs font-bold text-white">
+          <li key={step.title} className="flex gap-3 rounded-xl border border-[var(--color-ivory-border)] bg-white p-4">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-slate-navy)] text-xs font-bold text-white">
               {index + 1}
             </span>
             <div>
-              <p className="text-sm font-bold text-[#163A59]">{step.title}</p>
-              <p className="mt-0.5 text-sm font-medium text-[#B45309]">{step.khmer}</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#4B5E71]">{step.detail}</p>
+              <p className="text-sm font-bold text-[var(--color-slate-navy)]">{step.title}</p>
+              <p className="mt-0.5 text-sm font-medium text-[var(--color-muted-crimson)]">{step.khmer}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-slate-navy-muted)]">{step.detail}</p>
             </div>
           </li>
         ))}

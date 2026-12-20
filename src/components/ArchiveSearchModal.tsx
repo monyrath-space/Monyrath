@@ -122,21 +122,21 @@ export function ArchiveSearchModal({
   if (!isOpen) return null;
 
   return (
-    <div className="no-print fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-[#0F2B44]/60 p-4 pt-[max(1rem,8vh)] backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="archive-search-title">
-      <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-[#C9D8E6] bg-white shadow-2xl">
-        <div className="flex items-center justify-between gap-4 border-b border-[#DCE4EC] px-5 py-4 sm:px-6">
+    <div className="no-print fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-[var(--color-slate-navy-deep)]/60 p-4 pt-[max(1rem,8vh)] backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="archive-search-title">
+      <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--color-forest-border)] bg-white shadow-2xl">
+        <div className="flex items-center justify-between gap-4 border-b border-[var(--color-ivory-border)] px-5 py-4 sm:px-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#B45309]">Archive search</p>
-            <h2 id="archive-search-title" className="mt-1 font-serif text-xl font-semibold text-[#163A59]">Find anything in this archive</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-muted-crimson)]">Archive search</p>
+            <h2 id="archive-search-title" className="mt-1 font-serif text-xl font-semibold text-[var(--color-slate-navy)]">Find anything in this archive</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close search" className="rounded-lg p-2 text-[#4B5E71] hover:bg-[#E9F0F6] hover:text-[#163A59]">
+          <button type="button" onClick={onClose} aria-label="Close search" className="rounded-lg p-2 text-[var(--color-slate-navy-muted)] hover:bg-[var(--color-forest-soft)] hover:text-[var(--color-slate-navy)]">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
         <div className="p-5 sm:p-6">
           <label htmlFor="archive-global-search" className="sr-only">Search events, photos, projects, places, or people</label>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#4B5E71]" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--color-slate-navy-muted)]" aria-hidden="true" />
             <input
               ref={inputRef}
               id="archive-global-search"
@@ -144,18 +144,18 @@ export function ArchiveSearchModal({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search events, photos, projects, places, or people..."
-              className="w-full rounded-xl border border-[#9FC0DA] bg-[#F8FAFC] py-3 pl-12 pr-4 text-sm text-[#122334] outline-none transition focus:border-[#163A59] focus:bg-white focus:ring-2 focus:ring-[#E9F0F6]"
+              className="w-full rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-ivory-soft)] py-3 pl-12 pr-4 text-sm text-[var(--color-slate-navy-ink)] outline-none transition focus:border-[var(--color-slate-navy)] focus:bg-white focus:ring-2 focus:ring-[var(--color-forest-soft)]"
             />
           </div>
-          <p className="mt-2 text-xs text-[#4B5E71]">Searches titles, descriptions, locations, project details, photo captions, and team/focal people.</p>
+          <p className="mt-2 text-xs text-[var(--color-slate-navy-muted)]">Searches titles, descriptions, locations, project details, photo captions, and team/focal people.</p>
 
           {cleanQuery.length < 2 ? (
-            <div className="py-12 text-center text-sm text-[#4B5E71]">
+            <div className="py-12 text-center text-sm text-[var(--color-slate-navy-muted)]">
               Type at least 2 letters to search the full archive.
             </div>
           ) : totalResults === 0 ? (
-            <div className="py-12 text-center text-sm text-[#4B5E71]">
-              No matches for <span className="font-semibold text-[#163A59]">“{query.trim()}”</span>. Try a different name, place, project, or keyword.
+            <div className="py-12 text-center text-sm text-[var(--color-slate-navy-muted)]">
+              No matches for <span className="font-semibold text-[var(--color-slate-navy)]">“{query.trim()}”</span>. Try a different name, place, project, or keyword.
             </div>
           ) : (
             <div className="mt-5 max-h-[58vh] space-y-5 overflow-y-auto pr-1">
@@ -192,17 +192,17 @@ function ResultSection({ title, icon, count, children }: { title: string; icon: 
   if (count === 0) return null;
   return (
     <section>
-      <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#163A59]">{icon}{title} <span className="font-medium text-[#4B5E71]">({count})</span></h3>
-      <div className="overflow-hidden rounded-xl border border-[#DCE4EC] bg-white">{children}</div>
+      <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--color-slate-navy)]">{icon}{title} <span className="font-medium text-[var(--color-slate-navy-muted)]">({count})</span></h3>
+      <div className="overflow-hidden rounded-xl border border-[var(--color-ivory-border)] bg-white">{children}</div>
     </section>
   );
 }
 
 function ResultButton({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 border-b border-[#E7EDF2] px-4 py-3 text-left last:border-b-0 hover:bg-[#F2F6FA]">
-      <FolderKanban className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
-      <span className="min-w-0"><span className="block truncate text-sm font-semibold text-[#163A59]">{title}</span>{detail && <span className="mt-0.5 block truncate text-xs text-[#4B5E71]">{detail}</span>}</span>
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 border-b border-[var(--color-ivory-border)] px-4 py-3 text-left last:border-b-0 hover:bg-[var(--color-ivory-soft)]">
+      <FolderKanban className="h-4 w-4 shrink-0 text-[var(--color-muted-crimson)]" aria-hidden="true" />
+      <span className="min-w-0"><span className="block truncate text-sm font-semibold text-[var(--color-slate-navy)]">{title}</span>{detail && <span className="mt-0.5 block truncate text-xs text-[var(--color-slate-navy-muted)]">{detail}</span>}</span>
     </button>
   );
 }

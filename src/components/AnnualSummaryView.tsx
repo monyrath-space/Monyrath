@@ -221,11 +221,11 @@ export function AnnualSummaryView({
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-  body { font-family: Georgia, "KantumruyPro-Regular", "Kantumruy Pro", serif; max-width: 860px; margin: 40px auto; padding: 0 24px; color: #0f172a; line-height: 1.65; }
-  h1, h2, h3 { color: #163A59; }
-  .meta { font-family: "KantumruyPro-Regular", "Kantumruy Pro", sans-serif; font-size: 12px; color: #475569; }
-  .lead { font-size: 16px; color: #1e293b; background: #f8fafc; padding: 16px 20px; border: 1px solid #cbd5e1; border-radius: 8px; }
-  .chapter { border-top: 1px solid #cbd5e1; padding-top: 20px; margin-top: 24px; }
+  body { font-family: Georgia, "KantumruyPro-Regular", "Kantumruy Pro", serif; max-width: 860px; margin: 40px auto; padding: 0 24px; color: #1C3043; line-height: 1.65; background: #F8F7F4; }
+  h1, h2, h3 { color: var(--color-slate-navy); }
+  .meta { font-family: "KantumruyPro-Regular", "Kantumruy Pro", sans-serif; font-size: 12px; color: #536678; }
+  .lead { font-size: 16px; color: #1C3043; background: #F1EEE7; padding: 16px 20px; border: 1px solid #DED8CC; border-radius: 8px; }
+  .chapter { border-top: 1px solid #DED8CC; padding-top: 20px; margin-top: 24px; }
 </style>
 </head>
 <body>
@@ -266,12 +266,12 @@ ${reportAlbums
   return (
     <section className="space-y-5">
       {/* Compact Filter & Export Toolbar */}
-      <div className="no-print bg-white border border-[#DCE4EC] rounded-xl px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="no-print bg-white border border-[var(--color-ivory-border)] rounded-xl px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div>
             <label
               htmlFor="report-year-select"
-              className="block text-[11px] font-semibold text-[#4B5E71] mb-1"
+              className="block text-[11px] font-semibold text-[var(--color-slate-navy-muted)] mb-1"
             >
               Report Period
             </label>
@@ -279,7 +279,7 @@ ${reportAlbums
               id="report-year-select"
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="px-3 py-1.5 text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+              className="px-3 py-1.5 text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
             >
               <option value="all">All Years</option>
               {availableYears.map((yr) => (
@@ -293,7 +293,7 @@ ${reportAlbums
           <div>
             <label
               htmlFor="report-program-select"
-              className="block text-[11px] font-semibold text-[#4B5E71] mb-1"
+              className="block text-[11px] font-semibold text-[var(--color-slate-navy-muted)] mb-1"
             >
               Program Area
             </label>
@@ -301,7 +301,7 @@ ${reportAlbums
               id="report-program-select"
               value={selectedProgram}
               onChange={(e) => setSelectedProgram(e.target.value)}
-              className="px-3 py-1.5 text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+              className="px-3 py-1.5 text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
             >
               <option value="all">All Programs</option>
               {(projectNames.length ? projectNames : [...PROGRAM_OPTIONS]).map((prog) => (
@@ -319,7 +319,7 @@ ${reportAlbums
                 setSelectedYear('all');
                 setSelectedProgram('all');
               }}
-              className="self-end px-3 py-1.5 text-xs font-semibold text-[#B45309] hover:underline"
+              className="self-end px-3 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline"
             >
               Reset Filters
             </button>
@@ -338,7 +338,7 @@ ${reportAlbums
               });
               window.print();
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Print Summary</span>
@@ -349,7 +349,7 @@ ${reportAlbums
               void handleDownloadPdf();
             }}
             disabled={isExportingPdf || reportAlbums.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{isExportingPdf ? 'Generating PDF...' : 'Download Full PDF'}</span>
@@ -358,7 +358,7 @@ ${reportAlbums
             type="button"
             onClick={handleDownloadCsv}
             disabled={reportAlbums.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
             <span>CSV</span>
@@ -367,7 +367,7 @@ ${reportAlbums
             type="button"
             onClick={handleDownloadHtml}
             disabled={reportAlbums.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <FileText className="w-3.5 h-3.5" aria-hidden="true" />
             <span>HTML</span>
@@ -378,24 +378,24 @@ ${reportAlbums
       {/* Compact Narrative & Visual Annual Report Sheet */}
       <div
         id="annual-report-sheet"
-        className="bg-white border border-[#DCE4EC] rounded-xl p-6 sm:p-8 lg:p-10 print:border-none print:p-0 print:rounded-none space-y-8"
+        className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-6 sm:p-8 lg:p-10 print:border-none print:p-0 print:rounded-none space-y-8"
       >
         {/* 1. Asymmetric Executive Narrative Masthead */}
-        <header className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 lg:gap-8 pb-7 border-b border-[#DCE4EC] items-start">
+        <header className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 lg:gap-8 pb-7 border-b border-[var(--color-ivory-border)] items-start">
           <div className="space-y-4">
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-[#B45309]">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-[var(--color-muted-crimson)]">
                 <span className="uppercase">{page.name}</span>
-                <span aria-hidden="true" className="text-[#C9D8E6]">·</span>
-                <span className="text-[#4B5E71] font-medium">
+                <span aria-hidden="true" className="text-[var(--color-forest-border)]">·</span>
+                <span className="text-[var(--color-slate-navy-muted)] font-medium">
                   {periodTitle} Annual Impact Brief
                 </span>
               </div>
-              <h2 className="mt-1.5 font-serif text-2xl sm:text-3xl lg:text-[34px] font-semibold text-[#122334] leading-tight text-balance">
+              <h2 className="mt-1.5 font-serif text-2xl sm:text-3xl lg:text-[34px] font-semibold text-[var(--color-slate-navy-ink)] leading-tight text-balance">
                 {periodTitle} Field Narrative &amp; Program Impact
               </h2>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#4B5E71]">
-                <span className="font-medium text-[#163A59]">
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--color-slate-navy-muted)]">
+                <span className="font-medium text-[var(--color-slate-navy)]">
                   {page.headquarters || 'Field Operations'}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -403,7 +403,7 @@ ${reportAlbums
                 {selectedProgram !== 'all' && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-medium text-[#B45309]">{selectedProgram}</span>
+                    <span className="font-medium text-[var(--color-muted-crimson)]">{selectedProgram}</span>
                   </>
                 )}
               </div>
@@ -411,11 +411,11 @@ ${reportAlbums
 
             {/* Synthesized Executive Field Narrative */}
             <div className="max-w-3xl space-y-3">
-              <p className="text-[15px] sm:text-base leading-relaxed text-[#122334] first-letter:text-[42px] first-letter:font-serif first-letter:font-semibold first-letter:float-left first-letter:mr-1.5 first-letter:mt-0.5 first-letter:leading-[0.85] first-letter:text-[#163A59]">
+              <p className="text-[15px] sm:text-base leading-relaxed text-[var(--color-slate-navy-ink)] first-letter:text-[42px] first-letter:font-serif first-letter:font-semibold first-letter:float-left first-letter:mr-1.5 first-letter:mt-0.5 first-letter:leading-[0.85] first-letter:text-[var(--color-slate-navy)]">
                 {narrative.narrativeParagraph}
               </p>
               {page.mission && (
-                <p className="text-sm leading-relaxed text-[#4B5E71]">
+                <p className="text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
                   {page.mission}
                 </p>
               )}
@@ -423,27 +423,27 @@ ${reportAlbums
           </div>
 
           {/* Right Highlight Brief (Institutional Definition List) */}
-          <aside className="bg-[#F6F8FA] rounded-xl p-5 space-y-3.5">
-            <h3 className="font-serif text-base font-semibold text-[#163A59]">
+          <aside className="bg-[var(--color-ivory-soft)] rounded-xl p-5 space-y-3.5">
+            <h3 className="font-serif text-base font-semibold text-[var(--color-slate-navy)]">
               Executive Snapshot
             </h3>
-            <dl className="divide-y divide-[#DCE4EC] text-xs">
+            <dl className="divide-y divide-[var(--color-ivory-border)] text-xs">
               <div className="py-2 flex items-baseline justify-between gap-3">
-                <dt className="text-[#4B5E71]">Active Programs</dt>
-                <dd className="font-semibold text-[#122334] tabular-nums">
+                <dt className="text-[var(--color-slate-navy-muted)]">Active Programs</dt>
+                <dd className="font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
                   {narrative.programBars.length}
                 </dd>
               </div>
               <div className="py-2 flex items-baseline justify-between gap-3">
-                <dt className="text-[#4B5E71]">Avg. Reach / Event</dt>
-                <dd className="font-semibold text-[#122334] tabular-nums">
+                <dt className="text-[var(--color-slate-navy-muted)]">Avg. Reach / Event</dt>
+                <dd className="font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
                   {narrative.avgBeneficiariesPerEvent.toLocaleString()} people
                 </dd>
               </div>
               {overallTargetSummary.totalTargetBeneficiaries > 0 && (
                 <div className="py-2 flex items-baseline justify-between gap-3">
-                  <dt className="text-[#4B5E71]">Target Goal Progress</dt>
-                  <dd className="font-semibold text-[#B45309] text-right tabular-nums">
+                  <dt className="text-[var(--color-slate-navy-muted)]">Target Goal Progress</dt>
+                  <dd className="font-semibold text-[var(--color-muted-crimson)] text-right tabular-nums">
                     {overallTargetSummary.targetedActualBeneficiaries.toLocaleString()} /{' '}
                     {overallTargetSummary.totalTargetBeneficiaries.toLocaleString()} (
                     {overallTargetSummary.overallProgressPct}%)
@@ -452,31 +452,31 @@ ${reportAlbums
               )}
               {narrative.topProgram && (
                 <div className="py-2 flex items-baseline justify-between gap-3">
-                  <dt className="text-[#4B5E71]">Leading Program</dt>
-                  <dd className="font-semibold text-[#163A59] text-right tabular-nums">
+                  <dt className="text-[var(--color-slate-navy-muted)]">Leading Program</dt>
+                  <dd className="font-semibold text-[var(--color-slate-navy)] text-right tabular-nums">
                     {narrative.topProgram.program} ({narrative.topProgram.sharePct}%)
                   </dd>
                 </div>
               )}
               {narrative.featuredAlbum && (
                 <div className="pt-2.5 space-y-1">
-                  <dt className="text-[#4B5E71]">Largest Community Outreach</dt>
+                  <dt className="text-[var(--color-slate-navy-muted)]">Largest Community Outreach</dt>
                   <dd>
                     {onOpenAlbum ? (
                       <button
                         type="button"
                         onClick={() => onOpenAlbum(narrative.featuredAlbum!)}
-                        className="text-left font-semibold text-[#163A59] hover:text-[#B45309] transition-colors inline-flex items-start gap-1"
+                        className="text-left font-semibold text-[var(--color-slate-navy)] hover:text-[var(--color-muted-crimson)] transition-colors inline-flex items-start gap-1"
                       >
                         <span className="line-clamp-2">{narrative.featuredAlbum.title}</span>
                         <ArrowUpRight className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                       </button>
                     ) : (
-                      <span className="font-semibold text-[#122334]">
+                      <span className="font-semibold text-[var(--color-slate-navy-ink)]">
                         {narrative.featuredAlbum.title}
                       </span>
                     )}
-                    <p className="text-[11px] text-[#4B5E71] mt-0.5 tabular-nums">
+                    <p className="text-[11px] text-[var(--color-slate-navy-muted)] mt-0.5 tabular-nums">
                       {narrative.featuredAlbum.place} ·{' '}
                       {formatEventReachLabel(narrative.featuredAlbum) || '0 reached'}
                     </p>
@@ -489,54 +489,54 @@ ${reportAlbums
 
         {/* 2. Modern 4-Metric Impact Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 print:grid-cols-4">
-          <div className="px-4 py-3.5 bg-[#F6F8FA] rounded-xl">
-            <p className="text-xs font-medium text-[#4B5E71]">Field Deployments</p>
-            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#163A59] tabular-nums">
+          <div className="px-4 py-3.5 bg-[var(--color-ivory-soft)] rounded-xl">
+            <p className="text-xs font-medium text-[var(--color-slate-navy-muted)]">Field Deployments</p>
+            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-slate-navy)] tabular-nums">
               {stats.totalEvents}
             </p>
-            <p className="mt-0.5 text-[11px] text-[#4B5E71] tabular-nums">
+            <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)] tabular-nums">
               across {narrative.programBars.length || 0} program{narrative.programBars.length === 1 ? '' : 's'}
             </p>
           </div>
 
-          <div className="px-4 py-3.5 bg-[#FEF7EE] rounded-xl">
-            <p className="text-xs font-medium text-[#8E3D05]">New / Unique Reached</p>
-            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#122334] tabular-nums">
+          <div className="px-4 py-3.5 bg-[var(--color-crimson-soft)] rounded-xl">
+            <p className="text-xs font-medium text-[var(--color-muted-crimson-dark)]">New / Unique Reached</p>
+            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
               {stats.totalBeneficiaries.toLocaleString()}
             </p>
-            <p className="mt-0.5 text-[11px] text-[#8E3D05] tabular-nums">
+            <p className="mt-0.5 text-[11px] text-[var(--color-muted-crimson-dark)] tabular-nums">
               {stats.totalReturningParticipants > 0
                 ? `+${stats.totalReturningParticipants.toLocaleString()} returning · ${stats.totalAttendance.toLocaleString()} total`
                 : `~${narrative.avgBeneficiariesPerEvent.toLocaleString()} per event`}
             </p>
           </div>
 
-          <div className="px-4 py-3.5 bg-[#F6F8FA] rounded-xl">
-            <p className="text-xs font-medium text-[#4B5E71]">Communities Served</p>
-            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#163A59] tabular-nums">
+          <div className="px-4 py-3.5 bg-[var(--color-ivory-soft)] rounded-xl">
+            <p className="text-xs font-medium text-[var(--color-slate-navy-muted)]">Communities Served</p>
+            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-slate-navy)] tabular-nums">
               {stats.uniquePlacesCount}
             </p>
-            <p className="mt-0.5 text-[11px] text-[#4B5E71]">unique field sites</p>
+            <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)]">unique field sites</p>
           </div>
 
-          <div className="px-4 py-3.5 bg-[#F6F8FA] rounded-xl">
-            <p className="text-xs font-medium text-[#4B5E71]">Linked Field Photos</p>
-            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#163A59] tabular-nums">
+          <div className="px-4 py-3.5 bg-[var(--color-ivory-soft)] rounded-xl">
+            <p className="text-xs font-medium text-[var(--color-slate-navy-muted)]">Linked Field Photos</p>
+            <p className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-slate-navy)] tabular-nums">
               {stats.totalPhotos}
             </p>
-            <p className="mt-0.5 text-[11px] text-[#4B5E71]">viewable in event albums</p>
+            <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)]">viewable in event albums</p>
           </div>
         </div>
 
         {/* 3. Program Impact & Activity Highlights (Target vs. Actual + Paired Photos) */}
         {projectProgress.length > 0 && (
-          <div className="pt-6 border-t border-[#DCE4EC] space-y-4 print-avoid-break">
+          <div className="pt-6 border-t border-[var(--color-ivory-border)] space-y-4 print-avoid-break">
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
               <div>
-                <h3 className="font-serif text-lg font-semibold text-[#163A59]">
+                <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
                   Program Impact &amp; Activity Highlights
                 </h3>
-                <p className="text-xs text-[#4B5E71] mt-0.5">
+                <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5">
                   People reached against planned project targets, paired with field activity photography
                 </p>
               </div>
@@ -544,7 +544,7 @@ ${reportAlbums
                 <button
                   type="button"
                   onClick={() => setSelectedProgram('all')}
-                  className="no-print text-xs font-semibold text-[#B45309] hover:underline shrink-0 self-start sm:self-auto"
+                  className="no-print text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline shrink-0 self-start sm:self-auto"
                 >
                   Show all programs
                 </button>
@@ -571,8 +571,8 @@ ${reportAlbums
                     key={row.projectId || row.projectName}
                     className={`rounded-xl border p-4 transition-colors ${
                       isSelected
-                        ? 'border-[#163A59] bg-[#E9F0F6]/50'
-                        : 'border-[#DCE4EC] bg-[#F8FAFC]'
+                        ? 'border-[var(--color-slate-navy)] bg-[var(--color-forest-soft)]/50'
+                        : 'border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -585,10 +585,10 @@ ${reportAlbums
                         }
                         className="text-left min-w-0 flex-1 group"
                       >
-                        <h4 className="font-serif text-base font-semibold text-[#122334] group-hover:text-[#B45309] transition-colors truncate">
+                        <h4 className="font-serif text-base font-semibold text-[var(--color-slate-navy-ink)] group-hover:text-[var(--color-muted-crimson)] transition-colors truncate">
                           {row.projectName}
                         </h4>
-                        <p className="mt-0.5 text-[11px] text-[#4B5E71] truncate tabular-nums">
+                        <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)] truncate tabular-nums">
                           {[
                             row.code,
                             row.lead ? `Lead: ${row.lead}` : '',
@@ -603,10 +603,10 @@ ${reportAlbums
                       <span
                         className={`text-xs font-semibold tabular-nums shrink-0 ${
                           row.isGoalReached
-                            ? 'text-[#B45309]'
+                            ? 'text-[var(--color-muted-crimson)]'
                             : row.progressPct !== null
-                              ? 'text-[#163A59]'
-                              : 'text-[#4B5E71]'
+                              ? 'text-[var(--color-slate-navy)]'
+                              : 'text-[var(--color-slate-navy-muted)]'
                         }`}
                       >
                         {row.progressPct !== null
@@ -617,25 +617,25 @@ ${reportAlbums
 
                     <div className="mt-3 space-y-1.5">
                       <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
-                        <span className="font-semibold text-[#122334]">
+                        <span className="font-semibold text-[var(--color-slate-navy-ink)]">
                           {row.actualBeneficiaries.toLocaleString()} unique reached
                           {row.returningParticipants > 0 && (
-                            <span className="font-normal text-[#4B5E71]">
+                            <span className="font-normal text-[var(--color-slate-navy-muted)]">
                               {' '}
                               · +{row.returningParticipants.toLocaleString()} returning
                             </span>
                           )}
                         </span>
-                        <span className="text-[#4B5E71]">
+                        <span className="text-[var(--color-slate-navy-muted)]">
                           {row.targetBeneficiaries > 0
                             ? `Target: ${row.targetBeneficiaries.toLocaleString()}`
                             : 'Relative share'}
                         </span>
                       </div>
-                      <div className="h-2 w-full bg-[#E9F0F6] rounded-full overflow-hidden">
+                      <div className="h-2 w-full bg-[var(--color-forest-soft)] rounded-full overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-200 ${
-                            isHighlightAccent ? 'bg-[#B45309]' : 'bg-[#163A59]'
+                            isHighlightAccent ? 'bg-[var(--color-muted-crimson)]' : 'bg-[var(--color-slate-navy)]'
                           }`}
                           style={{ width: `${widthPct}%` }}
                         />
@@ -657,7 +657,7 @@ ${reportAlbums
                               disabled={!onOpenAlbum}
                               title={`${item.album.title}${item.photo.caption ? ` — ${item.photo.caption}` : ''}`}
                               aria-label={`Open ${item.album.title} album`}
-                              className="group relative aspect-[4/3] w-full rounded-lg overflow-hidden border border-[#C9D8E6] bg-[#E9F0F6] text-left disabled:cursor-default"
+                              className="group relative aspect-[4/3] w-full rounded-lg overflow-hidden border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] text-left disabled:cursor-default"
                             >
                               <ResilientPhoto
                                 src={src}
@@ -688,13 +688,13 @@ ${reportAlbums
         {coordinatorProfiles.some(
           (c) => !c.isUnassigned || c.uniqueTeamCount > 0 || c.uniqueFocalCount > 0
         ) && (
-          <div className="pt-6 border-t border-[#DCE4EC] space-y-4 print-avoid-break">
+          <div className="pt-6 border-t border-[var(--color-ivory-border)] space-y-4 print-avoid-break">
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
               <div>
-                <h3 className="font-serif text-lg font-semibold text-[#163A59]">
+                <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
                   Field Leadership &amp; Community Focal People
                 </h3>
-                <p className="text-xs text-[#4B5E71] mt-0.5">
+                <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5">
                   Project coordinators, field team members, and local community champions raised to sustain project outcomes
                 </p>
               </div>
@@ -702,7 +702,7 @@ ${reportAlbums
                 <button
                   type="button"
                   onClick={() => onOpenCoordinator('')}
-                  className="no-print text-xs font-semibold text-[#B45309] hover:underline shrink-0"
+                  className="no-print text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline shrink-0"
                 >
                   Open Teams &amp; Focal Hub →
                 </button>
@@ -713,7 +713,7 @@ ${reportAlbums
               {coordinatorProfiles.map((profile) => (
                 <article
                   key={`rep_coord_${profile.coordinatorKey}`}
-                  className="rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-4 space-y-2.5"
+                  className="rounded-xl border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)] p-4 space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-2.5 min-w-0">
@@ -730,28 +730,28 @@ ${reportAlbums
                           <button
                             type="button"
                             onClick={() => onOpenCoordinator(profile.coordinatorName)}
-                            className="font-serif text-base font-semibold text-[#163A59] hover:text-[#B45309] hover:underline text-left"
+                            className="font-serif text-base font-semibold text-[var(--color-slate-navy)] hover:text-[var(--color-muted-crimson)] hover:underline text-left"
                           >
                             {profile.coordinatorName}
                           </button>
                         ) : (
-                          <h4 className="font-serif text-base font-semibold text-[#122334]">
+                          <h4 className="font-serif text-base font-semibold text-[var(--color-slate-navy-ink)]">
                             {profile.coordinatorName}
                           </h4>
                         )}
-                        <p className="text-xs text-[#4B5E71]">
+                        <p className="text-xs text-[var(--color-slate-navy-muted)]">
                           {profile.coordinatorRole || 'Project Coordinator'} ·{' '}
                           {profile.projects.map((l) => l.project.name).join(', ')}
                         </p>
                       </div>
                     </div>
-                    <span className="text-xs font-semibold text-[#B45309] tabular-nums shrink-0">
+                    <span className="text-xs font-semibold text-[var(--color-muted-crimson)] tabular-nums shrink-0">
                       {profile.uniqueTeamCount} team · {profile.uniqueFocalCount} focal
                     </span>
                   </div>
 
                   {profile.projects.some((l) => l.focalRaisingApproach) && (
-                    <p className="text-xs text-[#4B5E71] leading-relaxed">
+                    <p className="text-xs text-[var(--color-slate-navy-muted)] leading-relaxed">
                       {profile.projects
                         .map((l) => l.focalRaisingApproach)
                         .filter(Boolean)
@@ -760,8 +760,8 @@ ${reportAlbums
                   )}
 
                   {profile.communityFocalPeople.length > 0 && (
-                    <p className="text-[11px] text-[#122334]">
-                      <span className="font-semibold text-[#163A59]">Community Focal Leaders:</span>{' '}
+                    <p className="text-[11px] text-[var(--color-slate-navy-ink)]">
+                      <span className="font-semibold text-[var(--color-slate-navy)]">Community Focal Leaders:</span>{' '}
                       {profile.communityFocalPeople
                         .map((f) => `${f.name} (${f.role || f.community || 'Focal Leader'})`)
                         .join(' · ')}
@@ -775,18 +775,18 @@ ${reportAlbums
 
         {/* 4. Deployment Cadence & Key Sites */}
         {reportAlbums.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6 border-t border-[#DCE4EC] print-avoid-break">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6 border-t border-[var(--color-ivory-border)] print-avoid-break">
             <div>
-              <h3 className="font-serif text-base font-semibold text-[#163A59]">
+              <h3 className="font-serif text-base font-semibold text-[var(--color-slate-navy)]">
                 Deployment Cadence
               </h3>
-              <p className="text-xs text-[#4B5E71] mt-0.5">
+              <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5">
                 Monthly activity rhythm across {periodTitle}
               </p>
 
               {/* 12-Month Visual Bar Cadence */}
               <div
-                className="mt-4 grid grid-cols-12 gap-1.5 items-end h-24 pt-2 pb-2 px-2.5 bg-[#F6F8FA] rounded-xl"
+                className="mt-4 grid grid-cols-12 gap-1.5 items-end h-24 pt-2 pb-2 px-2.5 bg-[var(--color-ivory-soft)] rounded-xl"
                 aria-label="Monthly field event cadence"
               >
                 {narrative.monthlyActivity.map((m) => {
@@ -800,18 +800,18 @@ ${reportAlbums
                     >
                       <div className="w-full flex-1 flex flex-col items-center justify-end gap-0.5">
                         {m.events > 0 && (
-                          <span className="text-[10px] font-semibold text-[#163A59] leading-none tabular-nums">
+                          <span className="text-[10px] font-semibold text-[var(--color-slate-navy)] leading-none tabular-nums">
                             {m.events}
                           </span>
                         )}
                         <div
                           className={`w-full max-w-[16px] rounded-t transition-all ${
-                            m.events > 0 ? 'bg-[#163A59]' : 'bg-[#DCE4EC]'
+                            m.events > 0 ? 'bg-[var(--color-slate-navy)]' : 'bg-[var(--color-ivory-border)]'
                           }`}
                           style={{ height: `${heightPct}%` }}
                         />
                       </div>
-                      <span className="text-[10px] font-medium text-[#4B5E71] tabular-nums">
+                      <span className="text-[10px] font-medium text-[var(--color-slate-navy-muted)] tabular-nums">
                         {m.month.slice(0, 1)}
                       </span>
                     </div>
@@ -820,21 +820,21 @@ ${reportAlbums
               </div>
             </div>
 
-            <div className="lg:pl-6 lg:border-l lg:border-[#DCE4EC]">
-              <h3 className="font-serif text-base font-semibold text-[#163A59]">
+            <div className="lg:pl-6 lg:border-l lg:border-[var(--color-ivory-border)]">
+              <h3 className="font-serif text-base font-semibold text-[var(--color-slate-navy)]">
                 Primary Field Locations
               </h3>
-              <p className="text-xs text-[#4B5E71] mt-0.5">
+              <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5">
                 Top community sites reached during this period
               </p>
-              <div className="mt-3 divide-y divide-[#DCE4EC] text-xs">
+              <div className="mt-3 divide-y divide-[var(--color-ivory-border)] text-xs">
                 {narrative.topPlaces.map((loc) => (
                   <div
                     key={loc.place}
                     className="py-2 flex items-center justify-between gap-3"
                   >
-                    <span className="font-medium text-[#122334] truncate">{loc.place}</span>
-                    <span className="text-[#4B5E71] tabular-nums whitespace-nowrap shrink-0">
+                    <span className="font-medium text-[var(--color-slate-navy-ink)] truncate">{loc.place}</span>
+                    <span className="text-[var(--color-slate-navy-muted)] tabular-nums whitespace-nowrap shrink-0">
                       {loc.events} {loc.events === 1 ? 'visit' : 'visits'} ·{' '}
                       {loc.beneficiaries.toLocaleString()} reached
                     </span>
@@ -847,12 +847,12 @@ ${reportAlbums
 
         {/* 4. Compact Narrative Event Chronicles (No giant photo walls; links to full Album) */}
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 pb-3 border-b border-[#163A59]">
+          <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 pb-3 border-b border-[var(--color-slate-navy)]">
             <div>
-              <h3 className="font-serif text-xl font-semibold text-[#122334]">
+              <h3 className="font-serif text-xl font-semibold text-[var(--color-slate-navy-ink)]">
                 Field Event Chronicles ({reportAlbums.length})
               </h3>
-              <p className="text-xs text-[#4B5E71] mt-0.5">
+              <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5">
                 Compact narrative summary of every documented event. Select any event to open its full photo gallery.
               </p>
             </div>
@@ -860,12 +860,12 @@ ${reportAlbums
 
           {reportAlbums.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-sm text-[#4B5E71]">
+              <p className="text-sm text-[var(--color-slate-navy-muted)]">
                 No field events recorded for the selected year and program filter.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#DCE4EC]">
+            <div className="divide-y divide-[var(--color-ivory-border)]">
               {reportAlbums.map((album, idx) => {
                 const albumPhotos = photos.filter((p) => p.albumId === album.id);
                 const thumbSrc =
@@ -896,7 +896,7 @@ ${reportAlbums
                           onClick={() => onOpenAlbum?.(album)}
                           disabled={!onOpenAlbum}
                           aria-label={`Open album ${album.title} (${albumPhotos.length} photos)`}
-                          className="group relative aspect-[4/3] w-full sm:w-40 rounded-lg overflow-hidden border border-[#C9D8E6] bg-[#E9F0F6] text-left shrink-0 disabled:cursor-default"
+                          className="group relative aspect-[4/3] w-full sm:w-40 rounded-lg overflow-hidden border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] text-left shrink-0 disabled:cursor-default"
                         >
                           <ResilientPhoto
                             src={thumbSrc}
@@ -907,7 +907,7 @@ ${reportAlbums
                             className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                           />
                           {albumPhotos.length > 0 && (
-                            <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#0F2B44]/85 text-white text-[10px] font-semibold tabular-nums">
+                            <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[var(--color-slate-navy-deep)]/85 text-white text-[10px] font-semibold tabular-nums">
                               {albumPhotos.length} {albumPhotos.length === 1 ? 'photo' : 'photos'}
                             </span>
                           )}
@@ -917,12 +917,12 @@ ${reportAlbums
                       <div className="min-w-0 space-y-1.5">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4B5E71]">
-                              <span className="font-bold text-[#B45309] tabular-nums">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-slate-navy-muted)]">
+                              <span className="font-bold text-[var(--color-muted-crimson)] tabular-nums">
                                 {String(idx + 1).padStart(2, '0')}
                               </span>
                               <span aria-hidden="true">·</span>
-                              <span className="font-semibold text-[#163A59]">{album.program}</span>
+                              <span className="font-semibold text-[var(--color-slate-navy)]">{album.program}</span>
                               <span aria-hidden="true">·</span>
                               <span className="tabular-nums">
                                 {formatReadableDate(album.eventDate)}
@@ -932,19 +932,19 @@ ${reportAlbums
                               {(album.beneficiariesCount > 0 || (album.returningParticipants ?? 0) > 0) && (
                                 <>
                                   <span aria-hidden="true">·</span>
-                                  <span className="font-medium text-[#122334] tabular-nums">
+                                  <span className="font-medium text-[var(--color-slate-navy-ink)] tabular-nums">
                                     {formatEventReachLabel(album)}
                                   </span>
                                 </>
                               )}
                             </div>
 
-                            <h4 className="mt-1 font-serif text-lg sm:text-xl font-semibold text-[#122334]">
+                            <h4 className="mt-1 font-serif text-lg sm:text-xl font-semibold text-[var(--color-slate-navy-ink)]">
                               {onOpenAlbum ? (
                                 <button
                                   type="button"
                                   onClick={() => onOpenAlbum(album)}
-                                  className="text-left hover:text-[#B45309] transition-colors"
+                                  className="text-left hover:text-[var(--color-muted-crimson)] transition-colors"
                                 >
                                   {album.title}
                                 </button>
@@ -959,7 +959,7 @@ ${reportAlbums
                               <button
                                 type="button"
                                 onClick={() => onOpenAlbum(album)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] hover:bg-[#DCE7F2] rounded-lg transition-colors whitespace-nowrap"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] hover:bg-[var(--color-forest-soft-hover)] rounded-lg transition-colors whitespace-nowrap"
                               >
                                 <span>Open Album</span>
                                 <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -970,7 +970,7 @@ ${reportAlbums
                                 type="button"
                                 onClick={() => onEditAlbum(album)}
                                 aria-label={`Edit ${album.title}`}
-                                className="p-1.5 text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6] rounded-lg transition-colors"
+                                className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft)] rounded-lg transition-colors"
                               >
                                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -978,12 +978,12 @@ ${reportAlbums
                           </div>
                         </div>
 
-                        <p className="text-sm leading-relaxed text-[#122334]/90 max-w-4xl">
+                        <p className="text-sm leading-relaxed text-[var(--color-slate-navy-ink)]/90 max-w-4xl">
                           {album.description}
                         </p>
 
                         {captionDigest && (
-                          <p className="text-xs text-[#4B5E71] italic line-clamp-2">
+                          <p className="text-xs text-[var(--color-slate-navy-muted)] italic line-clamp-2">
                             Field notes: {captionDigest}
                           </p>
                         )}

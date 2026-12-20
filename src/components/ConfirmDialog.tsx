@@ -47,28 +47,28 @@ export function ConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
-      className="no-print fixed inset-0 z-[60] bg-[#0F2B44]/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="no-print fixed inset-0 z-[60] bg-[var(--color-slate-navy-deep)]/60 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
-      <div className="bg-white border border-[#C9D8E6] rounded-xl max-w-md w-full p-6 shadow-xl">
+      <div className="bg-white border border-[var(--color-forest-border)] rounded-xl max-w-md w-full p-6 shadow-xl">
         <h2
           id="confirm-dialog-title"
-          className="font-serif text-xl font-semibold text-[#163A59]"
+          className="font-serif text-xl font-semibold text-[var(--color-slate-navy)]"
         >
           {title}
         </h2>
-        <p className="mt-2.5 text-sm text-[#4B5E71] leading-relaxed">{message}</p>
+        <p className="mt-2.5 text-sm text-[var(--color-slate-navy-muted)] leading-relaxed">{message}</p>
         {isBusy && progress && (
-          <div className="mt-4 rounded-lg border border-[#C9D8E6] bg-[#F2F6FA] p-3" aria-live="polite">
-            <p className="text-xs font-semibold text-[#163A59]">{progress.label}</p>
+          <div className="mt-4 rounded-lg border border-[var(--color-forest-border)] bg-[var(--color-ivory-soft)] p-3" aria-live="polite">
+            <p className="text-xs font-semibold text-[var(--color-slate-navy)]">{progress.label}</p>
             {typeof progress.completed === 'number' && typeof progress.total === 'number' && progress.total > 0 && (
               <>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#DCE4EC]">
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--color-ivory-border)]">
                   <div
-                    className="h-full rounded-full bg-[#B45309] transition-all duration-200"
+                    className="h-full rounded-full bg-[var(--color-muted-crimson)] transition-all duration-200"
                     style={{ width: `${Math.round((progress.completed / progress.total) * 100)}%` }}
                   />
                 </div>
-                <p className="mt-1.5 text-xs text-[#4B5E71] tabular-nums">
+                <p className="mt-1.5 text-xs text-[var(--color-slate-navy-muted)] tabular-nums">
                   {progress.completed} of {progress.total} photo{progress.total === 1 ? '' : 's'} complete
                 </p>
               </>
@@ -80,7 +80,7 @@ export function ConfirmDialog({
             <button
               type="button"
               onClick={onMinimize}
-              className="mr-auto px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+              className="mr-auto px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
             >
               Continue in background
             </button>
@@ -89,7 +89,7 @@ export function ConfirmDialog({
             type="button"
             disabled={isBusy}
             onClick={onCancel}
-            className="px-4 py-2 text-sm font-medium text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2] transition-colors disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -100,7 +100,7 @@ export function ConfirmDialog({
             className={`px-4 py-2 text-sm font-semibold text-white rounded-lg transition-colors disabled:opacity-50 ${
               tone === 'danger'
                 ? 'bg-red-700 hover:bg-red-800'
-                : 'bg-[#B45309] hover:bg-[#964206]'
+                : 'bg-[var(--color-muted-crimson)] hover:bg-[var(--color-muted-crimson-dark)]'
             }`}
           >
             {isBusy ? 'Processing...' : confirmLabel}

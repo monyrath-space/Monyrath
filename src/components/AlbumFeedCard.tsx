@@ -124,16 +124,16 @@ export function AlbumFeedCard({
     <article
       className={`bg-white border rounded-xl overflow-hidden flex flex-col h-full transition-colors ${
         isEditingInline && !isViewOnly
-          ? 'md:col-span-2 border-[#163A59] ring-2 ring-[#163A59]/15'
-          : 'border-[#DCE4EC] hover:border-[#9BB4CA]'
+          ? 'md:col-span-2 border-[var(--color-slate-navy)] ring-2 ring-[var(--color-slate-navy)]/15'
+          : 'border-[var(--color-ivory-border)] hover:border-[var(--color-forest-green)]'
       }`}
     >
       {/* Card Header (Read Mode or Inline Quick Edit Mode) */}
       <div className="p-4 sm:p-5 pb-3">
         {isEditingInline && !isViewOnly ? (
-          <form onSubmit={handleSaveInline} className="space-y-3 bg-[#F2F6FA] border border-[#C9D8E6] rounded-xl p-4">
+          <form onSubmit={handleSaveInline} className="space-y-3 bg-[var(--color-ivory-soft)] border border-[var(--color-forest-border)] rounded-xl p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#B45309]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-muted-crimson)]">
                 Editing Event Album
               </span>
               <button
@@ -144,7 +144,7 @@ export function AlbumFeedCard({
                   setIsAddingProject(false);
                 }}
                 aria-label={`Cancel editing ${album.title}`}
-                className="p-1 text-[#4B5E71] hover:text-[#122334] rounded"
+                className="p-1 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)] rounded"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -157,7 +157,7 @@ export function AlbumFeedCard({
             )}
 
             <div>
-              <label htmlFor={`inline-title-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+              <label htmlFor={`inline-title-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                 Event Title
               </label>
               <input
@@ -166,13 +166,13 @@ export function AlbumFeedCard({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={160}
-                className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor={`inline-date-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+                <label htmlFor={`inline-date-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                   Date
                 </label>
                 <input
@@ -180,19 +180,19 @@ export function AlbumFeedCard({
                   type="date"
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                  className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label htmlFor={`inline-project-${album.id}`} className="text-xs font-semibold text-[#163A59]">
+                  <label htmlFor={`inline-project-${album.id}`} className="text-xs font-semibold text-[var(--color-slate-navy)]">
                     Project
                   </label>
                   <button
                     type="button"
                     onClick={() => setIsAddingProject((v) => !v)}
-                    className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#B45309] hover:underline"
+                    className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--color-muted-crimson)] hover:underline"
                   >
                     <Plus className="w-3 h-3" aria-hidden="true" />
                     <span>{isAddingProject ? 'Choose Existing' : 'New Project'}</span>
@@ -206,14 +206,14 @@ export function AlbumFeedCard({
                     onChange={(e) => setNewProjectName(e.target.value)}
                     placeholder="Enter new project name..."
                     maxLength={120}
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                    className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                   />
                 ) : (
                   <select
                     id={`inline-project-${album.id}`}
                     value={program}
                     onChange={(e) => setProgram(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                    className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                   >
                     {availableProjects.map((opt) => (
                       <option key={opt} value={opt}>
@@ -226,7 +226,7 @@ export function AlbumFeedCard({
             </div>
 
             <div>
-              <label htmlFor={`inline-place-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+              <label htmlFor={`inline-place-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                 Place / Location
               </label>
               <input
@@ -235,13 +235,13 @@ export function AlbumFeedCard({
                 value={place}
                 onChange={(e) => setPlace(e.target.value)}
                 maxLength={180}
-                className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor={`inline-people-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+                <label htmlFor={`inline-people-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                   New / Unique Reached
                 </label>
                 <input
@@ -250,11 +250,11 @@ export function AlbumFeedCard({
                   min={0}
                   value={beneficiariesCount}
                   onChange={(e) => setBeneficiariesCount(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+                  className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
                 />
               </div>
               <div>
-                <label htmlFor={`inline-returning-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+                <label htmlFor={`inline-returning-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                   Returning Participants
                 </label>
                 <input
@@ -263,13 +263,13 @@ export function AlbumFeedCard({
                   min={0}
                   value={returningParticipants}
                   onChange={(e) => setReturningParticipants(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+                  className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor={`inline-desc-${album.id}`} className="block text-xs font-semibold text-[#163A59] mb-1">
+              <label htmlFor={`inline-desc-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                 Field Report Description
               </label>
               <textarea
@@ -278,7 +278,7 @@ export function AlbumFeedCard({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={2500}
-                className="w-full px-3 py-2 text-sm bg-white border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
               />
             </div>
 
@@ -291,14 +291,14 @@ export function AlbumFeedCard({
                   setIsAddingProject(false);
                 }}
                 disabled={isSaving}
-                className="px-3.5 py-1.5 text-xs font-medium text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6]"
+                className="px-3.5 py-1.5 text-xs font-medium text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
@@ -308,7 +308,7 @@ export function AlbumFeedCard({
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#B45309] truncate">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted-crimson)] truncate">
                 {album.program}
               </span>
 
@@ -318,7 +318,7 @@ export function AlbumFeedCard({
                     type="button"
                     onClick={() => onAddPhotosToAlbum(album)}
                     aria-label={`Add photos to ${album.title}`}
-                    className="p-1.5 text-[#4B5E71] hover:text-[#B45309] hover:bg-[#FEF4E6] rounded-lg transition-colors"
+                    className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-muted-crimson)] hover:bg-[var(--color-crimson-soft)] rounded-lg transition-colors"
                   >
                     <ImagePlus className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -326,7 +326,7 @@ export function AlbumFeedCard({
                     type="button"
                     onClick={() => setIsEditingInline(true)}
                     aria-label={`Edit ${album.title}`}
-                    className="p-1.5 text-[#4B5E71] hover:text-[#163A59] hover:bg-[#E9F0F6] rounded-lg transition-colors"
+                    className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft)] rounded-lg transition-colors"
                   >
                     <Pencil className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -334,7 +334,7 @@ export function AlbumFeedCard({
                     type="button"
                     onClick={() => onRequestDeleteAlbum(album)}
                     aria-label={`Delete ${album.title}`}
-                    className="p-1.5 text-[#4B5E71] hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                    className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -342,33 +342,33 @@ export function AlbumFeedCard({
               )}
             </div>
 
-            <h2 className="mt-1.5 font-serif text-[17px] sm:text-lg font-semibold text-[#122334] leading-snug">
+            <h2 className="mt-1.5 font-serif text-[17px] sm:text-lg font-semibold text-[var(--color-slate-navy-ink)] leading-snug">
               <button
                 type="button"
                 onClick={() => onOpenAlbumReport(album)}
-                className="text-left hover:text-[#163A59] transition-colors focus-visible:outline-2 focus-visible:outline-[#B45309] rounded-xs"
+                className="text-left hover:text-[var(--color-slate-navy)] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)] rounded-xs"
               >
                 {album.title}
               </button>
             </h2>
 
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4B5E71] font-medium">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-slate-navy-muted)] font-medium">
               <span className="inline-flex items-center gap-1 tabular-nums">
-                <Calendar className="w-3.5 h-3.5 text-[#163A59]/70 shrink-0" aria-hidden="true" />
+                <Calendar className="w-3.5 h-3.5 text-[var(--color-slate-navy)]/70 shrink-0" aria-hidden="true" />
                 {formatReadableDate(album.eventDate)}
               </span>
               <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-[#163A59]/70 shrink-0" aria-hidden="true" />
+                <MapPin className="w-3.5 h-3.5 text-[var(--color-slate-navy)]/70 shrink-0" aria-hidden="true" />
                 {album.place}
               </span>
               {(album.beneficiariesCount > 0 || (album.returningParticipants ?? 0) > 0) && (
-                <span className="tabular-nums text-[#163A59] font-semibold">
+                <span className="tabular-nums text-[var(--color-slate-navy)] font-semibold">
                   {formatEventReachLabel(album)}
                 </span>
               )}
             </div>
 
-            <p className="mt-2.5 text-[13px] leading-relaxed text-[#4B5E71] line-clamp-3">
+            <p className="mt-2.5 text-[13px] leading-relaxed text-[var(--color-slate-navy-muted)] line-clamp-3">
               {album.description}
             </p>
           </>
@@ -382,7 +382,7 @@ export function AlbumFeedCard({
             type="button"
             onClick={() => onOpenAlbumReport(album)}
             aria-label={`Open event report for ${album.title}`}
-            className="group block w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+            className="group block w-full overflow-hidden rounded-lg bg-[var(--color-forest-soft)] focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)]"
           >
             <div className="relative aspect-[4/3] w-full overflow-hidden">
               <ResilientPhoto
@@ -395,13 +395,13 @@ export function AlbumFeedCard({
             </div>
           </button>
         ) : photos.length === 0 ? (
-          <div className="aspect-[4/3] p-6 bg-[#F2F6FA] border border-dashed border-[#C9D8E6] rounded-lg flex flex-col items-center justify-center text-center">
-            <p className="text-xs sm:text-sm text-[#4B5E71]">No photos added to this event album yet.</p>
+          <div className="aspect-[4/3] p-6 bg-[var(--color-ivory-soft)] border border-dashed border-[var(--color-forest-border)] rounded-lg flex flex-col items-center justify-center text-center">
+            <p className="text-xs sm:text-sm text-[var(--color-slate-navy-muted)]">No photos added to this event album yet.</p>
             {!isViewOnly && (
               <button
                 type="button"
                 onClick={() => onAddPhotosToAlbum(album)}
-                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors"
+                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors"
               >
                 <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Upload Event Photos</span>
@@ -414,7 +414,7 @@ export function AlbumFeedCard({
               type="button"
               onClick={() => onOpenPhoto(album, 0)}
               aria-label={`Open photo from ${album.title}: ${displayPhotos[0].caption || displayPhotos[0].fileName}`}
-              className="group block w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+              className="group block w-full overflow-hidden rounded-lg bg-[var(--color-forest-soft)] focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)]"
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden">
                 <ResilientPhoto
@@ -428,7 +428,7 @@ export function AlbumFeedCard({
               </div>
             </button>
             {displayPhotos[0].caption && (
-              <p className="mt-2 text-xs font-serif italic text-[#4B5E71] line-clamp-1">
+              <p className="mt-2 text-xs font-serif italic text-[var(--color-slate-navy-muted)] line-clamp-1">
                 {displayPhotos[0].caption}
               </p>
             )}
@@ -441,7 +441,7 @@ export function AlbumFeedCard({
                 type="button"
                 onClick={() => onOpenPhoto(album, idx)}
                 aria-label={`Open photo ${idx + 1} of ${photos.length} in ${album.title}`}
-                className="group relative h-full w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+                className="group relative h-full w-full overflow-hidden rounded-lg bg-[var(--color-forest-soft)] focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)]"
               >
                 <ResilientPhoto
                   src={photo.localPreviewUrl || photo.imageUrl}
@@ -460,7 +460,7 @@ export function AlbumFeedCard({
               type="button"
               onClick={() => onOpenPhoto(album, 0)}
               aria-label={`Open photo 1 of ${photos.length} in ${album.title}`}
-              className="group relative col-span-2 h-full w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+              className="group relative col-span-2 h-full w-full overflow-hidden rounded-lg bg-[var(--color-forest-soft)] focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)]"
             >
               <ResilientPhoto
                 src={displayPhotos[0].localPreviewUrl || displayPhotos[0].imageUrl}
@@ -477,7 +477,7 @@ export function AlbumFeedCard({
                 type="button"
                 onClick={() => onOpenPhoto(album, idx + 1)}
                 aria-label={`Open photo ${idx + 2} of ${photos.length} in ${album.title}`}
-                className="group relative h-full w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+                className="group relative h-full w-full overflow-hidden rounded-lg bg-[var(--color-forest-soft)] focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)]"
               >
                 <ResilientPhoto
                   src={photo.localPreviewUrl || photo.imageUrl}
@@ -506,7 +506,7 @@ export function AlbumFeedCard({
                     ? `Open full report for ${album.title} (${photos.length} photos)`
                     : `Open photo ${idx + 1} of ${photos.length} in ${album.title}`
                 }
-                className="group relative h-full w-full overflow-hidden rounded-lg bg-[#E9F0F6] focus-visible:outline-2 focus-visible:outline-[#B45309]"
+                className="group relative h-full w-full overflow-hidden rounded-lg bg-[var(--color-forest-soft)] focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)]"
               >
                 <ResilientPhoto
                   src={photo.localPreviewUrl || photo.imageUrl}
@@ -517,7 +517,7 @@ export function AlbumFeedCard({
                   className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-200"
                 />
                 {idx === 3 && extraCount > 0 && (
-                  <div className="absolute inset-0 bg-[#163A59]/70 flex items-center justify-center">
+                  <div className="absolute inset-0 bg-[var(--color-slate-navy)]/70 flex items-center justify-center">
                     <span className="text-xl font-semibold text-white tabular-nums">
                       +{extraCount} more
                     </span>
@@ -530,9 +530,9 @@ export function AlbumFeedCard({
       </div>
 
       {/* Card Footer */}
-      <div className="mt-auto px-4 sm:px-5 py-2.5 bg-[#F2F6FA] border-t border-[#DCE4EC] flex items-center justify-between gap-3 text-xs text-[#4B5E71]">
+      <div className="mt-auto px-4 sm:px-5 py-2.5 bg-[var(--color-ivory-soft)] border-t border-[var(--color-ivory-border)] flex items-center justify-between gap-3 text-xs text-[var(--color-slate-navy-muted)]">
         <div className="flex items-center gap-2.5 tabular-nums min-w-0">
-          <span className="font-medium text-[#163A59]">
+          <span className="font-medium text-[var(--color-slate-navy)]">
             {photos.length} {photos.length === 1 ? 'photo' : 'photos'} in album
           </span>
           {album.driveFolderId && (
@@ -542,7 +542,7 @@ export function AlbumFeedCard({
                 href={`https://drive.google.com/drive/folders/${album.driveFolderId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[#163A59] hover:underline font-semibold"
+                className="inline-flex items-center gap-1 text-[var(--color-slate-navy)] hover:underline font-semibold"
               >
                 <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Drive Folder</span>
@@ -554,7 +554,7 @@ export function AlbumFeedCard({
         <button
           type="button"
           onClick={() => onOpenAlbumReport(album)}
-          className="font-bold text-[#B45309] hover:text-[#964206] hover:underline transition-colors shrink-0"
+          className="font-bold text-[var(--color-muted-crimson)] hover:text-[var(--color-muted-crimson-dark)] hover:underline transition-colors shrink-0"
         >
           View Album →
         </button>

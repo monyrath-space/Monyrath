@@ -151,7 +151,7 @@ export function PhotoLightboxModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Photo viewer for ${album.title}`}
-      className="no-print fixed inset-0 z-50 bg-[#0F2B44]/95 flex flex-col lg:flex-row"
+      className="no-print fixed inset-0 z-50 bg-[var(--color-slate-navy-deep)]/95 flex flex-col lg:flex-row"
     >
       {/* Left: Media Canvas */}
       <div className="relative flex-1 flex items-center justify-center p-4 sm:p-8 min-h-[50vh]">
@@ -198,16 +198,16 @@ export function PhotoLightboxModal({
       </div>
 
       {/* Right: Album & Photo Metadata Rail */}
-      <aside className="w-full lg:w-[390px] bg-white border-t lg:border-t-0 lg:border-l border-[#C9D8E6] p-6 flex flex-col justify-between overflow-y-auto">
+      <aside className="w-full lg:w-[390px] bg-white border-t lg:border-t-0 lg:border-l border-[var(--color-forest-border)] p-6 flex flex-col justify-between overflow-y-auto">
         <div>
-          <div className="flex items-center justify-between text-xs text-[#4B5E71] font-medium tabular-nums">
-            <span className="font-semibold text-[#163A59]">
+          <div className="flex items-center justify-between text-xs text-[var(--color-slate-navy-muted)] font-medium tabular-nums">
+            <span className="font-semibold text-[var(--color-slate-navy)]">
               Photo {index + 1} of {photos.length}
             </span>
-            <span className="font-bold uppercase tracking-wider text-[#B45309]">{album.program}</span>
+            <span className="font-bold uppercase tracking-wider text-[var(--color-muted-crimson)]">{album.program}</span>
           </div>
 
-          <h2 className="mt-2 font-serif text-xl font-semibold text-[#122334]">
+          <h2 className="mt-2 font-serif text-xl font-semibold text-[var(--color-slate-navy-ink)]">
             {album.title}
           </h2>
           {onOpenAlbumReport && (
@@ -217,29 +217,29 @@ export function PhotoLightboxModal({
                 onClose();
                 onOpenAlbumReport(album);
               }}
-              className="mt-2 text-xs font-bold text-[#B45309] hover:underline"
+              className="mt-2 text-xs font-bold text-[var(--color-muted-crimson)] hover:underline"
             >
               Open Full Album Report View →
             </button>
           )}
 
-          <div className="mt-3 space-y-1.5 text-xs text-[#4B5E71]">
+          <div className="mt-3 space-y-1.5 text-xs text-[var(--color-slate-navy-muted)]">
             <div className="flex items-center gap-2">
-              <Calendar className="w-3.5 h-3.5 text-[#163A59] shrink-0" aria-hidden="true" />
+              <Calendar className="w-3.5 h-3.5 text-[var(--color-slate-navy)] shrink-0" aria-hidden="true" />
               <span>{formatReadableDate(photo.takenDate || album.eventDate)}</span>
             </div>
             <div className="flex items-center gap-2">
-              <MapPin className="w-3.5 h-3.5 text-[#163A59] shrink-0" aria-hidden="true" />
+              <MapPin className="w-3.5 h-3.5 text-[var(--color-slate-navy)] shrink-0" aria-hidden="true" />
               <span>{photo.place || album.place}</span>
             </div>
           </div>
 
-          <hr className="my-4 border-[#DCE4EC]" />
+          <hr className="my-4 border-[var(--color-ivory-border)]" />
 
           {isEditing && !isViewOnly ? (
             <form onSubmit={handleSave} className="space-y-3">
               <div>
-                <label htmlFor="edit-photo-caption" className="block text-xs font-semibold text-[#163A59] mb-1">
+                <label htmlFor="edit-photo-caption" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                   Caption
                 </label>
                 <textarea
@@ -247,12 +247,12 @@ export function PhotoLightboxModal({
                   rows={3}
                   value={captionDraft}
                   onChange={(e) => setCaptionDraft(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                  className="w-full px-3 py-2 text-sm border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="edit-photo-date" className="block text-xs font-semibold text-[#163A59] mb-1">
+                  <label htmlFor="edit-photo-date" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                     Date
                   </label>
                   <input
@@ -260,11 +260,11 @@ export function PhotoLightboxModal({
                     type="date"
                     value={takenDateDraft}
                     onChange={(e) => setTakenDateDraft(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                    className="w-full px-2.5 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                   />
                 </div>
                 <div>
-                  <label htmlFor="edit-photo-place" className="block text-xs font-semibold text-[#163A59] mb-1">
+                  <label htmlFor="edit-photo-place" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                     Place
                   </label>
                   <input
@@ -272,12 +272,12 @@ export function PhotoLightboxModal({
                     type="text"
                     value={placeDraft}
                     onChange={(e) => setPlaceDraft(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                    className="w-full px-2.5 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                   />
                 </div>
               </div>
               <div>
-                <label htmlFor="edit-photo-filename" className="block text-xs font-semibold text-[#163A59] mb-1">
+                <label htmlFor="edit-photo-filename" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                   File Name
                 </label>
                 <input
@@ -286,18 +286,18 @@ export function PhotoLightboxModal({
                   value={fileNameDraft}
                   onChange={(e) => setFileNameDraft(e.target.value)}
                   maxLength={240}
-                  className="w-full px-3 py-2 text-xs font-mono border border-[#C9D8E6] rounded-lg focus:outline-none focus:border-[#163A59]"
+                  className="w-full px-3 py-2 text-xs font-mono border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                 />
               </div>
               <div>
-                <label htmlFor="move-photo-album" className="block text-xs font-semibold text-[#163A59] mb-1">
+                <label htmlFor="move-photo-album" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                   Organize under Event Album
                 </label>
                 <select
                   id="move-photo-album"
                   value={albumIdDraft}
                   onChange={(e) => setAlbumIdDraft(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                  className="w-full px-3 py-2 text-sm border border-[var(--color-forest-border)] rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
                 >
                   {allAlbums.map((alb) => (
                     <option key={alb.id} value={alb.id}>
@@ -310,14 +310,14 @@ export function PhotoLightboxModal({
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206]"
+                  className="px-3.5 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
                 >
                   {isSaving ? 'Saving...' : 'Save'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2]"
+                  className="px-3.5 py-2 text-xs font-medium text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)]"
                 >
                   Cancel
                 </button>
@@ -325,17 +325,17 @@ export function PhotoLightboxModal({
             </form>
           ) : (
             <div>
-              <p className="text-sm leading-relaxed text-[#122334]">
+              <p className="text-sm leading-relaxed text-[var(--color-slate-navy-ink)]">
                 {photo.caption || 'No caption added for this photograph.'}
               </p>
-              <p className="mt-3 text-xs text-[#4B5E71] leading-relaxed">
+              <p className="mt-3 text-xs text-[var(--color-slate-navy-muted)] leading-relaxed">
                 {album.description}
               </p>
             </div>
           )}
         </div>
 
-        <div className="pt-5 mt-6 border-t border-[#DCE4EC] space-y-3">
+        <div className="pt-5 mt-6 border-t border-[var(--color-ivory-border)] space-y-3">
           <div className="flex items-center justify-between gap-2 text-xs">
             {photo.driveWebViewLink ? (
               <a
@@ -350,13 +350,13 @@ export function PhotoLightboxModal({
                     targetTitle: photo.caption?.trim() || photo.fileName || album.title,
                   });
                 }}
-                className="inline-flex items-center gap-1.5 font-semibold text-[#163A59] hover:underline"
+                className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-slate-navy)] hover:underline"
               >
-                <ExternalLink className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                <ExternalLink className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                 <span>Open in Google Drive</span>
               </a>
             ) : (
-              <span className="text-[#4B5E71] font-mono truncate">{photo.fileName}</span>
+              <span className="text-[var(--color-slate-navy-muted)] font-mono truncate">{photo.fileName}</span>
             )}
 
             {!isViewOnly && (
@@ -368,8 +368,8 @@ export function PhotoLightboxModal({
                 }}
                 className={`inline-flex items-center gap-1 font-semibold transition-colors ${
                   isCurrentCover
-                    ? 'text-[#B45309]'
-                    : 'text-[#163A59] hover:text-[#B45309]'
+                    ? 'text-[var(--color-muted-crimson)]'
+                    : 'text-[var(--color-slate-navy)] hover:text-[var(--color-muted-crimson)]'
                 }`}
               >
                 {isCurrentCover ? (
@@ -392,13 +392,13 @@ export function PhotoLightboxModal({
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)]"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Edit / Move</span>
               </button>
               <label
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#8E3D05] bg-[#FEF4E6] border border-[#F4CFA3] rounded-lg hover:bg-[#FDE9CE] cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] cursor-pointer ${
                   isReplacing ? 'opacity-50 pointer-events-none' : ''
                 }`}
               >

@@ -21,7 +21,7 @@ export function TopBar({
   onPrintReport,
 }: TopBarProps) {
   return (
-    <header className="no-print sticky top-0 z-30 bg-[#163A59] text-white border-b border-[#0F2B44] shadow-xs">
+    <header className="no-print sticky top-0 z-30 bg-[var(--color-slate-navy)] text-white border-b border-[var(--color-slate-navy-deep)] shadow-xs">
       <div className="w-full max-w-none mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single text element wordmark */}
         <a
@@ -31,7 +31,7 @@ export function TopBar({
             onSelectTab('albums');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-white hover:text-[#FBBF24] transition-colors whitespace-nowrap shrink-0 truncate max-w-[300px]"
+          className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-white hover:text-[var(--color-champagne-gold)] transition-colors whitespace-nowrap shrink-0 truncate max-w-[300px]"
         >
           {orgName}
         </a>
@@ -46,7 +46,7 @@ export function TopBar({
             onClick={() => onSelectTab('albums')}
             className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
               activeTab === 'albums'
-                ? 'border-[#FBBF24] text-white font-semibold'
+                ? 'border-[var(--color-champagne-gold)] text-white font-semibold'
                 : 'border-transparent hover:text-white hover:border-white/35'
             }`}
           >
@@ -57,7 +57,7 @@ export function TopBar({
             onClick={() => onSelectTab('photos')}
             className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
               activeTab === 'photos'
-                ? 'border-[#FBBF24] text-white font-semibold'
+                ? 'border-[var(--color-champagne-gold)] text-white font-semibold'
                 : 'border-transparent hover:text-white hover:border-white/35'
             }`}
           >
@@ -68,7 +68,7 @@ export function TopBar({
             onClick={() => onSelectTab('map')}
             className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
               activeTab === 'map'
-                ? 'border-[#FBBF24] text-white font-semibold'
+                ? 'border-[var(--color-champagne-gold)] text-white font-semibold'
                 : 'border-transparent hover:text-white hover:border-white/35'
             }`}
           >
@@ -79,7 +79,7 @@ export function TopBar({
             onClick={() => onSelectTab('teams')}
             className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
               activeTab === 'teams'
-                ? 'border-[#FBBF24] text-white font-semibold'
+                ? 'border-[var(--color-champagne-gold)] text-white font-semibold'
                 : 'border-transparent hover:text-white hover:border-white/35'
             }`}
           >
@@ -90,7 +90,7 @@ export function TopBar({
             onClick={() => onSelectTab('summary')}
             className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
               activeTab === 'summary'
-                ? 'border-[#FBBF24] text-white font-semibold'
+                ? 'border-[var(--color-champagne-gold)] text-white font-semibold'
                 : 'border-transparent hover:text-white hover:border-white/35'
             }`}
           >
@@ -103,7 +103,7 @@ export function TopBar({
                 onClick={() => onSelectTab('sheet')}
                 className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'sheet'
-                    ? 'border-[#FBBF24] text-white font-semibold'
+                    ? 'border-[var(--color-champagne-gold)] text-white font-semibold'
                     : 'border-transparent hover:text-white hover:border-white/35'
                 }`}
               >
@@ -115,7 +115,7 @@ export function TopBar({
                   onClick={() => onSelectTab('activity')}
                   className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                     activeTab === 'activity'
-                      ? 'border-[#FBBF24] text-white font-semibold'
+                      ? 'border-[var(--color-champagne-gold)] text-white font-semibold'
                       : 'border-transparent hover:text-white hover:border-white/35'
                   }`}
                 >
@@ -129,7 +129,7 @@ export function TopBar({
             onClick={() => onSelectTab('about')}
             className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
               activeTab === 'about'
-                ? 'border-[#FBBF24] text-white font-semibold'
+                ? 'border-[var(--color-champagne-gold)] text-white font-semibold'
                 : 'border-transparent hover:text-white hover:border-white/35'
             }`}
           >
@@ -143,7 +143,7 @@ export function TopBar({
             <button
               type="button"
               onClick={onPrintReport}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap shrink-0"
             >
               <Printer className="w-4 h-4" aria-hidden="true" />
               <span>Print Report</span>
@@ -152,7 +152,7 @@ export function TopBar({
             <button
               type="button"
               onClick={onNewEvent}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>New Event</span>

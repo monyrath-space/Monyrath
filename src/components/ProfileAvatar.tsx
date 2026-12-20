@@ -19,9 +19,9 @@ const SIZE_CLASSES: Record<AvatarSize, string> = {
 };
 
 const TONE_CLASSES: Record<AvatarTone, string> = {
-  navy: 'bg-[#E9F0F6] text-[#163A59] border-[#C9D8E6]',
-  amber: 'bg-[#FEF4E6] text-[#8E3D05] border-[#F4CFA3]',
-  slate: 'bg-[#F3F6F8] text-[#4B5E71] border-[#DCE4EC]',
+  navy: 'bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border-[var(--color-forest-border)]',
+  amber: 'bg-[var(--color-crimson-soft)] text-[var(--color-muted-crimson-dark)] border-[var(--color-crimson-border)]',
+  slate: 'bg-[var(--color-warm-ivory)] text-[var(--color-slate-navy-muted)] border-[var(--color-ivory-border)]',
 };
 
 interface ProfileAvatarProps {
@@ -77,7 +77,7 @@ export function ProfileAvatar({
   }
 
   return (
-    <div className={`${SIZE_CLASSES[size]} ${shapeClass} border border-[#C9D8E6] overflow-hidden shrink-0 bg-[#F3F6F8] ${className}`}>
+    <div className={`${SIZE_CLASSES[size]} ${shapeClass} border border-[var(--color-forest-border)] overflow-hidden shrink-0 bg-[var(--color-warm-ivory)] ${className}`}>
       <img
         src={resolvedSrc}
         alt={name ? `${name} profile photo` : 'Profile photo'}
@@ -180,7 +180,7 @@ export function ProfilePhotoPicker({
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <label
             htmlFor={inputId}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#163A59] bg-white border border-[#C9D8E6] rounded-lg hover:bg-[#E9F0F6] transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft)] transition-colors whitespace-nowrap shrink-0 ${
               disabled || isUploading ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
             }`}
           >
@@ -211,7 +211,7 @@ export function ProfilePhotoPicker({
               setError(null);
               setShowUrlInput((prev) => !prev);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#4B5E71] bg-white border border-[#DCE4EC] rounded-lg hover:text-[#163A59] hover:border-[#C9D8E6] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[var(--color-slate-navy-muted)] bg-white border border-[var(--color-ivory-border)] rounded-lg hover:text-[var(--color-slate-navy)] hover:border-[var(--color-forest-border)] transition-colors whitespace-nowrap shrink-0"
           >
             <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Image URL</span>
@@ -244,12 +244,12 @@ export function ProfilePhotoPicker({
             value={urlDraft}
             onChange={(e) => setUrlDraft(e.target.value)}
             placeholder="https://... or Google Drive image link"
-            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs border border-[#C9D8E6] rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
           />
           <button
             type="button"
             onClick={handleApplyUrl}
-            className="px-2.5 py-1.5 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] whitespace-nowrap shrink-0"
+            className="px-2.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] whitespace-nowrap shrink-0"
           >
             Apply
           </button>

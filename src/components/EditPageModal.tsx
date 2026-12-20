@@ -198,10 +198,10 @@ export function EditPageModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-page-title"
-      className="no-print fixed inset-0 z-50 bg-[#0F2B44]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+      className="no-print fixed inset-0 z-50 bg-[var(--color-slate-navy-deep)]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
     >
-      <div className="bg-white border border-[#C9D8E6] rounded-xl max-w-lg w-full shadow-xl overflow-hidden my-8">
-        <div className="px-6 py-4 bg-[#163A59] text-white border-b border-[#0F2B44] flex items-center justify-between">
+      <div className="bg-white border border-[var(--color-forest-border)] rounded-xl max-w-lg w-full shadow-xl overflow-hidden my-8">
+        <div className="px-6 py-4 bg-[var(--color-slate-navy)] text-white border-b border-[var(--color-slate-navy-deep)] flex items-center justify-between">
           <h2 id="edit-page-title" className="font-serif text-xl font-semibold text-white">
             Edit NGO Page Details
           </h2>
@@ -254,19 +254,19 @@ export function EditPageModal({
             </p>
             {listedCoverUrls.length > 0 && (
               <div className="mb-2">
-                <p className="mb-1.5 text-[11px] font-semibold text-[#163A59]">
+                <p className="mb-1.5 text-[11px] font-semibold text-[var(--color-slate-navy)]">
                   Current cover photos ({listedCoverUrls.length}) — remove a photo to take it out of the slideshow.
                 </p>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {listedCoverUrls.map((url, index) => (
-                    <div key={url} className="relative overflow-hidden rounded-md border border-[#C9D8E6] bg-slate-100 aspect-[16/9]">
+                    <div key={url} className="relative overflow-hidden rounded-md border border-[var(--color-forest-border)] bg-slate-100 aspect-[16/9]">
                       <ResilientPhoto
                         src={url}
                         alt={`Current cover ${index + 1}`}
                         accessToken={accessToken}
                         className="h-full w-full object-cover"
                       />
-                      <span className="absolute bottom-1 left-1 rounded bg-[#0F2B44]/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="absolute bottom-1 left-1 rounded bg-[var(--color-slate-navy-deep)]/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                         {index === 0 ? 'Starts' : index + 1}
                       </span>
                       <button
@@ -294,28 +294,28 @@ export function EditPageModal({
               onChange={(e) => setCoverUrlsText(e.target.value)}
               placeholder="Optional: paste additional cover image URLs, one per line..."
               maxLength={MAX_COVER_IMAGES * 1001}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
             />
             <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
               To replace a cover, add the new photo first, remove the old one, then save. Removing a cover only removes it from this slideshow; it does not delete the original photo from Google Drive or an event album.
             </p>
             {coverFiles.length > 0 && (
               <div className="mt-2 space-y-1.5">
-                <p className="text-[11px] font-semibold text-[#163A59]">
+                <p className="text-[11px] font-semibold text-[var(--color-slate-navy)]">
                   New cover photos to upload ({coverFiles.length})
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {coverFiles.map((file, index) => (
                     <div
                       key={`${file.name}_${index}`}
-                      className="flex max-w-full items-center gap-1.5 px-2 py-1 text-[11px] bg-[#E9F0F6] border border-[#C9D8E6] rounded-md"
+                      className="flex max-w-full items-center gap-1.5 px-2 py-1 text-[11px] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-md"
                     >
                       <span className="truncate max-w-44" title={file.name}>{file.name}</span>
                       <button
                         type="button"
                         onClick={() => removePendingCoverFile(index)}
                         aria-label={`Remove ${file.name} from new cover photos`}
-                        className="text-[#4B5E71] hover:text-red-700 font-bold"
+                        className="text-[var(--color-slate-navy-muted)] hover:text-red-700 font-bold"
                       >
                         ×
                       </button>
@@ -332,7 +332,7 @@ export function EditPageModal({
               Organization Logo / Avatar
             </span>
             <div className="flex items-center gap-3">
-              <div className="w-16 h-16 rounded-xl border border-[#C9D8E6] bg-[#163A59] overflow-hidden flex items-center justify-center shrink-0">
+              <div className="w-16 h-16 rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-slate-navy)] overflow-hidden flex items-center justify-center shrink-0">
                 {displayedLogo ? (
                   <ResilientPhoto
                     src={displayedLogo}
@@ -380,12 +380,12 @@ export function EditPageModal({
                   onChange={(e) => setLogoUrl(e.target.value)}
                   placeholder="Or paste logo image URL..."
                   maxLength={1000}
-                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                 />
               </div>
             </div>
             {(coverFiles.length > 0 || logoFile) && (
-              <p className={`mt-1.5 text-[11px] font-medium ${hasDriveToken ? 'text-[#163A59]' : 'text-[#8E3D05]'}`}>
+              <p className={`mt-1.5 text-[11px] font-medium ${hasDriveToken ? 'text-[var(--color-slate-navy)]' : 'text-[var(--color-muted-crimson-dark)]'}`}>
                 {hasDriveToken
                   ? 'Selected image file(s) will upload to your Google Drive folder when saved.'
                   : 'Connect Google Drive & Sheets first so uploaded files save permanently, or paste an image URL above.'}
@@ -403,7 +403,7 @@ export function EditPageModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={120}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
             />
           </div>
           <div>
@@ -416,7 +416,7 @@ export function EditPageModal({
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
               maxLength={220}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
             />
           </div>
           <div>
@@ -429,7 +429,7 @@ export function EditPageModal({
               value={headquarters}
               onChange={(e) => setHeadquarters(e.target.value)}
               maxLength={160}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
             />
           </div>
           <div>
@@ -442,7 +442,7 @@ export function EditPageModal({
               value={mission}
               onChange={(e) => setMission(e.target.value)}
               maxLength={1200}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
             />
             <p className="mt-1 text-[11px] text-slate-500">
               Keep this focused on your mission statement — live reach totals update automatically from your Events.
@@ -462,22 +462,22 @@ export function EditPageModal({
               onChange={(e) => setReportingNote(e.target.value)}
               placeholder="Leave blank to automatically generate a live methodology note from your archived events."
               maxLength={600}
-              className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+              className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
             />
           </div>
 
-          <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#DCE4EC]">
+          <div className="pt-2 flex items-center justify-end gap-3 border-t border-[var(--color-ivory-border)]">
             <button
               type="button"
               onClick={handleClose}
-              className="px-4 py-2 text-sm font-medium text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2]"
+              className="px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206]"
+              className="px-5 py-2 text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
             >
               {isSaving ? 'Saving...' : 'Save Page Info'}
             </button>

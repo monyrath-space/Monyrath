@@ -17,33 +17,40 @@
   --font-sans: "Plus Jakarta Sans", "KantumruyPro-Regular", "Kantumruy Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", "KantumruyPro-Regular", "Kantumruy Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* 60-30-10 Three-Color Theory Palette */
-  --color-canvas: #F3F6F8;
-  --color-paper: #FFFFFF;
-  --color-ink: #122334;
-  --color-ink-muted: #4B5E71;
+  /* NGO Field Work Update brand system — Khmer at heart, Christian in faith,
+     international in presentation. The official five colors guide every
+     reusable surface, accent, and text treatment. */
+  --color-warm-ivory: #F8F7F4;
+  --color-ivory-soft: #F1EEE7;
+  --color-ivory-border: #DED8CC;
+  --color-paper: #FFFDF9;
 
-  /* 30% Structural Secondary: Deep Harbor Navy + Ice-Slate Washes */
-  --color-navy: #163A59;
-  --color-navy-hover: #0F2B44;
-  --color-navy-soft: #E9F0F6;
-  --color-navy-wash: #F2F6FA;
-  --color-navy-border: #C9D8E6;
+  --color-forest-green: #2D6A4F;
+  --color-forest-green-dark: #20513B;
+  --color-forest-soft: #E3EFE9;
+  --color-forest-soft-hover: #D4E6DB;
+  --color-forest-border: #BDD6C6;
 
-  /* 10% Complementary Accent: Warm Saffron-Amber + Apricot Tint */
-  --color-amber-accent: #B45309;
-  --color-amber-hover: #964206;
-  --color-amber-ink: #8E3D05;
-  --color-amber-soft: #FEF4E6;
-  --color-amber-border: #F4CFA3;
-  --color-amber-bright: #FBBF24;
+  --color-slate-navy: #243B53;
+  --color-slate-navy-deep: #1C3043;
+  --color-slate-navy-ink: #1C3043;
+  --color-slate-navy-muted: #536678;
+
+  --color-muted-crimson: #A63D40;
+  --color-muted-crimson-dark: #842F33;
+  --color-crimson-soft: #F7EAEA;
+  --color-crimson-soft-hover: #F0DCDD;
+  --color-crimson-border: #E8C4C5;
+
+  --color-champagne-gold: #C5A059;
+  --color-champagne-soft: #F4EBD9;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--color-warm-ivory);
+    color: var(--color-slate-navy-ink);
   }
 
   h1, h2, .font-display {
@@ -57,12 +64,12 @@
   -webkit-user-select: none;
   -ms-user-select: none;
   -webkit-appearance: none;
-  background-color: #ffffff;
+  background-color: var(--color-paper);
   background-image: none;
-  border: 1px solid #C9D8E6;
+  border: 1px solid var(--color-forest-border);
   border-radius: 8px;
   box-sizing: border-box;
-  color: #163A59;
+  color: var(--color-slate-navy);
   cursor: pointer;
   font-family: var(--font-sans);
   font-size: 13px;
@@ -83,8 +90,8 @@
 }
 
 .gsi-material-button:hover:not(:disabled) {
-  background-color: #E9F0F6;
-  border-color: #9BB4CA;
+  background-color: var(--color-forest-soft);
+  border-color: var(--color-forest-green);
 }
 
 .gsi-material-button:disabled {
@@ -113,7 +120,7 @@
 
   body {
     background: #ffffff !important;
-    color: #122334 !important;
+    color: var(--color-slate-navy-ink) !important;
     font-size: 10.5pt;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

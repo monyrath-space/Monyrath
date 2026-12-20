@@ -321,8 +321,8 @@ export function UploadPhotosModal({
       : uploadProgress?.status === 'failed'
       ? 'bg-red-600'
       : uploadProgress?.status === 'partial'
-      ? 'bg-[#B45309]'
-      : 'bg-[#163A59]';
+      ? 'bg-[var(--color-muted-crimson)]'
+      : 'bg-[var(--color-slate-navy)]';
 
   const progressStatusLabel =
     uploadProgress?.status === 'completed'
@@ -339,8 +339,8 @@ export function UploadPhotosModal({
       : uploadProgress?.status === 'failed'
       ? 'text-red-700'
       : uploadProgress?.status === 'partial'
-      ? 'text-[#B45309]'
-      : 'text-[#163A59]';
+      ? 'text-[var(--color-muted-crimson)]'
+      : 'text-[var(--color-slate-navy)]';
 
   // A minimized upload deliberately stays mounted so its Promise, progress
   // callbacks, and staged image data continue while the user browses.
@@ -350,12 +350,12 @@ export function UploadPhotosModal({
         type="button"
         onClick={() => setIsMinimized(false)}
         aria-label="Show photo upload progress"
-        className="no-print fixed bottom-5 right-5 z-50 w-[min(22rem,calc(100vw-2.5rem))] rounded-xl border border-[#9FC0DA] bg-white p-4 text-left shadow-2xl transition hover:border-[#163A59] focus:outline-none focus:ring-2 focus:ring-[#B45309]"
+        className="no-print fixed bottom-5 right-5 z-50 w-[min(22rem,calc(100vw-2.5rem))] rounded-xl border border-[var(--color-forest-border)] bg-white p-4 text-left shadow-2xl transition hover:border-[var(--color-slate-navy)] focus:outline-none focus:ring-2 focus:ring-[var(--color-muted-crimson)]"
       >
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F0F6]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-forest-soft)]">
             {isUploading ? (
-              <Loader2 className="h-5 w-5 animate-spin text-[#163A59]" aria-hidden="true" />
+              <Loader2 className="h-5 w-5 animate-spin text-[var(--color-slate-navy)]" aria-hidden="true" />
             ) : uploadProgress?.status === 'failed' || uploadProgress?.status === 'partial' ? (
               <AlertCircle className="h-5 w-5 text-red-700" aria-hidden="true" />
             ) : (
@@ -363,19 +363,19 @@ export function UploadPhotosModal({
             )}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-[#122334]">
+            <span className="block text-sm font-semibold text-[var(--color-slate-navy-ink)]">
               {isUploading ? 'Uploading photos in background' : `Upload ${progressStatusLabel.toLowerCase()}`}
             </span>
-            <span className="mt-0.5 block text-xs text-[#4B5E71]">
+            <span className="mt-0.5 block text-xs text-[var(--color-slate-navy-muted)]">
               {uploadProgress
                 ? `${uploadProgress.completed} of ${uploadProgress.total} uploaded • ${uploadProgress.percent}%`
                 : 'Tap to reopen upload details'}
             </span>
           </span>
-          <span className="text-xs font-semibold text-[#B45309]">Show</span>
+          <span className="text-xs font-semibold text-[var(--color-muted-crimson)]">Show</span>
         </div>
         {uploadProgress && (
-          <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-[#DCE4EC]">
+          <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-[var(--color-ivory-border)]">
             <span
               className={`block h-full rounded-full ${progressBarColor}`}
               style={{ width: `${uploadProgress.percent}%` }}
@@ -391,10 +391,10 @@ export function UploadPhotosModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="upload-modal-title"
-      className="no-print fixed inset-0 z-50 bg-[#0F2B44]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+      className="no-print fixed inset-0 z-50 bg-[var(--color-slate-navy-deep)]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
     >
-      <div className="bg-white border border-[#C9D8E6] rounded-xl max-w-2xl w-full shadow-xl overflow-hidden my-8">
-        <div className="px-6 py-4 bg-[#163A59] text-white border-b border-[#0F2B44] flex items-center justify-between">
+      <div className="bg-white border border-[var(--color-forest-border)] rounded-xl max-w-2xl w-full shadow-xl overflow-hidden my-8">
+        <div className="px-6 py-4 bg-[var(--color-slate-navy)] text-white border-b border-[var(--color-slate-navy-deep)] flex items-center justify-between">
           <div>
             <h2 id="upload-modal-title" className="font-serif text-xl font-semibold text-white">
               Upload &amp; Organize Event Photos
@@ -443,12 +443,12 @@ export function UploadPhotosModal({
           {uploadProgress && uploadProgress.total > 0 && (
             <div
               aria-live="polite"
-              className="p-4 bg-[#F6F8FA] border border-[#C9D8E6] rounded-xl space-y-3"
+              className="p-4 bg-[var(--color-ivory-soft)] border border-[var(--color-forest-border)] rounded-xl space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   {uploadProgress.status === 'uploading' && (
-                    <Loader2 className="w-4 h-4 text-[#163A59] animate-spin shrink-0" aria-hidden="true" />
+                    <Loader2 className="w-4 h-4 text-[var(--color-slate-navy)] animate-spin shrink-0" aria-hidden="true" />
                   )}
                   {uploadProgress.status === 'completed' && (
                     <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
@@ -456,7 +456,7 @@ export function UploadPhotosModal({
                   {(uploadProgress.status === 'failed' || uploadProgress.status === 'partial') && (
                     <AlertCircle
                       className={`w-4 h-4 shrink-0 ${
-                        uploadProgress.status === 'failed' ? 'text-red-700' : 'text-[#B45309]'
+                        uploadProgress.status === 'failed' ? 'text-red-700' : 'text-[var(--color-muted-crimson)]'
                       }`}
                       aria-hidden="true"
                     />
@@ -465,7 +465,7 @@ export function UploadPhotosModal({
                     Status: {progressStatusLabel}
                   </span>
                 </div>
-                <span className="font-serif text-lg font-semibold text-[#122334] tabular-nums">
+                <span className="font-serif text-lg font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
                   {uploadProgress.percent}%
                 </span>
               </div>
@@ -476,7 +476,7 @@ export function UploadPhotosModal({
                 aria-valuemax={100}
                 aria-valuenow={uploadProgress.percent}
                 aria-label="Photo upload progress"
-                className="w-full h-2.5 bg-[#DCE4EC] rounded-full overflow-hidden"
+                className="w-full h-2.5 bg-[var(--color-ivory-border)] rounded-full overflow-hidden"
               >
                 <div
                   className={`h-full rounded-full transition-all duration-200 ${progressBarColor}`}
@@ -485,48 +485,48 @@ export function UploadPhotosModal({
               </div>
 
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 text-xs tabular-nums">
-                <div className="bg-white border border-[#DCE4EC] rounded-lg px-2.5 py-2">
-                  <p className="text-[#4B5E71]">Uploaded</p>
+                <div className="bg-white border border-[var(--color-ivory-border)] rounded-lg px-2.5 py-2">
+                  <p className="text-[var(--color-slate-navy-muted)]">Uploaded</p>
                   <p className="font-semibold text-emerald-700 text-sm">
                     {uploadProgress.completed} / {uploadProgress.total}
                   </p>
                 </div>
-                <div className="bg-white border border-[#DCE4EC] rounded-lg px-2.5 py-2">
-                  <p className="text-[#4B5E71]">Remaining</p>
-                  <p className="font-semibold text-[#163A59] text-sm">
+                <div className="bg-white border border-[var(--color-ivory-border)] rounded-lg px-2.5 py-2">
+                  <p className="text-[var(--color-slate-navy-muted)]">Remaining</p>
+                  <p className="font-semibold text-[var(--color-slate-navy)] text-sm">
                     {uploadProgress.remaining}
                   </p>
                 </div>
-                <div className="bg-white border border-[#DCE4EC] rounded-lg px-2.5 py-2">
-                  <p className="text-[#4B5E71]">Failed</p>
+                <div className="bg-white border border-[var(--color-ivory-border)] rounded-lg px-2.5 py-2">
+                  <p className="text-[var(--color-slate-navy-muted)]">Failed</p>
                   <p
                     className={`font-semibold text-sm ${
-                      uploadProgress.failed > 0 ? 'text-red-700' : 'text-[#4B5E71]'
+                      uploadProgress.failed > 0 ? 'text-red-700' : 'text-[var(--color-slate-navy-muted)]'
                     }`}
                   >
                     {uploadProgress.failed}
                   </p>
                 </div>
-                <div className="hidden sm:block bg-white border border-[#DCE4EC] rounded-lg px-2.5 py-2">
-                  <p className="text-[#4B5E71]">Total Photos</p>
-                  <p className="font-semibold text-[#122334] text-sm">{uploadProgress.total}</p>
+                <div className="hidden sm:block bg-white border border-[var(--color-ivory-border)] rounded-lg px-2.5 py-2">
+                  <p className="text-[var(--color-slate-navy-muted)]">Total Photos</p>
+                  <p className="font-semibold text-[var(--color-slate-navy-ink)] text-sm">{uploadProgress.total}</p>
                 </div>
               </div>
 
               {uploadProgress.status === 'uploading' && uploadProgress.currentFileName && (
-                <p className="text-xs text-[#4B5E71] truncate">
-                  Current file: <span className="font-medium text-[#122334]">{uploadProgress.currentFileName}</span>
+                <p className="text-xs text-[var(--color-slate-navy-muted)] truncate">
+                  Current file: <span className="font-medium text-[var(--color-slate-navy-ink)]">{uploadProgress.currentFileName}</span>
                 </p>
               )}
 
               {uploadProgress.items.length > 0 && (
-                <ul className="max-h-36 overflow-y-auto divide-y divide-[#DCE4EC] border border-[#DCE4EC] rounded-lg bg-white">
+                <ul className="max-h-36 overflow-y-auto divide-y divide-[var(--color-ivory-border)] border border-[var(--color-ivory-border)] rounded-lg bg-white">
                   {uploadProgress.items.map((item) => (
                     <li
                       key={item.id}
                       className="px-3 py-1.5 flex items-center justify-between gap-3 text-xs"
                     >
-                      <span className="truncate text-[#122334] font-medium">{item.fileName}</span>
+                      <span className="truncate text-[var(--color-slate-navy-ink)] font-medium">{item.fileName}</span>
                       <span
                         className={`shrink-0 font-semibold tabular-nums ${
                           item.status === 'completed'
@@ -534,8 +534,8 @@ export function UploadPhotosModal({
                             : item.status === 'failed'
                             ? 'text-red-700'
                             : item.status === 'uploading'
-                            ? 'text-[#163A59]'
-                            : 'text-[#4B5E71]'
+                            ? 'text-[var(--color-slate-navy)]'
+                            : 'text-[var(--color-slate-navy-muted)]'
                         }`}
                       >
                         {item.status === 'completed'
@@ -562,8 +562,8 @@ export function UploadPhotosModal({
                 disabled={albums.length === 0}
                 className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                   mode === 'existing'
-                    ? 'bg-[#163A59] text-white'
-                    : 'bg-[#E9F0F6] text-[#163A59] hover:bg-[#DCE7F2] disabled:opacity-40'
+                    ? 'bg-[var(--color-slate-navy)] text-white'
+                    : 'bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft-hover)] disabled:opacity-40'
                 }`}
               >
                 Add to Existing Event
@@ -573,8 +573,8 @@ export function UploadPhotosModal({
                 onClick={() => setMode('new')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                   mode === 'new'
-                    ? 'bg-[#163A59] text-white'
-                    : 'bg-[#E9F0F6] text-[#163A59] hover:bg-[#DCE7F2]'
+                    ? 'bg-[var(--color-slate-navy)] text-white'
+                    : 'bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft-hover)]'
                 }`}
               >
                 <FolderPlus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -594,7 +594,7 @@ export function UploadPhotosModal({
                   id="upload-event-select"
                   value={selectedAlbumId}
                   onChange={(e) => setSelectedAlbumId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#163A59]"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
                 >
                   {albums.map((alb) => (
                     <option key={alb.id} value={alb.id}>
@@ -619,7 +619,7 @@ export function UploadPhotosModal({
                       value={newTitle}
                       onChange={(e) => setNewTitle(e.target.value)}
                       placeholder="e.g., Watershed Planting Day"
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                     />
                   </div>
                   <div>
@@ -634,7 +634,7 @@ export function UploadPhotosModal({
                       type="date"
                       value={newDate}
                       onChange={(e) => setNewDate(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                     />
                   </div>
                 </div>
@@ -652,7 +652,7 @@ export function UploadPhotosModal({
                       value={newPlace}
                       onChange={(e) => setNewPlace(e.target.value)}
                       placeholder="District / Village"
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                     />
                   </div>
                   <div>
@@ -666,7 +666,7 @@ export function UploadPhotosModal({
                       <button
                         type="button"
                         onClick={() => setIsAddingProject((v) => !v)}
-                        className="text-[11px] font-semibold text-[#B45309] hover:underline"
+                        className="text-[11px] font-semibold text-[var(--color-muted-crimson)] hover:underline"
                       >
                         {isAddingProject ? 'Existing' : '+ New'}
                       </button>
@@ -678,14 +678,14 @@ export function UploadPhotosModal({
                         value={customProjectName}
                         onChange={(e) => setCustomProjectName(e.target.value)}
                         placeholder="Project name..."
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                       />
                     ) : (
                       <select
                         id="quick-event-program"
                         value={newProgram}
                         onChange={(e) => setNewProgram(e.target.value)}
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                       >
                         {options.map((opt) => (
                           <option key={opt} value={opt}>
@@ -708,7 +708,7 @@ export function UploadPhotosModal({
                       min={0}
                       value={newBeneficiaries}
                       onChange={(e) => setNewBeneficiaries(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
                     />
                   </div>
                   <div>
@@ -724,7 +724,7 @@ export function UploadPhotosModal({
                       min={0}
                       value={newReturning}
                       onChange={(e) => setNewReturning(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[#163A59]"
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
                     />
                   </div>
                 </div>
@@ -741,7 +741,7 @@ export function UploadPhotosModal({
                     value={newDescription}
                     onChange={(e) => setNewDescription(e.target.value)}
                     placeholder="Brief report description of this field event..."
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#163A59]"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                   />
                 </div>
               </div>
@@ -762,8 +762,8 @@ export function UploadPhotosModal({
             }}
             className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors ${
               isDragging
-                ? 'border-[#B45309] bg-[#FEF4E6]'
-                : 'border-[#C9D8E6] bg-[#F2F6FA]'
+                ? 'border-[var(--color-muted-crimson)] bg-[var(--color-crimson-soft)]'
+                : 'border-[var(--color-forest-border)] bg-[var(--color-ivory-soft)]'
             }`}
           >
             <ImagePlus className="w-8 h-8 text-slate-400 mx-auto mb-2" aria-hidden="true" />
@@ -793,7 +793,7 @@ export function UploadPhotosModal({
                 Selected Pictures ({staged.length})
               </h3>
               {isCheckingDuplicates && (
-                <p className="text-xs text-[#163A59]" aria-live="polite">
+                <p className="text-xs text-[var(--color-slate-navy)]" aria-live="polite">
                   Checking selected images for exact duplicates…
                 </p>
               )}
@@ -860,7 +860,7 @@ export function UploadPhotosModal({
                       onChange={(e) => updateStaged(item.id, { caption: e.target.value })}
                       placeholder="Photo caption for report..."
                       aria-label={`Caption for ${item.file.name}`}
-                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#163A59]"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[var(--color-slate-navy)]"
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <input
@@ -868,7 +868,7 @@ export function UploadPhotosModal({
                         value={item.takenDate}
                         onChange={(e) => updateStaged(item.id, { takenDate: e.target.value })}
                         aria-label={`Date taken for ${item.file.name}`}
-                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#163A59]"
+                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[var(--color-slate-navy)]"
                       />
                       <input
                         type="text"
@@ -876,7 +876,7 @@ export function UploadPhotosModal({
                         onChange={(e) => updateStaged(item.id, { place: e.target.value })}
                         placeholder="Location"
                         aria-label={`Location for ${item.file.name}`}
-                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#163A59]"
+                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[var(--color-slate-navy)]"
                       />
                     </div>
                   </div>
@@ -885,19 +885,19 @@ export function UploadPhotosModal({
             </div>
           )}
 
-          <div className="pt-3 flex items-center justify-end gap-3 border-t border-[#DCE4EC]">
+          <div className="pt-3 flex items-center justify-end gap-3 border-t border-[var(--color-ivory-border)]">
             <button
               type="button"
               onClick={onClose}
               disabled={isUploading}
-              className="px-4 py-2 text-sm font-medium text-[#163A59] bg-[#E9F0F6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+              className="px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isUploading || isCheckingDuplicates || stagedToUpload.length === 0}
-              className="px-5 py-2 text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors disabled:opacity-50"
+              className="px-5 py-2 text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors disabled:opacity-50"
             >
               {isUploading
                 ? hasDriveToken

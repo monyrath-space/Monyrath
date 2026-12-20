@@ -90,13 +90,13 @@ export function AllPhotosGrid({
 
   return (
     <section className="space-y-5">
-      <div className="bg-white border border-[#DCE4EC] rounded-xl p-4 sm:p-5 space-y-3">
+      <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4 sm:p-5 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
-            <h2 className="font-serif text-xl font-semibold text-[#163A59]">
+            <h2 className="font-serif text-xl font-semibold text-[var(--color-slate-navy)]">
               Field Photography Archive
             </h2>
-            <p className="text-xs text-[#4B5E71] mt-0.5 tabular-nums">
+            <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5 tabular-nums">
               Showing {visiblePhotos.length} {visiblePhotos.length === 1 ? 'photograph' : 'photographs'} across{' '}
               {selectedAlbumId === 'all' ? `${albums.length} event ${albums.length === 1 ? 'album' : 'albums'}` : '1 selected event'}
             </p>
@@ -104,14 +104,14 @@ export function AllPhotosGrid({
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-2">
-              <label htmlFor="photos-album-filter" className="text-xs font-semibold text-[#163A59] shrink-0">
+              <label htmlFor="photos-album-filter" className="text-xs font-semibold text-[var(--color-slate-navy)] shrink-0">
                 Event:
               </label>
               <select
                 id="photos-album-filter"
                 value={selectedAlbumId}
                 onChange={(e) => setSelectedAlbumId(e.target.value)}
-                className="px-3 py-2 text-xs sm:text-sm border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59] max-w-[240px]"
+                className="px-3 py-2 text-xs sm:text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)] max-w-[240px]"
               >
                 <option value="all">All Event Albums ({albums.length})</option>
                 {albums.map((alb) => (
@@ -126,7 +126,7 @@ export function AllPhotosGrid({
               <button
                 type="button"
                 onClick={onOpenAnnualReport}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
               >
                 <span>Annual Report</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -137,7 +137,7 @@ export function AllPhotosGrid({
               <button
                 type="button"
                 onClick={() => onOpenUpload(selectedAlbumId === 'all' ? albums[0]?.id ?? null : selectedAlbumId)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#B45309] rounded-lg hover:bg-[#964206] transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap"
               >
                 <ImagePlus className="w-4 h-4" aria-hidden="true" />
                 <span>Add Photos</span>
@@ -147,18 +147,18 @@ export function AllPhotosGrid({
         </div>
 
         {(onChangeYear || onChangeProgram) && (
-          <div className="pt-2.5 border-t border-[#DCE4EC] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="pt-2.5 border-t border-[var(--color-ivory-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2.5">
               {onChangeYear && (
                 <div className="flex items-center gap-1.5">
-                  <label htmlFor="photos-year-filter" className="font-semibold text-[#163A59]">
+                  <label htmlFor="photos-year-filter" className="font-semibold text-[var(--color-slate-navy)]">
                     Year:
                   </label>
                   <select
                     id="photos-year-filter"
                     value={yearFilter}
                     onChange={(e) => onChangeYear(e.target.value)}
-                    className="px-2.5 py-1 text-xs border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+                    className="px-2.5 py-1 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
                   >
                     <option value="all">All Years</option>
                     {availableYears.map((yr) => (
@@ -172,14 +172,14 @@ export function AllPhotosGrid({
 
               {onChangeProgram && (
                 <div className="flex items-center gap-1.5">
-                  <label htmlFor="photos-program-filter" className="font-semibold text-[#163A59]">
+                  <label htmlFor="photos-program-filter" className="font-semibold text-[var(--color-slate-navy)]">
                     Project:
                   </label>
                   <select
                     id="photos-program-filter"
                     value={programFilter}
                     onChange={(e) => onChangeProgram(e.target.value)}
-                    className="px-2.5 py-1 text-xs border border-[#C9D8E6] rounded-lg bg-white text-[#122334] focus:outline-none focus:border-[#163A59]"
+                    className="px-2.5 py-1 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
                   >
                     <option value="all">All Projects</option>
                     {projectNames.map((prog) => (
@@ -199,14 +199,14 @@ export function AllPhotosGrid({
                     onChangeProgram?.('all');
                     setSelectedAlbumId('all');
                   }}
-                  className="text-xs font-semibold text-[#B45309] hover:underline"
+                  className="text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline"
                 >
                   Reset Filters
                 </button>
               )}
             </div>
 
-            <span className="text-[11px] text-[#4B5E71]">
+            <span className="text-[11px] text-[var(--color-slate-navy-muted)]">
               Matches active Event Albums &amp; Annual Summary scope
             </span>
           </div>
@@ -214,8 +214,8 @@ export function AllPhotosGrid({
       </div>
 
       {visiblePhotos.length === 0 ? (
-        <div className="bg-white border border-[#DCE4EC] rounded-xl p-12 text-center">
-          <p className="text-sm text-[#4B5E71]">
+        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-12 text-center">
+          <p className="text-sm text-[var(--color-slate-navy-muted)]">
             No photographs match the selected event filter.
           </p>
         </div>
@@ -233,14 +233,14 @@ export function AllPhotosGrid({
             return (
               <div
                 key={photo.id}
-                className="bg-white border border-[#DCE4EC] rounded-xl overflow-hidden flex flex-col hover:border-[#9BB4CA] transition-colors"
+                className="bg-white border border-[var(--color-ivory-border)] rounded-xl overflow-hidden flex flex-col hover:border-[var(--color-forest-green)] transition-colors"
               >
                 <button
                   type="button"
                   onClick={() => onOpenPhoto(album, idxInAlbum)}
-                  className="group text-left flex-1 focus-visible:outline-2 focus-visible:outline-[#B45309]"
+                  className="group text-left flex-1 focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)]"
                 >
-                  <div className="relative aspect-[4/3] w-full bg-[#E9F0F6] overflow-hidden">
+                  <div className="relative aspect-[4/3] w-full bg-[var(--color-forest-soft)] overflow-hidden">
                     <ResilientPhoto
                       src={photo.localPreviewUrl || photo.imageUrl}
                       alt={photo.caption || album.title}
@@ -251,17 +251,17 @@ export function AllPhotosGrid({
                     />
                   </div>
                   <div className="p-3.5">
-                    <p className="text-sm font-medium text-[#122334] line-clamp-2">
+                    <p className="text-sm font-medium text-[var(--color-slate-navy-ink)] line-clamp-2">
                       {photo.caption || album.title}
                     </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#4B5E71]">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--color-slate-navy-muted)]">
                       <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Calendar className="w-3 h-3 text-[#163A59]/70" aria-hidden="true" />
+                        <Calendar className="w-3 h-3 text-[var(--color-slate-navy)]/70" aria-hidden="true" />
                         {formatReadableDate(photo.takenDate || album.eventDate)}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex items-center gap-1 truncate max-w-[160px]">
-                        <MapPin className="w-3 h-3 text-[#163A59]/70 shrink-0" aria-hidden="true" />
+                        <MapPin className="w-3 h-3 text-[var(--color-slate-navy)]/70 shrink-0" aria-hidden="true" />
                         {photo.place || album.place}
                       </span>
                     </div>
@@ -269,11 +269,11 @@ export function AllPhotosGrid({
                 </button>
 
                 {!isViewOnly && (
-                  <div className="px-3.5 py-2.5 bg-[#F2F6FA] border-t border-[#DCE4EC] flex items-center justify-between gap-2 text-xs">
+                  <div className="px-3.5 py-2.5 bg-[var(--color-ivory-soft)] border-t border-[var(--color-ivory-border)] flex items-center justify-between gap-2 text-xs">
                     <button
                       type="button"
                       onClick={() => onOpenPhoto(album, idxInAlbum)}
-                      className="inline-flex items-center gap-1 font-semibold text-[#163A59] hover:underline"
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--color-slate-navy)] hover:underline"
                     >
                       <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Edit Caption</span>
@@ -281,7 +281,7 @@ export function AllPhotosGrid({
 
                     <div className="flex items-center gap-2">
                       <label
-                        className={`inline-flex items-center gap-1 font-semibold text-[#B45309] hover:underline cursor-pointer ${
+                        className={`inline-flex items-center gap-1 font-semibold text-[var(--color-muted-crimson)] hover:underline cursor-pointer ${
                           isBusy ? 'opacity-50 pointer-events-none' : ''
                         }`}
                       >
@@ -302,7 +302,7 @@ export function AllPhotosGrid({
                         type="button"
                         onClick={() => onRequestDeletePhoto(photo)}
                         aria-label={`Delete ${photo.fileName}`}
-                        className="p-1 text-[#4B5E71] hover:text-red-700 rounded"
+                        className="p-1 text-[var(--color-slate-navy-muted)] hover:text-red-700 rounded"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -316,22 +316,22 @@ export function AllPhotosGrid({
       )}
 
       {visiblePhotos.length > visibleLimit && (
-        <div className="bg-white border border-[#DCE4EC] rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-[#4B5E71] tabular-nums">
+        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-xs text-[var(--color-slate-navy-muted)] tabular-nums">
             Showing {displayedPhotos.length} of {visiblePhotos.length} photos
           </p>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setVisibleLimit((prev) => prev + 40)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#163A59] rounded-lg hover:bg-[#0F2B44] transition-colors"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] transition-colors"
             >
               Load More Photos ({Math.min(40, visiblePhotos.length - visibleLimit)})
             </button>
             <button
               type="button"
               onClick={() => setVisibleLimit(visiblePhotos.length)}
-              className="px-3.5 py-2 text-xs font-semibold text-[#163A59] bg-[#E9F0F6] border border-[#C9D8E6] rounded-lg hover:bg-[#DCE7F2] transition-colors"
+              className="px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
             >
               Show All
             </button>
