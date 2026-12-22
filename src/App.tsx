@@ -47,6 +47,7 @@ import {
   pushAllToSpreadsheet,
 } from './services/sheets';
 import {
+  checkPageAvailable,
   clearActivityEvents,
   clearTrashItemsDocs,
   deleteTrashItemDoc,
@@ -55,6 +56,7 @@ import {
   getShareLinkInfo,
   hasViewerAccessRequest,
   isFirestorePermissionDeniedError,
+  isFirestoreQuotaError,
   listViewerAccessRequests,
   loadActivityEvents,
   loadPageBundle,
@@ -78,6 +80,7 @@ import {
   upsertProjectDoc,
   type ViewerAccessRequest,
 } from './services/firestoreArchive';
+import { createRefreshGate } from './utils/refreshGate';
 import { SEED_ALBUMS, SEED_PAGE, SEED_PHOTOS, SEED_PROJECTS } from './data/seedData';
 import type {
   AnnualTargetFormInput,
@@ -311,6 +314,7 @@ export default function App() {
   const albumsRef = useRef(albums);
   const photosRef = useRef(photos);
   const sheetPullInProgressRef = useRef(false);
+  const sharedRefreshGateRef = useRef(createRefreshGate());
   // AppSheet rows remain in Sheets for review. This set prevents a known exact
   // duplicate from being repeatedly downloaded and announced on every poll.
   const ignoredAppSheetDuplicateIdsRef = useRef(new Set<string>());
@@ -684,6 +688,7 @@ export default function App() {
           setProjects(bundle.projects);
           setAlbums(bundle.albums);
           setPhotos(bundle.photos);
+          sharedRefreshGateRef.current.noteLoaded();
           setTrashItems([]);
           setShareNotFound(false);
           setShareNotFoundReason(null);
@@ -746,7 +751,10 @@ export default function App() {
   const refreshSharedArchive = useCallback(
     async (options?: { manual?: boolean }) => {
       if (!shareSlugFromUrl || !hasShareAccess || !sharePageId) return;
+      const gate = sharedRefreshGateRef.current;
+      if (!gate.start(Boolean(options?.manual), document.visibilityState === 'visible')) return;
       if (options?.manual) setIsRefreshingShared(true);
+      let quotaExceeded = false;
       try {
         const bundle = await loadPageBundle(sharePageId, { preferServer: true });
         if (!bundle) return;
@@ -761,15 +769,19 @@ export default function App() {
           });
         }
       } catch (err) {
+        quotaExceeded = isFirestoreQuotaError(err);
         if (options?.manual) {
           setStatusBanner({
             type: 'error',
             text: isFirestorePermissionDeniedError(err)
               ? 'Your access to this shared archive is no longer active.'
-              : 'Could not refresh the latest archive right now. Please try again.',
+              : quotaExceeded
+                ? 'The database is temporarily at its usage limit. Your current view remains available; try again after the quota resets.'
+                : 'Could not refresh the latest archive right now. Please try again.',
           });
         }
       } finally {
+        gate.finish(quotaExceeded);
         if (options?.manual) setIsRefreshingShared(false);
       }
     },
@@ -786,8 +798,9 @@ export default function App() {
     };
 
     const intervalId = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
       void refreshSharedArchive();
-    }, 30_000);
+    }, 120_000);
     window.addEventListener('focus', handleVisibilityOrFocus);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
@@ -2495,8 +2508,8 @@ export default function App() {
         addIssue('database', 'The archive database is not connected in this session.');
       } else {
         try {
-          const freshArchive = await loadPageBundle(user.uid, { preferServer: true });
-          if (!freshArchive) {
+          const available = await checkPageAvailable(user.uid);
+          if (!available) {
             addIssue('database', 'The archive database did not return this owner workspace.');
           }
         } catch {

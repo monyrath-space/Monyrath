@@ -88,6 +88,17 @@ export function isFirestorePermissionDeniedError(error: unknown): boolean {
   return /permission[-_\s]?denied|missing or insufficient permissions/i.test(message);
 }
 
+export function isFirestoreQuotaError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /resource[-_\s]?exhausted|quota exceeded/i.test(message);
+}
+
+/** Check connectivity using the page document, without downloading its collections. */
+export async function checkPageAvailable(pageId: string): Promise<boolean> {
+  const snapshot = await getDocFromServer(doc(db, 'pages', pageId));
+  return snapshot.exists();
+}
+
 function isFirestoreUnavailableOrOfflineError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return /unavailable|offline|failed to get document because the client is offline/i.test(message);
