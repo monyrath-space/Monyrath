@@ -77,11 +77,11 @@ export function TrashModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="trash-modal-title"
-      className="no-print fixed inset-0 z-50 bg-[var(--color-slate-navy-deep)]/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="no-print fixed inset-0 z-50 glass-modal-backdrop flex items-center justify-center p-4"
     >
-      <div className="bg-white border border-[var(--color-forest-border)] rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden">
+      <div className="glass-modal-panel rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="bg-[var(--color-slate-navy)] text-white px-6 py-4 flex items-center justify-between gap-4 shrink-0">
+        <div className="bg-gradient-to-r from-[#1c3043] via-[#1f5d52] to-[#1b7a8c] text-white px-6 py-4 flex items-center justify-between gap-4 shrink-0 border-b border-white/15">
           <div className="min-w-0">
             <h2
               id="trash-modal-title"

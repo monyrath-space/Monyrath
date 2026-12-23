@@ -280,10 +280,10 @@ export function ProjectModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"
-      className="no-print fixed inset-0 z-50 bg-[var(--color-slate-navy-deep)]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+      className="no-print fixed inset-0 z-50 glass-modal-backdrop flex items-center justify-center p-4 overflow-y-auto"
     >
-      <div className="bg-white border border-[var(--color-forest-border)] rounded-xl max-w-2xl w-full shadow-xl overflow-hidden my-8">
-        <div className="px-6 py-4 bg-[var(--color-slate-navy)] text-white border-b border-[var(--color-slate-navy-deep)] flex items-center justify-between">
+      <div className="glass-modal-panel rounded-2xl max-w-2xl w-full overflow-hidden my-8">
+        <div className="px-6 py-4 bg-gradient-to-r from-[#1c3043] via-[#1f5d52] to-[#1b7a8c] text-white border-b border-white/15 flex items-center justify-between">
           <h2 id="project-modal-title" className="font-serif text-xl font-semibold text-white">
             {editingProject ? 'Edit Project' : 'Add New NGO Project'}
           </h2>

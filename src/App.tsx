@@ -138,7 +138,7 @@ import { PageProfileHeader } from './components/PageProfileHeader';
 import { AlbumFeedCard } from './components/AlbumFeedCard';
 import { AlbumReportView } from './components/AlbumReportView';
 import { AllPhotosGrid } from './components/AllPhotosGrid';
-import { FieldPresentationMap } from './components/FieldPresentationMap';
+import { ProjectLocationsView } from './components/ProjectLocationsView';
 import { TeamCommunityHub } from './components/TeamCommunityHub';
 import { AboutArchivePage } from './components/AboutArchivePage';
 import { AnnualSummaryView } from './components/AnnualSummaryView';
@@ -3241,45 +3241,54 @@ export default function App() {
 
   if (shareNotFound) {
     return (
-      <div className="min-h-screen bg-[var(--color-warm-ivory)] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-[var(--color-ivory-border)] rounded-2xl shadow-sm p-8 text-center">
-          <h1 className="font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)]">
-            Report Link Unavailable
-          </h1>
-          <p className="mt-3 text-sm text-[var(--color-slate-navy-muted)] leading-relaxed">
-            {shareNotFoundReason ||
-              'This view-only NGO report link is either private or no longer active. Please contact the organization owner for an updated link.'}
-          </p>
-          {shareSlugFromUrl && (
-            <p className="mt-3 text-xs font-mono text-[var(--color-slate-navy-muted)] bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)] rounded-lg px-3 py-2 break-all">
-              Link ID: {shareSlugFromUrl}
+      <div className="relative min-h-screen overflow-hidden flex items-center justify-center p-6">
+        <div className="ambient-backdrop no-print" aria-hidden="true">
+          <div className="ambient-orb ambient-orb-emerald" />
+          <div className="ambient-orb ambient-orb-gold" />
+          <div className="ambient-orb ambient-orb-rose" />
+          <div className="ambient-orb ambient-orb-teal" />
+        </div>
+        <div className="relative z-10 glass-card-strong animate-enter max-w-md w-full overflow-hidden rounded-3xl text-center">
+          <div className="accent-stripe-top w-full" aria-hidden="true" />
+          <div className="p-8">
+            <h1 className="font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)]">
+              Report Link Unavailable
+            </h1>
+            <p className="mt-3 text-sm text-[var(--color-slate-navy-muted)] leading-relaxed">
+              {shareNotFoundReason ||
+                'This view-only NGO report link is either private or no longer active. Please contact the organization owner for an updated link.'}
             </p>
-          )}
-          {user && (
-            <p className="mt-3 text-xs text-[var(--color-slate-navy-muted)]">
-              Signed in as <span className="font-semibold text-[var(--color-slate-navy)]">{user.email}</span>
-            </p>
-          )}
-          <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setShareRetryCount((prev) => prev + 1)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] transition-colors"
-            >
-              <RefreshCw className="w-4 h-4" aria-hidden="true" />
-              <span>Retry</span>
-            </button>
+            {shareSlugFromUrl && (
+              <p className="mt-3 text-xs font-mono text-[var(--color-slate-navy-muted)] bg-white/65 border border-white/80 rounded-lg px-3 py-2 break-all">
+                Link ID: {shareSlugFromUrl}
+              </p>
+            )}
             {user && (
+              <p className="mt-3 text-xs text-[var(--color-slate-navy-muted)]">
+                Signed in as <span className="font-semibold text-[var(--color-slate-navy)]">{user.email}</span>
+              </p>
+            )}
+            <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2.5">
               <button
                 type="button"
-                onClick={() => {
-                  void handleSignOut();
-                }}
-                className="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors"
+                onClick={() => setShareRetryCount((prev) => prev + 1)}
+                className="btn-gradient-navy w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg cursor-pointer"
               >
-                Switch Account
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                <span>Retry</span>
               </button>
-            )}
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleSignOut();
+                  }}
+                  className="btn-glass w-full sm:w-auto px-4 py-2 text-sm font-semibold text-[var(--color-slate-navy)] rounded-lg cursor-pointer"
+                >
+                  Switch Account
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -3333,26 +3342,32 @@ export default function App() {
 
   if (!authReady || isLoadingPage) {
     return (
-      <div className="min-h-screen bg-[var(--color-warm-ivory)] text-[var(--color-slate-navy-ink)] flex flex-col">
-        <header className="bg-[var(--color-slate-navy)] border-b border-[var(--color-slate-navy-deep)] h-14 px-4 sm:px-6 lg:px-10 flex items-center">
-          <div className="h-4 w-44 rounded bg-white/20 animate-pulse" />
+      <div className="relative min-h-screen overflow-hidden text-[var(--color-slate-navy-ink)] flex flex-col">
+        <div className="ambient-backdrop no-print" aria-hidden="true">
+          <div className="ambient-orb ambient-orb-emerald" />
+          <div className="ambient-orb ambient-orb-gold" />
+          <div className="ambient-orb ambient-orb-rose" />
+          <div className="ambient-orb ambient-orb-teal" />
+        </div>
+        <header className="relative z-10 glass-header border-b border-white/15 h-16 px-4 sm:px-6 lg:px-10 flex items-center">
+          <div className="h-4 w-44 rounded bg-white/25 animate-pulse" />
         </header>
-        <div className="bg-white border-b border-[var(--color-ivory-border)]">
+        <div className="relative z-10 glass-surface border-b border-white/70">
           <div className="w-full max-w-none mx-auto lg:px-10">
-            <div className="h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-[var(--color-ivory-border)]/60 lg:rounded-b-xl animate-pulse" />
+            <div className="h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-gradient-to-tr from-[#2a9d74]/20 via-[#1b7a8c]/15 to-[#d99130]/20 lg:rounded-b-2xl animate-pulse" />
             <div className="px-4 sm:px-6 lg:px-2 py-5 flex items-center gap-4">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 -mt-12 rounded-2xl bg-white border border-[var(--color-forest-border)] p-1.5 shrink-0">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 -mt-12 rounded-2xl bg-white/85 border border-white p-1.5 shrink-0 shadow-lg">
                 <div className="w-full h-full rounded-xl bg-[var(--color-forest-soft)] animate-pulse" />
               </div>
               <div className="space-y-2 flex-1">
-                <div className="h-6 w-56 rounded bg-[var(--color-ivory-border)] animate-pulse" />
-                <div className="h-3.5 w-80 max-w-full rounded bg-[var(--color-forest-soft)] animate-pulse" />
+                <div className="h-6 w-56 rounded bg-white/75 animate-pulse" />
+                <div className="h-3.5 w-80 max-w-full rounded bg-white/55 animate-pulse" />
               </div>
             </div>
           </div>
         </div>
-        <main className="flex-1 w-full max-w-none mx-auto px-4 sm:px-6 lg:px-10 py-6">
-          <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-12 text-center">
+        <main className="relative z-10 flex-1 w-full max-w-none mx-auto px-4 sm:px-6 lg:px-10 py-6">
+          <div className="glass-card rounded-2xl p-12 text-center animate-enter">
             <p className="text-sm font-medium text-[var(--color-slate-navy-muted)]">Loading your archive...</p>
           </div>
         </main>
@@ -3361,7 +3376,13 @@ export default function App() {
   }
 
   return (
-    <div id="top" className="min-h-screen bg-[var(--color-warm-ivory)] text-[var(--color-slate-navy-ink)] flex flex-col">
+    <div id="top" className="relative min-h-screen overflow-x-clip text-[var(--color-slate-navy-ink)] flex flex-col">
+      <div className="ambient-backdrop no-print" aria-hidden="true">
+        <div className="ambient-orb ambient-orb-emerald" />
+        <div className="ambient-orb ambient-orb-gold" />
+        <div className="ambient-orb ambient-orb-rose" />
+        <div className="ambient-orb ambient-orb-teal" />
+      </div>
       <TopBar
         orgName={page.name}
         activeTab={activeTab}
@@ -3427,16 +3448,16 @@ export default function App() {
         isRefreshingShared={isRefreshingShared}
       />
 
-      <main className="flex-1 w-full max-w-none mx-auto px-4 sm:px-6 lg:px-10 py-6">
+      <main className="relative z-10 flex-1 w-full max-w-none mx-auto px-4 sm:px-6 lg:px-10 py-6">
         {statusBanner && (
           <div
             role="status"
-            className={`no-print mb-5 px-4 py-3 rounded-xl border text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            className={`no-print animate-enter mb-5 px-4 py-3 rounded-2xl backdrop-blur-md border text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm ${
               statusBanner.type === 'error'
-                ? 'bg-red-50 border-red-200 text-red-800'
+                ? 'bg-red-50/88 border-red-200/90 text-red-800'
                 : statusBanner.type === 'success'
-                ? 'bg-[var(--color-forest-soft)] border-[var(--color-forest-border)] text-[var(--color-slate-navy)]'
-                : 'bg-white border-[var(--color-ivory-border)] text-[var(--color-slate-navy-muted)]'
+                ? 'glass-tint-emerald text-[var(--color-slate-navy)]'
+                : 'glass-card text-[var(--color-slate-navy-muted)]'
             }`}
           >
             <span className="font-medium">{statusBanner.text}</span>
@@ -3503,7 +3524,7 @@ export default function App() {
               {/* About Box */}
               <div
                 ref={aboutRef}
-                className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5"
+                className="glass-card card-lift rounded-2xl p-5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <button
@@ -3654,7 +3675,7 @@ export default function App() {
               </div>
 
               {/* Dynamic Projects Manager Card */}
-              <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5">
+              <div className="glass-card card-lift rounded-2xl p-5">
                 <div className="flex flex-col gap-2">
                   <button
                     type="button"
@@ -3709,10 +3730,10 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setProgramFilter('all')}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-all duration-200 cursor-pointer ${
                       programFilter === 'all'
-                        ? 'bg-[var(--color-slate-navy)] text-white'
-                        : 'text-[var(--color-slate-navy-ink)] hover:bg-[var(--color-forest-soft)]'
+                        ? 'btn-gradient-navy'
+                        : 'text-[var(--color-slate-navy-ink)] hover:bg-white/65'
                     }`}
                   >
                     <span>All Projects</span>
@@ -3823,12 +3844,12 @@ export default function App() {
                                   }`}
                                 >
                                   <div
-                                    className={`h-full rounded-full transition-all duration-200 ${
+                                    className={`h-full rounded-full animate-bar-grow transition-all duration-300 ${
                                       isSelected
-                                        ? 'bg-[var(--color-champagne-gold)]'
+                                        ? 'bg-gradient-to-r from-[#f6d27a] via-[#d99130] to-[#5ee0b1]'
                                         : progressPct !== null && progressPct >= 100
-                                          ? 'bg-[var(--color-muted-crimson)]'
-                                          : 'bg-[var(--color-slate-navy)]'
+                                          ? 'progress-gradient-warm'
+                                          : 'progress-gradient-brand'
                                     }`}
                                     style={{ width: `${barWidthPct}%` }}
                                   />
@@ -3931,7 +3952,7 @@ export default function App() {
               </div>
 
               {/* Filters Box */}
-              <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 space-y-4">
+              <div className="glass-card card-lift rounded-2xl p-5 space-y-4">
                 <h2 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
                   Filter Events
                 </h2>
@@ -4060,7 +4081,7 @@ export default function App() {
               </div>
 
               {/* Impact Metrics Box */}
-              <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5">
+              <div className="glass-card card-lift rounded-2xl p-5">
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
@@ -4144,7 +4165,7 @@ export default function App() {
                     </div>
                     <div className="h-1.5 w-full bg-[var(--color-forest-soft)] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[var(--color-muted-crimson)] rounded-full transition-all duration-200"
+                        className="h-full progress-gradient-warm animate-bar-grow rounded-full transition-all duration-300"
                         style={{
                           width: `${Math.min(100, Math.max(0, sidebarTargetSummary.overallProgressPct ?? 0))}%`,
                         }}
@@ -4218,9 +4239,9 @@ export default function App() {
 
               {/* Quick Event & Photo Composer Bar (Owner Mode only) */}
               {!isViewOnly && (
-                <div className="bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="glass-tint-emerald animate-enter rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-[var(--color-slate-navy)]">
+                    <p className="text-sm font-semibold text-[var(--color-slate-navy-ink)]">
                       Document a new field event or upload pictures
                     </p>
                     <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5">
@@ -4236,9 +4257,9 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setTrashModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors whitespace-nowrap tabular-nums"
+                        className="btn-glass inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-lg whitespace-nowrap tabular-nums cursor-pointer"
                       >
-                        <Trash2 className="w-4 h-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
+                        <Trash2 className="w-4 h-4 text-[var(--color-rose-tint)]" aria-hidden="true" />
                         <span>Trash ({trashItems.length})</span>
                       </button>
                     )}
@@ -4248,9 +4269,9 @@ export default function App() {
                         setUploadTargetAlbumId(albums[0]?.id ?? null);
                         setUploadModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors whitespace-nowrap"
+                      className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-lg whitespace-nowrap cursor-pointer"
                     >
-                      <ImagePlus className="w-4 h-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
+                      <ImagePlus className="w-4 h-4 text-[var(--color-teal-mist)]" aria-hidden="true" />
                       <span>Upload Pictures</span>
                     </button>
                     <button
@@ -4259,7 +4280,7 @@ export default function App() {
                         setEditingAlbum(null);
                         setEventModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap"
+                      className="btn-gradient-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg whitespace-nowrap cursor-pointer"
                     >
                       <Plus className="w-4 h-4" aria-hidden="true" />
                       <span>New Event</span>
@@ -4269,7 +4290,7 @@ export default function App() {
               )}
 
               {filteredAlbums.length === 0 ? (
-                <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-12 text-center">
+                <div className="glass-card animate-enter rounded-2xl p-12 text-center">
                   <h2 className="font-serif text-xl font-semibold text-[var(--color-slate-navy-ink)]">
                     No event albums found
                   </h2>
@@ -4358,7 +4379,7 @@ export default function App() {
                   </div>
 
                   {filteredAlbums.length > visibleAlbumLimit && (
-                    <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="glass-card rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
                       <p className="text-xs text-[var(--color-slate-navy-muted)] tabular-nums">
                         Showing {displayedAlbums.length} of {filteredAlbums.length} event albums
                       </p>
@@ -4366,14 +4387,14 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setVisibleAlbumLimit((prev) => prev + 18)}
-                          className="px-4 py-2 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] transition-colors"
+                          className="btn-gradient-navy px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
                         >
                           Show More Events ({Math.min(18, filteredAlbums.length - visibleAlbumLimit)})
                         </button>
                         <button
                           type="button"
                           onClick={() => setVisibleAlbumLimit(filteredAlbums.length)}
-                          className="px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
+                          className="btn-glass px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] rounded-lg cursor-pointer"
                         >
                           Show All
                         </button>
@@ -4434,16 +4455,16 @@ export default function App() {
             }}
           />
         ) : activeTab === 'map' ? (
-          <FieldPresentationMap
+          <ProjectLocationsView
             page={page}
+            projects={projects}
             albums={scopedAlbumsNoSearch}
             photos={photos}
+            isViewOnly={isViewOnly}
             yearFilter={yearFilter}
             programFilter={programFilter}
             availableYears={availableYears}
             projectNames={projectNames}
-            isViewOnly={isViewOnly}
-            accessToken={accessToken}
             onChangeYear={setYearFilter}
             onChangeProgram={setProgramFilter}
             onOpenAnnualReport={() => {
@@ -4451,11 +4472,18 @@ export default function App() {
               setReportAlbumId(null);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onSaveMapConfig={handleSaveMapConfig}
             onOpenAlbumReport={(alb) => {
               setActiveTab('albums');
               setReportAlbumId(alb.id);
               window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenProjectModal={(proj) => {
+              setEditingProject(proj || null);
+              setProjectModalOpen(true);
+            }}
+            onOpenNewEventModal={() => {
+              setEditingAlbum(null);
+              setEventModalOpen(true);
             }}
           />
         ) : activeTab === 'teams' ? (
@@ -4648,8 +4676,9 @@ export default function App() {
         )}
       </main>
 
-      <footer className="no-print border-t border-[var(--color-slate-navy-deep)] bg-[var(--color-slate-navy)] text-white/80 py-5 mt-12">
-        <div className="w-full max-w-none mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <footer className="no-print relative z-10 glass-footer border-t border-white/15 text-white/85 mt-12">
+        <div className="glass-header-bar h-[2px] w-full opacity-85" aria-hidden="true" />
+        <div className="w-full max-w-none mx-auto px-4 sm:px-6 lg:px-10 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <span className="font-medium text-white">
             {page.name} · NGO Event Photo Archive &amp; Annual Summary
           </span>
@@ -4674,7 +4703,7 @@ export default function App() {
               }}
               className="hover:text-[var(--color-champagne-gold)] transition-colors"
             >
-              Field Map
+              Project Locations
             </button>
             <button
               type="button"
@@ -4882,7 +4911,7 @@ export default function App() {
           type="button"
           onClick={() => setIsConfirmMinimized(false)}
           aria-label="Show background action progress"
-          className="no-print fixed bottom-5 right-5 z-[60] w-[min(23rem,calc(100vw-2.5rem))] rounded-xl border border-[var(--color-forest-border)] bg-white p-4 text-left shadow-2xl transition hover:border-[var(--color-slate-navy)] focus:outline-none focus:ring-2 focus:ring-[var(--color-muted-crimson)]"
+          className="no-print glass-card-strong animate-modal-pop fixed bottom-5 right-5 z-[60] w-[min(23rem,calc(100vw-2.5rem))] rounded-2xl p-4 text-left shadow-2xl transition hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--color-teal-mist)] cursor-pointer"
         >
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-forest-soft)]">

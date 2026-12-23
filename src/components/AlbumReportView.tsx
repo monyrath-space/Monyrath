@@ -94,7 +94,7 @@ export function AlbumReportView({
       className="w-full space-y-5"
     >
       {/* Report Action & Layout Toolbar (hidden when printing) */}
-      <div className="no-print bg-white border border-[var(--color-ivory-border)] rounded-xl p-4 sm:px-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <div className="no-print glass-card animate-enter rounded-2xl p-4 sm:px-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -206,7 +206,7 @@ export function AlbumReportView({
       {/* Institutional Event Report Document Sheet */}
       <article
         id="album-report-sheet"
-        className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-6 sm:p-10 lg:p-12 print:border-none print:p-0 print:rounded-none"
+        className="glass-card-strong animate-enter rounded-2xl p-6 sm:p-10 lg:p-12 print:bg-white print:border-none print:p-0 print:rounded-none"
       >
         {/* Document Masthead */}
         <header className="border-b-2 border-[var(--color-slate-navy)] pb-6">

@@ -110,13 +110,13 @@ export function AnnualTargetsModal({
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-end justify-center bg-[color:rgb(28_48_67_/_0.64)] p-0 sm:items-center sm:p-5"
+      className="fixed inset-0 z-[75] flex items-end justify-center glass-modal-backdrop p-0 sm:items-center sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="annual-targets-title"
     >
-      <section className="max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl border border-[var(--color-ivory-border)] bg-[var(--color-warm-ivory)] shadow-2xl sm:rounded-2xl">
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[var(--color-ivory-border)] bg-[var(--color-paper)] px-5 py-4 sm:px-7">
+      <section className="glass-modal-panel max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl sm:rounded-2xl">
+        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-white/70 bg-white/80 backdrop-blur-md px-5 py-4 sm:px-7">
           <div>
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-muted-crimson)]">
               <Target className="h-4 w-4" aria-hidden="true" /> Annual planning

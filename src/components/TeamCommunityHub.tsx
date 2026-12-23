@@ -576,7 +576,7 @@ export function TeamCommunityHub({
   return (
     <div className="space-y-6">
       {/* Header & Live Filter Bar */}
-      <section className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6 space-y-5">
+      <section className="glass-card animate-enter rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted-crimson)]">
@@ -698,7 +698,7 @@ export function TeamCommunityHub({
       </section>
 
       {scopedProfiles.length === 0 ? (
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-12 text-center">
+        <div className="glass-card animate-enter rounded-2xl p-12 text-center">
           <Users className="w-8 h-8 text-[var(--color-slate-navy)]/50 mx-auto mb-3" aria-hidden="true" />
           <h3 className="font-serif text-xl font-semibold text-[var(--color-slate-navy-ink)]">
             No matching coordinators or team records
@@ -736,7 +736,7 @@ export function TeamCommunityHub({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-6 items-start">
           {/* Coordinator Selector Rail */}
-          <aside className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4 lg:sticky lg:top-20 space-y-2">
+          <aside className="glass-card rounded-2xl p-4 lg:sticky lg:top-20 space-y-2">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--color-ivory-border)]">
               <h3 className="font-serif text-base font-semibold text-[var(--color-slate-navy)]">
                 Coordinators ({scopedProfiles.length})
@@ -851,7 +851,7 @@ export function TeamCommunityHub({
               return (
                 <article
                   key={profile.coordinatorKey}
-                  className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6 space-y-6"
+                  className="glass-card card-lift animate-enter rounded-2xl p-5 sm:p-6 space-y-6"
                 >
                   {/* 1. Coordinator Identity & Action Header */}
                   <header className="pb-5 border-b border-[var(--color-ivory-border)] space-y-4">
@@ -1114,7 +1114,7 @@ export function TeamCommunityHub({
                                 className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft)] transition-colors whitespace-nowrap"
                               >
                                 <MapPin className="w-3 h-3 text-[var(--color-muted-crimson)]" aria-hidden="true" />
-                                <span>Field Map</span>
+                                <span>Locations</span>
                               </button>
                               <button
                                 type="button"

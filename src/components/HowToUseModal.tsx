@@ -36,7 +36,7 @@ const viewerSteps = [
   {
     title: 'Browse the latest field work',
     khmer: 'មើលព័ត៌មានការងារចុះមូលដ្ឋានថ្មីៗ',
-    detail: 'Use Albums, Photos, Field Map, and Annual Summary. Refresh the page to see a recent update.',
+    detail: 'Use Albums, Photos, Project Locations, and Annual Summary. Refresh the page to see a recent update.',
   },
 ];
 
@@ -73,15 +73,15 @@ export function HowToUseModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--color-slate-navy-deep)]/55 p-4 sm:p-6"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto glass-modal-backdrop p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="how-to-use-title"
     >
-      <section className="my-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-[var(--color-forest-border)] bg-[var(--color-ivory-soft)] shadow-xl">
-        <header className="flex items-start justify-between gap-4 bg-[var(--color-slate-navy)] px-5 py-5 text-white sm:px-7">
+      <section className="glass-modal-panel my-auto w-full max-w-4xl overflow-hidden rounded-2xl">
+        <header className="flex items-start justify-between gap-4 bg-gradient-to-r from-[#1c3043] via-[#1f5d52] to-[#1b7a8c] px-5 py-5 text-white sm:px-7 border-b border-white/15">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-champagne-gold)] text-[var(--color-slate-navy)]">
+            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#f6d27a] to-[#d99130] text-[#1c3043] shadow-md">
               <BookOpenCheck className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>

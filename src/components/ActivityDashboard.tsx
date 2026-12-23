@@ -190,9 +190,9 @@ export function ActivityDashboard({
   ];
 
   return (
-    <section aria-label="Activity Analytics Dashboard" className="space-y-6">
+    <section aria-label="Activity Analytics Dashboard" className="space-y-6 animate-enter">
       {/* Header & Controls */}
-      <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6 space-y-4">
+      <div className="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
             <h2 className="font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)]">
@@ -289,7 +289,7 @@ export function ActivityDashboard({
         </div>
       </div>
 
-      <section aria-label="Owner system health and synchronization" className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6">
+      <section aria-label="Owner system health and synchronization" className="glass-card rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -361,44 +361,44 @@ export function ActivityDashboard({
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#dff1f5]/75">
           <div className="flex items-center justify-between text-[var(--color-slate-navy-muted)] text-xs font-semibold">
             <span>Total Views</span>
-            <Eye className="w-4 h-4 text-[var(--color-slate-navy)]" aria-hidden="true" />
+            <Eye className="w-4 h-4 text-[var(--color-teal-mist)]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-slate-navy)] tabular-nums">
+          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-teal-mist)] tabular-nums">
             {analytics.totalViews.toLocaleString()}
           </p>
         </div>
 
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#fae8eb]/75">
           <div className="flex items-center justify-between text-[var(--color-slate-navy-muted)] text-xs font-semibold">
             <span>Total Downloads</span>
-            <Download className="w-4 h-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
+            <Download className="w-4 h-4 text-[var(--color-rose-tint)]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-muted-crimson)] tabular-nums">
+          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-rose-tint)] tabular-nums">
             {analytics.totalDownloads.toLocaleString()}
           </p>
         </div>
 
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#e1f4ec]/75">
           <div className="flex items-center justify-between text-[var(--color-slate-navy-muted)] text-xs font-semibold">
             <span>Total Prints</span>
-            <Printer className="w-4 h-4 text-[var(--color-forest-green)]" aria-hidden="true" />
+            <Printer className="w-4 h-4 text-[var(--color-emerald-glow)]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-forest-green)] tabular-nums">
+          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-emerald-glow)] tabular-nums">
             {analytics.totalPrints.toLocaleString()}
           </p>
         </div>
 
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#fbf0df]/75">
           <p className="text-[var(--color-slate-navy-muted)] text-xs font-semibold">Total Interactions</p>
-          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-amber-warm)] tabular-nums">
             {analytics.totalEvents.toLocaleString()}
           </p>
         </div>
 
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#e8edf5]/75">
           <div className="flex items-center justify-between text-[var(--color-slate-navy-muted)] text-xs font-semibold">
             <span>Unique Visitors</span>
             <Users className="w-4 h-4 text-[var(--color-slate-navy)]" aria-hidden="true" />
@@ -408,12 +408,12 @@ export function ActivityDashboard({
           </p>
         </div>
 
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#f1e8f5]/75">
           <div className="flex items-center justify-between text-[var(--color-slate-navy-muted)] text-xs font-semibold">
             <span>Returning Visitors</span>
-            <UserCheck className="w-4 h-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
+            <UserCheck className="w-4 h-4 text-[var(--color-plum-soft)]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-plum-soft)] tabular-nums">
             {analytics.returningVisitors.toLocaleString()}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)] tabular-nums">
@@ -423,7 +423,7 @@ export function ActivityDashboard({
       </div>
 
       {/* Daily Activity Trend */}
-      <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6">
+      <div className="glass-card rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
           <div>
             <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
@@ -511,7 +511,7 @@ export function ActivityDashboard({
 
       {/* Visitor Engagement & Most-Engaged Content */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6">
+        <div className="glass-card rounded-2xl p-5 sm:p-6">
           <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
             Visitor Engagement ({analytics.visitors.length})
           </h3>
@@ -573,7 +573,7 @@ export function ActivityDashboard({
           )}
         </div>
 
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6">
+        <div className="glass-card rounded-2xl p-5 sm:p-6">
           <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
             Most-Engaged Content ({analytics.topContent.length})
           </h3>
@@ -628,7 +628,7 @@ export function ActivityDashboard({
       </div>
 
       {/* Chronological Activity History */}
-      <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6">
+      <div className="glass-card rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
           <div>
             <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
@@ -711,7 +711,7 @@ export function ActivityDashboard({
       </div>
 
       {/* Privacy Notice */}
-      <div className="bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)] rounded-xl px-5 py-4 flex items-start gap-3 text-xs text-[var(--color-slate-navy-muted)]">
+      <div className="glass-tint-emerald rounded-2xl px-5 py-4 flex items-start gap-3 text-xs text-[var(--color-slate-navy-muted)]">
         <ShieldCheck className="w-4 h-4 text-[var(--color-slate-navy)] shrink-0 mt-0.5" aria-hidden="true" />
         <p className="leading-relaxed">
           <span className="font-semibold text-[var(--color-slate-navy)]">Privacy &amp; Access:</span> Activity logs record only the action (view, download, or print), timestamp, content title, and signed-in account name/email when available. Anonymous visits use a random browser identifier with no IP address, device fingerprinting, or location tracking. Only the archive owner can view or clear this history. Activity data is stored separately from your Google Sheet so AppSheet and GitHub integrations remain unaffected.

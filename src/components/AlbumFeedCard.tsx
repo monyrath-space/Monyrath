@@ -122,18 +122,19 @@ export function AlbumFeedCard({
 
   return (
     <article
-      className={`bg-white border rounded-xl overflow-hidden flex flex-col h-full transition-colors ${
+      className={`glass-card rounded-2xl overflow-hidden flex flex-col h-full animate-enter ${
         isEditingInline && !isViewOnly
-          ? 'md:col-span-2 border-[var(--color-slate-navy)] ring-2 ring-[var(--color-slate-navy)]/15'
-          : 'border-[var(--color-ivory-border)] hover:border-[var(--color-forest-green)]'
+          ? 'md:col-span-2 ring-2 ring-[var(--color-teal-mist)]/30 shadow-xl'
+          : 'card-lift'
       }`}
     >
+      <div className="accent-stripe-top w-full opacity-85" aria-hidden="true" />
       {/* Card Header (Read Mode or Inline Quick Edit Mode) */}
       <div className="p-4 sm:p-5 pb-3">
         {isEditingInline && !isViewOnly ? (
-          <form onSubmit={handleSaveInline} className="space-y-3 bg-[var(--color-ivory-soft)] border border-[var(--color-forest-border)] rounded-xl p-4">
+          <form onSubmit={handleSaveInline} className="space-y-3 bg-white/75 backdrop-blur-md border border-white/80 rounded-xl p-4 shadow-sm animate-fade-in">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-muted-crimson)]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-rose-tint)]">
                 Editing Event Album
               </span>
               <button
@@ -308,7 +309,7 @@ export function AlbumFeedCard({
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted-crimson)] truncate">
+              <span className="text-[11px] font-bold uppercase tracking-wider bg-gradient-to-r from-[#b83b4c] via-[#d99130] to-[#1b7a8c] bg-clip-text text-transparent truncate">
                 {album.program}
               </span>
 
@@ -390,18 +391,18 @@ export function AlbumFeedCard({
                 alt={album.title}
                 accessToken={accessToken}
                 fallbackTitle={album.title}
-                className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.015] transition-transform duration-200"
+                className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
               />
             </div>
           </button>
         ) : photos.length === 0 ? (
-          <div className="aspect-[4/3] p-6 bg-[var(--color-ivory-soft)] border border-dashed border-[var(--color-forest-border)] rounded-lg flex flex-col items-center justify-center text-center">
+          <div className="aspect-[4/3] p-6 bg-white/50 backdrop-blur-sm border border-dashed border-[var(--color-forest-border)] rounded-xl flex flex-col items-center justify-center text-center">
             <p className="text-xs sm:text-sm text-[var(--color-slate-navy-muted)]">No photos added to this event album yet.</p>
             {!isViewOnly && (
               <button
                 type="button"
                 onClick={() => onAddPhotosToAlbum(album)}
-                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors"
+                className="btn-gradient-primary mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
               >
                 <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Upload Event Photos</span>
@@ -414,7 +415,7 @@ export function AlbumFeedCard({
               type="button"
               onClick={() => onOpenPhoto(album, 0)}
               aria-label={`Open photo from ${album.title}: ${displayPhotos[0].caption || displayPhotos[0].fileName}`}
-              className="group block w-full overflow-hidden rounded-lg bg-[var(--color-forest-soft)] focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)]"
+              className="group block w-full overflow-hidden rounded-xl bg-[var(--color-forest-soft)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-teal-mist)] cursor-pointer shadow-xs"
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden">
                 <ResilientPhoto
@@ -423,7 +424,7 @@ export function AlbumFeedCard({
                   driveFileId={displayPhotos[0].driveFileId}
                   accessToken={accessToken}
                   fallbackTitle={displayPhotos[0].fileName}
-                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.015] transition-transform duration-200"
+                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.045] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 />
               </div>
             </button>
@@ -530,19 +531,19 @@ export function AlbumFeedCard({
       </div>
 
       {/* Card Footer */}
-      <div className="mt-auto px-4 sm:px-5 py-2.5 bg-[var(--color-ivory-soft)] border-t border-[var(--color-ivory-border)] flex items-center justify-between gap-3 text-xs text-[var(--color-slate-navy-muted)]">
+      <div className="mt-auto px-4 sm:px-5 py-3 bg-white/55 backdrop-blur-md border-t border-white/75 flex items-center justify-between gap-3 text-xs text-[var(--color-slate-navy-muted)]">
         <div className="flex items-center gap-2.5 tabular-nums min-w-0">
           <span className="font-medium text-[var(--color-slate-navy)]">
             {photos.length} {photos.length === 1 ? 'photo' : 'photos'} in album
           </span>
           {album.driveFolderId && (
             <>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="text-[var(--color-amber-warm)]">·</span>
               <a
                 href={`https://drive.google.com/drive/folders/${album.driveFolderId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[var(--color-slate-navy)] hover:underline font-semibold"
+                className="inline-flex items-center gap-1 text-[var(--color-teal-mist)] hover:text-[var(--color-slate-navy)] hover:underline font-semibold transition-colors"
               >
                 <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Drive Folder</span>
@@ -554,7 +555,7 @@ export function AlbumFeedCard({
         <button
           type="button"
           onClick={() => onOpenAlbumReport(album)}
-          className="font-bold text-[var(--color-muted-crimson)] hover:text-[var(--color-muted-crimson-dark)] hover:underline transition-colors shrink-0"
+          className="font-bold text-[var(--color-rose-tint)] hover:text-[var(--color-muted-crimson-dark)] hover:translate-x-0.5 transition-all duration-200 shrink-0 cursor-pointer"
         >
           View Album →
         </button>

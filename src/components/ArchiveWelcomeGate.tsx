@@ -32,41 +32,57 @@ export function ArchiveWelcomeGate({
   const showLoading = !authReady;
 
   return (
-    <main className="min-h-screen bg-[var(--color-warm-ivory)] px-4 py-8 sm:p-8 lg:p-12">
+    <main className="relative min-h-screen overflow-hidden px-4 py-8 sm:p-8 lg:p-12">
+      <div className="ambient-backdrop no-print" aria-hidden="true">
+        <div className="ambient-orb ambient-orb-emerald" />
+        <div className="ambient-orb ambient-orb-gold" />
+        <div className="ambient-orb ambient-orb-rose" />
+        <div className="ambient-orb ambient-orb-teal" />
+      </div>
 
-      <section className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center">
-        <div className="grid w-full overflow-hidden rounded-3xl border border-[var(--color-forest-border)] bg-white shadow-xl shadow-[var(--color-slate-navy)]/10 lg:grid-cols-[1.06fr_.94fr]">
-          <div className="bg-[var(--color-slate-navy)] p-8 text-white sm:p-12">
-            <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/10 shadow-sm">
-              <HeartHandshake className="h-6 w-6 text-[var(--color-champagne-gold)]" aria-hidden="true" />
-            </div>
-            <p className="mt-8 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[var(--color-forest-soft)]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Private community archive
-            </p>
-            <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight sm:text-4xl">
-              Welcome to NGO Field Work Update
-            </h1>
-            <p className="mt-5 max-w-lg text-base leading-relaxed text-white/85">
-              Thank you for taking an interest in the people and communities behind this work.
-              This space protects field stories, photographs, and reports with secure Google sign-in.
-            </p>
-            <div className="mt-9 space-y-3 border-t border-white/15 pt-7 text-sm text-white/80">
-              <p className="flex items-start gap-2.5">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-champagne-gold)]" aria-hidden="true" />
-                Approved visitors can view the archive using their personal invitation link.
+      <section className="relative z-10 mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center">
+        <div className="glass-card-strong animate-enter grid w-full overflow-hidden rounded-3xl lg:grid-cols-[1.06fr_.94fr]">
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#1c3043]/95 via-[#1f5d52]/92 to-[#1b7a8c]/92 p-8 text-white sm:p-12">
+            <div
+              className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#d99130]/35 blur-3xl"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute -bottom-20 -left-16 h-60 w-60 rounded-full bg-[#c95264]/28 blur-3xl"
+              aria-hidden="true"
+            />
+            <div className="relative z-10">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/30 bg-white/15 backdrop-blur-md shadow-lg">
+                <HeartHandshake className="h-6 w-6 text-[#f6d27a]" aria-hidden="true" />
+              </div>
+              <p className="mt-7 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#a6ebd0]">
+                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Private community archive</span>
               </p>
-              <p className="flex items-start gap-2.5">
-                <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-champagne-gold)]" aria-hidden="true" />
-                No events, photos, reports, or people are shown before access is verified.
+              <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight sm:text-4xl">
+                Welcome to NGO Field Work Update
+              </h1>
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-white/88">
+                Thank you for taking an interest in the people and communities behind this work.
+                This space protects field stories, photographs, and reports with secure Google sign-in.
               </p>
+              <div className="mt-9 space-y-3 border-t border-white/20 pt-7 text-sm text-white/85">
+                <p className="flex items-start gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#f6d27a]" aria-hidden="true" />
+                  Approved visitors can view the archive using their personal invitation link.
+                </p>
+                <p className="flex items-start gap-2.5">
+                  <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-[#f6d27a]" aria-hidden="true" />
+                  No events, photos, reports, or people are shown before access is verified.
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center p-7 sm:p-12">
+          <div className="flex items-center bg-white/20 p-7 sm:p-12">
             <div className="w-full text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)]">
-                <LockKeyhole className="h-5 w-5" aria-hidden="true" />
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2a9d74]/20 via-[#1b7a8c]/18 to-[#d99130]/22 border border-white/80 text-[var(--color-slate-navy)] shadow-md">
+                <LockKeyhole className="h-6 w-6" aria-hidden="true" />
               </div>
               <h2 className="mt-5 font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)]">
                 {showLoading
@@ -84,13 +100,13 @@ export function ArchiveWelcomeGate({
               </p>
 
               {message && (
-                <p className="mt-5 rounded-xl border border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)] px-3 py-2.5 text-left text-xs leading-relaxed text-[var(--color-muted-crimson-dark)]">
+                <p className="mt-5 rounded-xl border border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)]/90 px-3 py-2.5 text-left text-xs leading-relaxed text-[var(--color-muted-crimson-dark)]">
                   {message}
                 </p>
               )}
 
               {!showLoading && !user && inAppBrowser && (
-                <div className="mt-5 rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] px-3 py-3 text-left text-xs leading-relaxed text-[var(--color-slate-navy)]">
+                <div className="mt-5 rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)]/85 px-3 py-3 text-left text-xs leading-relaxed text-[var(--color-slate-navy)]">
                   <p className="font-semibold">Open the invitation in Chrome or Safari</p>
                   <p className="mt-1 text-[var(--color-slate-navy-muted)]">
                     Some in-app browsers block Google sign-in. Copy the invitation link and open it in Chrome or Safari.
@@ -105,13 +121,13 @@ export function ArchiveWelcomeGate({
                     disabled={isSigningIn}
                     label={isSigningIn ? 'Signing in...' : 'Sign in with Google'}
                   />
-                  <div className="border-t border-[var(--color-ivory-border)] pt-4">
+                  <div className="border-t border-[var(--color-slate-navy)]/10 pt-4">
                     <p className="text-xs text-[var(--color-slate-navy-muted)]">Archive owner?</p>
                     <button
                       type="button"
                       onClick={onOwnerSignIn}
                       disabled={isSigningIn}
-                      className="mt-2 text-xs font-semibold text-[var(--color-slate-navy)] underline decoration-[var(--color-muted-crimson)]/60 underline-offset-4 hover:text-[var(--color-muted-crimson)] disabled:opacity-50"
+                      className="mt-2 text-xs font-semibold text-[var(--color-teal-mist)] underline decoration-[var(--color-rose-tint)]/60 underline-offset-4 hover:text-[var(--color-rose-tint)] transition-colors disabled:opacity-50 cursor-pointer"
                     >
                       Sign in to manage the archive
                     </button>
@@ -127,7 +143,7 @@ export function ArchiveWelcomeGate({
                   <button
                     type="button"
                     onClick={onSignOut}
-                    className="mt-5 text-xs font-semibold text-[var(--color-slate-navy)] hover:text-[var(--color-muted-crimson)] hover:underline"
+                    className="mt-5 text-xs font-semibold text-[var(--color-teal-mist)] hover:text-[var(--color-rose-tint)] hover:underline transition-colors cursor-pointer"
                   >
                     Use a different Google account
                   </button>

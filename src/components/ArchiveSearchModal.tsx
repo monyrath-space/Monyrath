@@ -122,8 +122,8 @@ export function ArchiveSearchModal({
   if (!isOpen) return null;
 
   return (
-    <div className="no-print fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-[var(--color-slate-navy-deep)]/60 p-4 pt-[max(1rem,8vh)] backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="archive-search-title">
-      <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--color-forest-border)] bg-white shadow-2xl">
+    <div className="no-print fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto glass-modal-backdrop p-4 pt-[max(1rem,8vh)]" role="dialog" aria-modal="true" aria-labelledby="archive-search-title">
+      <div className="glass-modal-panel w-full max-w-3xl overflow-hidden rounded-2xl">
         <div className="flex items-center justify-between gap-4 border-b border-[var(--color-ivory-border)] px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-muted-crimson)]">Archive search</p>

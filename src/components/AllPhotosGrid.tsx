@@ -90,7 +90,7 @@ export function AllPhotosGrid({
 
   return (
     <section className="space-y-5">
-      <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4 sm:p-5 space-y-3">
+      <div className="glass-card animate-enter rounded-2xl p-4 sm:p-5 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
             <h2 className="font-serif text-xl font-semibold text-[var(--color-slate-navy)]">
@@ -214,7 +214,7 @@ export function AllPhotosGrid({
       </div>
 
       {visiblePhotos.length === 0 ? (
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-12 text-center">
+        <div className="glass-card animate-enter rounded-2xl p-12 text-center">
           <p className="text-sm text-[var(--color-slate-navy-muted)]">
             No photographs match the selected event filter.
           </p>
@@ -233,7 +233,7 @@ export function AllPhotosGrid({
             return (
               <div
                 key={photo.id}
-                className="bg-white border border-[var(--color-ivory-border)] rounded-xl overflow-hidden flex flex-col hover:border-[var(--color-forest-green)] transition-colors"
+                className="glass-card card-lift animate-enter rounded-2xl overflow-hidden flex flex-col"
               >
                 <button
                   type="button"
@@ -316,7 +316,7 @@ export function AllPhotosGrid({
       )}
 
       {visiblePhotos.length > visibleLimit && (
-        <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="glass-card rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-[var(--color-slate-navy-muted)] tabular-nums">
             Showing {displayedPhotos.length} of {visiblePhotos.length} photos
           </p>

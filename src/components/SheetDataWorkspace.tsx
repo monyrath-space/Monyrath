@@ -395,7 +395,7 @@ export function SheetDataWorkspace({
   return (
     <section className="space-y-6">
       {/* Google Sheets Link & AppSheet Sync Header */}
-      <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-5 sm:p-6">
+      <div className="glass-card animate-enter rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
           <div className="max-w-4xl">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-muted-crimson)]">
@@ -722,7 +722,7 @@ export function SheetDataWorkspace({
       </div>
 
       {/* AppSheet-Style Editable Data Tables */}
-      <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl overflow-hidden">
+      <div className="glass-card animate-enter rounded-2xl overflow-hidden">
         <div className="px-5 sm:px-6 pt-4 border-b border-[var(--color-ivory-border)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-1 overflow-x-auto" role="tablist" aria-label="Database tables">
             <button

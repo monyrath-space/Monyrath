@@ -268,7 +268,7 @@ ${reportAlbums
   return (
     <section className="space-y-5">
       {/* Compact Filter & Export Toolbar */}
-      <div className="no-print bg-white border border-[var(--color-ivory-border)] rounded-xl px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="no-print glass-card animate-enter rounded-2xl px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div>
             <label
@@ -380,7 +380,7 @@ ${reportAlbums
       {/* Compact Narrative & Visual Annual Report Sheet */}
       <div
         id="annual-report-sheet"
-        className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-6 sm:p-8 lg:p-10 print:border-none print:p-0 print:rounded-none space-y-8"
+        className="glass-card-strong animate-enter rounded-2xl p-6 sm:p-8 lg:p-10 print:bg-white print:border-none print:p-0 print:rounded-none space-y-8"
       >
         {/* 1. Asymmetric Executive Narrative Masthead */}
         <header className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 lg:gap-8 pb-7 border-b border-[var(--color-ivory-border)] items-start">

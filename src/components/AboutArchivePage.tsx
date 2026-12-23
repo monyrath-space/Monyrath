@@ -107,14 +107,17 @@ export function AboutArchivePage({
   const reportingNote = page.reportingNote?.trim() || archiveOverview.defaultReportingNote;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-4">
-      <section className="overflow-hidden rounded-2xl border border-[var(--color-forest-border)] bg-white shadow-sm">
-        <div className="border-b border-[var(--color-forest-border)] bg-[var(--color-slate-navy)] px-6 py-7 sm:px-8 sm:py-9 text-white">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--color-champagne-gold)]">About the archive</p>
-          <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-            {page.name}
-          </h1>
-          {page.tagline && <p className="mt-3 max-w-3xl text-base leading-relaxed text-white/85 sm:text-lg">{page.tagline}</p>}
+    <div className="max-w-7xl mx-auto space-y-8 pb-4 animate-enter">
+      <section className="glass-card-strong overflow-hidden rounded-3xl">
+        <div className="relative overflow-hidden border-b border-white/20 bg-gradient-to-br from-[#1c3043]/95 via-[#1f5d52]/92 to-[#1b7a8c]/92 px-6 py-7 sm:px-8 sm:py-9 text-white">
+          <div className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-[#d99130]/35 blur-3xl" aria-hidden="true" />
+          <div className="relative z-10">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f6d27a]">About the archive</p>
+            <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+              {page.name}
+            </h1>
+            {page.tagline && <p className="mt-3 max-w-3xl text-base leading-relaxed text-white/88 sm:text-lg">{page.tagline}</p>}
+          </div>
         </div>
         <div className="grid gap-7 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(260px,0.75fr)]">
           <div>
