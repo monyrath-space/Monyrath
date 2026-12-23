@@ -63,6 +63,8 @@ export function ArchiveSearchModal({
         album.place,
         album.program,
         album.eventDate,
+        album.followUpStatus,
+        album.outcomeObserved,
       ])
     ).slice(0, 8);
     const matchingPhotos = photos.filter((photo) => {

@@ -38,7 +38,11 @@ import type {
   TrashItem,
   TrashItemKind,
 } from '../types';
-import { normalizeCoverImageUrls, sanitizeProfilePhotoUrl } from '../utils/reportLogic';
+import {
+  normalizeCoverImageUrls,
+  normalizeFollowUpStatus,
+  sanitizeProfilePhotoUrl,
+} from '../utils/reportLogic';
 
 export interface ViewerAccessRequest {
   userId: string;
@@ -412,6 +416,8 @@ export async function loadPageBundle(
         program: String(a.program),
         beneficiariesCount: Number(a.beneficiariesCount ?? 0),
         returningParticipants: Number(a.returningParticipants ?? 0),
+        followUpStatus: normalizeFollowUpStatus(a.followUpStatus as string | undefined),
+        outcomeObserved: String(a.outcomeObserved ?? ''),
         driveFolderId: String(a.driveFolderId ?? ''),
         photoCount: Number(a.photoCount ?? 0),
         coverPhotoUrl: String(a.coverPhotoUrl ?? ''),
@@ -607,6 +613,8 @@ export async function saveAlbumDoc(
         program: album.program.slice(0, 120),
         beneficiariesCount: Math.max(0, Math.round(album.beneficiariesCount || 0)),
         returningParticipants: Math.max(0, Math.round(album.returningParticipants || 0)),
+        followUpStatus: normalizeFollowUpStatus(album.followUpStatus),
+        outcomeObserved: (album.outcomeObserved ?? '').trim().slice(0, 1500),
         driveFolderId: album.driveFolderId.slice(0, 200),
         photoCount: Math.max(0, Math.round(album.photoCount || 0)),
         coverPhotoUrl: album.coverPhotoUrl.slice(0, 1000),
@@ -623,6 +631,8 @@ export async function saveAlbumDoc(
         program: album.program.slice(0, 120),
         beneficiariesCount: Math.max(0, Math.round(album.beneficiariesCount || 0)),
         returningParticipants: Math.max(0, Math.round(album.returningParticipants || 0)),
+        followUpStatus: normalizeFollowUpStatus(album.followUpStatus),
+        outcomeObserved: (album.outcomeObserved ?? '').trim().slice(0, 1500),
         driveFolderId: album.driveFolderId.slice(0, 200),
         photoCount: Math.max(0, Math.round(album.photoCount || 0)),
         coverPhotoUrl: album.coverPhotoUrl.slice(0, 1000),
@@ -783,6 +793,8 @@ function sanitizeAlbumForStorage(album: EventAlbum) {
     program: album.program.slice(0, 120),
     beneficiariesCount: Math.max(0, Math.round(album.beneficiariesCount || 0)),
     returningParticipants: Math.max(0, Math.round(album.returningParticipants || 0)),
+    followUpStatus: normalizeFollowUpStatus(album.followUpStatus),
+    outcomeObserved: (album.outcomeObserved ?? '').trim().slice(0, 1500),
     driveFolderId: album.driveFolderId.slice(0, 200),
     photoCount: Math.max(0, Math.round(album.photoCount || 0)),
     coverPhotoUrl: album.coverPhotoUrl.slice(0, 1000),

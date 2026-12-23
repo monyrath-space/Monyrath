@@ -1171,3 +1171,141 @@ test('profile photo URL sanitization, initials, validation, and Sheets round-tri
   assert.equal(monyrath.coordinatorPhotoUrl, 'https://example.org/monyrath.jpg');
 });
 
+test('outcome tracking separates activities completed from early change and proven community results', async () => {
+  const {
+    SHEET_HEADERS,
+    albumsToRows,
+    buildCsvReport,
+    computeAnnualNarrativeSummary,
+    computeAnnualSummaryStats,
+    filterAndSortAlbums,
+    isProvenOutcomeStatus,
+    mergePulledAlbumsWithExisting,
+    normalizeFollowUpStatus,
+    rowsToAlbums,
+    validateAlbumInput,
+  } = await import('./reportLogic');
+
+  assert.equal(normalizeFollowUpStatus(undefined), 'Activity Completed');
+  assert.equal(normalizeFollowUpStatus('Community Sustained'), 'Community Sustained');
+  assert.equal(normalizeFollowUpStatus('verified outcome'), 'Verified Outcome');
+  assert.equal(normalizeFollowUpStatus('early change seen'), 'Early Change Seen');
+  assert.equal(isProvenOutcomeStatus('Activity Completed'), false);
+  assert.equal(isProvenOutcomeStatus('Early Change Seen'), false);
+  assert.equal(isProvenOutcomeStatus('Verified Outcome'), true);
+  assert.equal(isProvenOutcomeStatus('Community Sustained'), true);
+
+  assert.equal(
+    validateAlbumInput({
+      title: 'Follow-up water check',
+      description: 'Tested borehole pump and chlorine residual.',
+      eventDate: '2026-09-10',
+      place: 'Kumi',
+      program: 'Clean Water',
+      beneficiariesCount: 120,
+      followUpStatus: 'Verified Outcome',
+      outcomeObserved: 'Zero breakdown days in 90 days; clinic diarrhea cases fell by half.',
+    }),
+    null
+  );
+
+  assert.match(
+    validateAlbumInput({
+      title: 'Follow-up water check',
+      description: 'Tested borehole pump.',
+      eventDate: '2026-09-10',
+      place: 'Kumi',
+      program: 'Clean Water',
+      beneficiariesCount: 120,
+      outcomeObserved: 'a'.repeat(1501),
+    }) ?? '',
+    /1,500 characters/i
+  );
+
+  const trackedAlbums: EventAlbum[] = [
+    {
+      ...sampleAlbums[0],
+      followUpStatus: 'Community Sustained',
+      outcomeObserved: 'Village water committee collected 100% of monthly maintenance dues for 6 months.',
+    },
+    {
+      ...sampleAlbums[1],
+      eventDate: '2026-05-12',
+      followUpStatus: 'Early Change Seen',
+      outcomeObserved: '72% of families returned for second reading circle.',
+    },
+    {
+      ...sampleAlbums[2],
+      followUpStatus: 'Activity Completed',
+      outcomeObserved: '',
+    },
+  ];
+
+  const stats = computeAnnualSummaryStats(trackedAlbums, samplePhotos, '2026');
+  assert.equal(stats.totalEvents, 3);
+  assert.equal(stats.outcomeSummary.activityOnlyCount, 1);
+  assert.equal(stats.outcomeSummary.earlyChangeCount, 1);
+  assert.equal(stats.outcomeSummary.verifiedOutcomeCount, 0);
+  assert.equal(stats.outcomeSummary.communitySustainedCount, 1);
+  assert.equal(stats.outcomeSummary.provenResultsCount, 1);
+  assert.equal(stats.outcomeSummary.followUpTrackedCount, 2);
+  assert.equal(stats.outcomeSummary.documentedOutcomeNotesCount, 2);
+  assert.equal(stats.outcomeSummary.provenResultsBeneficiaries, 420);
+  assert.equal(stats.outcomeSummary.earlyChangeBeneficiaries, 185);
+  assert.equal(stats.outcomeSummary.activityOnlyBeneficiaries, 310);
+  assert.equal(stats.outcomeSummary.provenResultsRatePct, 33);
+
+  const narrative = computeAnnualNarrativeSummary(trackedAlbums, stats, '2026');
+  assert.match(narrative.narrativeParagraph, /Separating activities completed from proven results/i);
+  assert.equal(narrative.outcomeHighlights.length, 2);
+  assert.equal(narrative.outcomeHighlights[0].followUpStatus, 'Community Sustained');
+
+  // Filtering / search checks outcomeObserved and followUpStatus
+  const matchesByOutcome = filterAndSortAlbums(trackedAlbums, {
+    year: 'all',
+    program: 'all',
+    query: 'maintenance dues',
+  });
+  assert.equal(matchesByOutcome.length, 1);
+  assert.equal(matchesByOutcome[0].id, 'alb_1');
+
+  const matchesByStatus = filterAndSortAlbums(trackedAlbums, {
+    year: 'all',
+    program: 'all',
+    query: 'Early Change Seen',
+  });
+  assert.equal(matchesByStatus.length, 1);
+  assert.equal(matchesByStatus[0].id, 'alb_2');
+
+  // CSV includes Follow-Up Status and Outcome / Change Observed
+  const csv = buildCsvReport(trackedAlbums, samplePhotos, 'Horizon NGO', '2026');
+  assert.match(csv, /Follow-Up Status,Outcome \/ Change Observed/);
+  assert.match(csv, /Community Sustained/);
+  assert.match(csv, /maintenance dues/);
+
+  // AppSheet column compatibility: indices 0..11 untouched, 12..13 appended
+  assert.equal(SHEET_HEADERS.Events[11], 'submittedBy');
+  assert.equal(SHEET_HEADERS.Events[12], 'followUpStatus');
+  assert.equal(SHEET_HEADERS.Events[13], 'outcomeObserved');
+
+  const rows = albumsToRows(trackedAlbums, samplePhotos);
+  const parsedAlbums = rowsToAlbums(rows, 'u1');
+  assert.equal(parsedAlbums[0].followUpStatus, 'Community Sustained');
+  assert.match(parsedAlbums[0].outcomeObserved ?? '', /maintenance dues/);
+  assert.equal(parsedAlbums[1].followUpStatus, 'Early Change Seen');
+  assert.equal(parsedAlbums[2].followUpStatus, 'Activity Completed');
+
+  // Pulling from a legacy 12-column AppSheet Google Sheet keeps website outcomes intact
+  const legacy12Headers = SHEET_HEADERS.Events.slice(0, 12) as unknown as string[];
+  const legacyRows = [
+    legacy12Headers,
+    ...rows.slice(1).map((row) => row.slice(0, 12)),
+  ];
+  const pulledLegacy = rowsToAlbums(legacyRows, 'u1');
+  const merged = mergePulledAlbumsWithExisting(trackedAlbums, pulledLegacy, legacy12Headers);
+  assert.equal(merged[0].followUpStatus, 'Community Sustained');
+  assert.match(merged[0].outcomeObserved ?? '', /maintenance dues/);
+  assert.equal(merged[1].followUpStatus, 'Early Change Seen');
+});
+
+

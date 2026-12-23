@@ -10,8 +10,12 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { AlbumPhoto, BatchUploadProgressState, EventAlbum } from '../types';
-import { PROGRAM_OPTIONS, sanitizeDriveFolderName } from '../utils/reportLogic';
+import type { AlbumPhoto, BatchUploadProgressState, EventAlbum, FollowUpStatus } from '../types';
+import {
+  FOLLOW_UP_STATUS_OPTIONS,
+  PROGRAM_OPTIONS,
+  sanitizeDriveFolderName,
+} from '../utils/reportLogic';
 import { hashImageFile, normalizeContentHash } from '../utils/photoDuplicateLogic';
 
 export interface StagedPhotoFile {
@@ -54,6 +58,8 @@ interface UploadPhotosModalProps {
       program: string;
       beneficiariesCount: number;
       returningParticipants?: number;
+      followUpStatus?: FollowUpStatus;
+      outcomeObserved?: string;
     };
     stagedPhotos: StagedPhotoFile[];
     onProgress?: (progress: BatchUploadProgressState) => void;
@@ -84,6 +90,8 @@ export function UploadPhotosModal({
   const [newDescription, setNewDescription] = useState('');
   const [newBeneficiaries, setNewBeneficiaries] = useState('0');
   const [newReturning, setNewReturning] = useState('0');
+  const [newFollowUpStatus, setNewFollowUpStatus] = useState<FollowUpStatus>('Activity Completed');
+  const [newOutcomeObserved, setNewOutcomeObserved] = useState('');
   const [staged, setStaged] = useState<StagedPhotoFile[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -116,6 +124,8 @@ export function UploadPhotosModal({
     setNewDescription('');
     setNewBeneficiaries('0');
     setNewReturning('0');
+    setNewFollowUpStatus('Activity Completed');
+    setNewOutcomeObserved('');
   }, [isOpen, albums, initialAlbumId, projectNames]);
 
   if (!isOpen) return null;
@@ -281,6 +291,8 @@ export function UploadPhotosModal({
                 program: chosenProject,
                 beneficiariesCount: Math.max(0, Number(newBeneficiaries || 0)),
                 returningParticipants: Math.max(0, Number(newReturning || 0)),
+                followUpStatus: newFollowUpStatus,
+                outcomeObserved: newOutcomeObserved.trim(),
               }
             : undefined,
         stagedPhotos: stagedToUpload,
@@ -743,6 +755,45 @@ export function UploadPhotosModal({
                     placeholder="Brief report description of this field event..."
                     className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                   />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-3 pt-1">
+                  <div>
+                    <label
+                      htmlFor="quick-event-followup"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      Follow-Up Status
+                    </label>
+                    <select
+                      id="quick-event-followup"
+                      value={newFollowUpStatus}
+                      onChange={(e) => setNewFollowUpStatus(e.target.value as FollowUpStatus)}
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    >
+                      {FOLLOW_UP_STATUS_OPTIONS.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="quick-event-outcome"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      Outcome / Change Observed (Optional)
+                    </label>
+                    <input
+                      id="quick-event-outcome"
+                      type="text"
+                      value={newOutcomeObserved}
+                      onChange={(e) => setNewOutcomeObserved(e.target.value)}
+                      placeholder="Add later after follow-up, or record verified change now..."
+                      maxLength={1500}
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    />
+                  </div>
                 </div>
               </div>
             )}

@@ -36,6 +36,7 @@ export interface PulledSpreadsheetResult {
   albums: EventAlbum[];
   photos: AlbumPhoto[];
   annualTargets: AnnualProjectTarget[];
+  eventHeaderRow?: string[];
   hasData: boolean;
   presentTabs: {
     pageInfo: boolean;
@@ -379,6 +380,7 @@ export async function pullAllFromSpreadsheet(params: {
     albums,
     photos,
     annualTargets,
+    eventHeaderRow: eventRows[0] ?? [],
     hasData,
     presentTabs: {
       pageInfo: Boolean(pageTab),
@@ -453,6 +455,7 @@ export async function pullPublicSpreadsheetFallback(params: {
     albums,
     photos,
     annualTargets,
+    eventHeaderRow: eventRows?.[0] ?? [],
     hasData,
     presentTabs: {
       pageInfo: Boolean(pageRows),

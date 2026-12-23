@@ -6,6 +6,7 @@ import {
   computeScopedProjectTargetBreakdown,
   formatEventReachLabel,
   formatReadableDate,
+  normalizeFollowUpStatus,
 } from './reportLogic';
 
 const SLOT_CANVAS_W = 960;
@@ -411,6 +412,36 @@ export async function exportAnnualSummaryPdf(params: {
     y += retPrep.lines.length * 13 + 8;
   }
 
+  if (stats.totalEvents > 0) {
+    const outcomeSummarySpec: TextStyleSpec = {
+      fontSize: 9,
+      lineHeight: 13,
+      fontWeight: 'bold',
+      fontFamily: 'sans',
+      colorRgb: [22, 101, 52],
+    };
+    const {
+      provenResultsCount,
+      provenResultsRatePct,
+      provenResultsBeneficiaries,
+      earlyChangeCount,
+      activityOnlyCount,
+    } = stats.outcomeSummary;
+    const outcomeSummaryLine = `Activities vs. Proven Results: ${provenResultsCount}/${stats.totalEvents} events verified/sustained (${provenResultsRatePct}%, ${provenResultsBeneficiaries.toLocaleString()} reached)  ·  ${earlyChangeCount} early change seen  ·  ${activityOnlyCount} initial activity only`;
+    const outcomePrep = preparePdfTextLines(pdf, outcomeSummaryLine, contentWidth, outcomeSummarySpec);
+    ensureSpace(outcomePrep.lines.length * 13 + 8);
+    drawPdfTextLines(
+      pdf,
+      outcomePrep.lines,
+      margin,
+      y,
+      contentWidth,
+      outcomeSummarySpec,
+      outcomePrep.usesKhmer
+    );
+    y += outcomePrep.lines.length * 13 + 8;
+  }
+
   const { rows: targetedRows } = computeScopedProjectTargetBreakdown(
     projects,
     albums,
@@ -527,7 +558,8 @@ export async function exportAnnualSummaryPdf(params: {
       colorRgb: [71, 85, 105],
     };
     const reachLabel = formatEventReachLabel(album) || '0 reached';
-    const albumMetaText = `${formatReadableDate(album.eventDate)}  ·  ${album.place}  ·  ${reachLabel}`;
+    const followUpLabel = normalizeFollowUpStatus(album.followUpStatus);
+    const albumMetaText = `${formatReadableDate(album.eventDate)}  ·  ${album.place}  ·  ${reachLabel}  ·  ${followUpLabel}`;
     const albumMetaPrep = preparePdfTextLines(pdf, albumMetaText, contentWidth, albumMetaSpec);
     drawPdfTextLines(
       pdf,
@@ -549,7 +581,36 @@ export async function exportAnnualSummaryPdf(params: {
       albumDescSpec,
       descPrep.usesKhmer
     );
-    y += descPrep.lines.length * 15 + 12;
+    y += descPrep.lines.length * 15 + 8;
+
+    const cleanOutcome = (album.outcomeObserved ?? '').trim();
+    if (cleanOutcome) {
+      const outcomeSpec: TextStyleSpec = {
+        fontSize: 9.5,
+        lineHeight: 14,
+        fontWeight: 'bold',
+        fontFamily: 'sans',
+        colorRgb: [22, 101, 52],
+      };
+      const outcomePrep = preparePdfTextLines(
+        pdf,
+        `Outcome / Change Observed (${followUpLabel}): ${cleanOutcome}`,
+        contentWidth,
+        outcomeSpec
+      );
+      ensureSpace(outcomePrep.lines.length * 14 + 8);
+      drawPdfTextLines(
+        pdf,
+        outcomePrep.lines,
+        margin,
+        y,
+        contentWidth,
+        outcomeSpec,
+        outcomePrep.usesKhmer
+      );
+      y += outcomePrep.lines.length * 14 + 8;
+    }
+    y += 4;
 
     // Render ALL photos in deterministic 2-column 4:3 grid with fixed frame & crop
     if (albumPhotos.length > 0) {
@@ -723,7 +784,8 @@ export async function exportSingleAlbumPdf(params: {
     colorRgb: [75, 94, 113],
   };
   const singleReachLabel = formatEventReachLabel(album) || '0 reached';
-  const singleMetaText = `${dateRangeLabel}  ·  ${album.place}  ·  ${singleReachLabel}  ·  ${albumPhotos.length} photos`;
+  const singleFollowUpStatus = normalizeFollowUpStatus(album.followUpStatus);
+  const singleMetaText = `${dateRangeLabel}  ·  ${album.place}  ·  ${singleReachLabel}  ·  ${albumPhotos.length} photos  ·  ${singleFollowUpStatus}`;
   const singleMetaPrep = preparePdfTextLines(pdf, singleMetaText, contentWidth, singleMetaSpec);
   drawPdfTextLines(
     pdf,
@@ -760,7 +822,38 @@ export async function exportSingleAlbumPdf(params: {
       singleDescSpec,
       singleDescPrep.usesKhmer
     );
-    y += singleDescPrep.lines.length * 15 + 16;
+    y += singleDescPrep.lines.length * 15 + 12;
+  }
+
+  const singleOutcome = (album.outcomeObserved ?? '').trim();
+  if (singleOutcome || singleFollowUpStatus !== 'Activity Completed') {
+    const singleOutcomeSpec: TextStyleSpec = {
+      fontSize: 10,
+      lineHeight: 14.5,
+      fontWeight: 'bold',
+      fontFamily: 'sans',
+      colorRgb: [22, 101, 52],
+    };
+    const singleOutcomeText = singleOutcome
+      ? `Outcome / Change Observed (${singleFollowUpStatus}): ${singleOutcome}`
+      : `Follow-Up Status: ${singleFollowUpStatus} — awaiting outcome observation note.`;
+    const singleOutcomePrep = preparePdfTextLines(
+      pdf,
+      singleOutcomeText,
+      contentWidth,
+      singleOutcomeSpec
+    );
+    ensureSpace(singleOutcomePrep.lines.length * 14.5 + 12);
+    drawPdfTextLines(
+      pdf,
+      singleOutcomePrep.lines,
+      margin,
+      y,
+      contentWidth,
+      singleOutcomeSpec,
+      singleOutcomePrep.usesKhmer
+    );
+    y += singleOutcomePrep.lines.length * 14.5 + 12;
   }
 
   const colCount: 2 | 3 = columns === 3 ? 3 : 2;

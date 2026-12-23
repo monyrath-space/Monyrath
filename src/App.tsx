@@ -115,7 +115,9 @@ import {
   getPageCoverImageUrls,
   getProjectNamesList,
   isUnresolvedAppSheetPhoto,
+  mergePulledAlbumsWithExisting,
   normalizeCoverImageUrls,
+  normalizeFollowUpStatus,
   parseShareIdFromSearch,
   resolveCanonicalProgramName,
   sanitizeDriveFolderName,
@@ -1671,10 +1673,14 @@ export default function App() {
       }
 
       let nextAlbums: EventAlbum[];
+      const sanitizedFollowUpStatus = normalizeFollowUpStatus(input.followUpStatus);
+      const sanitizedOutcomeObserved = (input.outcomeObserved ?? '').trim().slice(0, 1500);
       if (existing) {
         const updated: EventAlbum = {
           ...existing,
           ...input,
+          followUpStatus: sanitizedFollowUpStatus,
+          outcomeObserved: sanitizedOutcomeObserved,
           coverPhotoUrl:
             input.coverPhotoUrl !== undefined ? input.coverPhotoUrl : existing.coverPhotoUrl,
           driveFolderId,
@@ -1690,6 +1696,8 @@ export default function App() {
           id: generateSafeId('alb'),
           ownerId: user?.uid ?? page.ownerId,
           ...input,
+          followUpStatus: sanitizedFollowUpStatus,
+          outcomeObserved: sanitizedOutcomeObserved,
           driveFolderId,
           photoCount: 0,
           coverPhotoUrl: input.coverPhotoUrl ?? '',
@@ -1758,6 +1766,8 @@ export default function App() {
         id: generateSafeId('alb'),
         ownerId: user?.uid ?? page.ownerId,
         ...params.newEventInput,
+        followUpStatus: normalizeFollowUpStatus(params.newEventInput.followUpStatus),
+        outcomeObserved: (params.newEventInput.outcomeObserved ?? '').trim().slice(0, 1500),
         driveFolderId: eventFolderId,
         photoCount: 0,
         coverPhotoUrl: '',
@@ -2378,9 +2388,14 @@ export default function App() {
       setLastSyncedAt(syncTimestamp);
 
       if (result.hasData) {
-        const diff = diffSyncedRecords(
+        const pulledAlbums = mergePulledAlbumsWithExisting(
           albumsRef.current,
           result.albums,
+          result.eventHeaderRow ?? []
+        );
+        const diff = diffSyncedRecords(
+          albumsRef.current,
+          pulledAlbums,
           photosRef.current,
           acceptedPhotos,
           projectsRef.current,
@@ -2399,7 +2414,7 @@ export default function App() {
           }
         }
         if (diff.changedProjects.length > 0) setProjects(result.projects);
-        if (diff.changedAlbums.length > 0) setAlbums(result.albums);
+        if (diff.changedAlbums.length > 0) setAlbums(pulledAlbums);
         if (diff.changedPhotos.length > 0) setPhotos(acceptedPhotos);
 
         if (diff.addedAlbums.length > 0 || diff.addedPhotosCount > 0) {
@@ -2425,7 +2440,7 @@ export default function App() {
         if (!options.silent) {
           setStatusBanner({
             type: 'success',
-            text: `Linked & loaded ${result.projects.length} project(s), ${result.albums.length} event(s), ${acceptedPhotos.length} photo(s), and ${result.annualTargets.length} annual target(s) from Google Sheets.${sheetDuplicates.length > 0 ? ` ${sheetDuplicates.length} exact duplicate photo(s) were kept in the Sheet but not added to the website.` : ''}`,
+            text: `Linked & loaded ${result.projects.length} project(s), ${pulledAlbums.length} event(s), ${acceptedPhotos.length} photo(s), and ${result.annualTargets.length} annual target(s) from Google Sheets.${sheetDuplicates.length > 0 ? ` ${sheetDuplicates.length} exact duplicate photo(s) were kept in the Sheet but not added to the website.` : ''}`,
           });
         } else if (sheetDuplicates.length > 0) {
           setStatusBanner({

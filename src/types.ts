@@ -90,6 +90,12 @@ export interface NgoProject {
   communityFocalPeople?: CommunityFocalPerson[];
 }
 
+export type FollowUpStatus =
+  | 'Activity Completed'
+  | 'Early Change Seen'
+  | 'Verified Outcome'
+  | 'Community Sustained';
+
 export interface EventAlbum {
   id: string;
   ownerId: string;
@@ -104,6 +110,8 @@ export interface EventAlbum {
   program: string;
   beneficiariesCount: number;
   returningParticipants?: number;
+  followUpStatus?: FollowUpStatus;
+  outcomeObserved?: string;
   driveFolderId: string;
   photoCount: number;
   coverPhotoUrl: string;
@@ -139,6 +147,20 @@ export interface AlbumFilterState {
   query: string;
 }
 
+export interface OutcomeBreakdownStats {
+  activityOnlyCount: number;
+  earlyChangeCount: number;
+  verifiedOutcomeCount: number;
+  communitySustainedCount: number;
+  provenResultsCount: number;
+  followUpTrackedCount: number;
+  documentedOutcomeNotesCount: number;
+  activityOnlyBeneficiaries: number;
+  earlyChangeBeneficiaries: number;
+  provenResultsBeneficiaries: number;
+  provenResultsRatePct: number;
+}
+
 export interface AnnualSummaryStats {
   totalEvents: number;
   totalPhotos: number;
@@ -147,6 +169,7 @@ export interface AnnualSummaryStats {
   totalReturningParticipants: number;
   totalAttendance: number;
   places: string[];
+  outcomeSummary: OutcomeBreakdownStats;
   programBreakdown: Array<{
     program: string;
     events: number;
@@ -164,6 +187,8 @@ export interface AlbumFormInput {
   program: string;
   beneficiariesCount: number;
   returningParticipants?: number;
+  followUpStatus?: FollowUpStatus;
+  outcomeObserved?: string;
 }
 
 export interface ProjectFormInput {

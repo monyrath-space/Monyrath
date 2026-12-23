@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Check, FolderOpen, ImagePlus, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
-import type { AlbumFormInput, AlbumPhoto, EventAlbum } from '../types';
+import type { AlbumFormInput, AlbumPhoto, EventAlbum, FollowUpStatus } from '../types';
 import {
   extractDriveFileIdFromUrl,
+  FOLLOW_UP_STATUS_OPTIONS,
   formatEventReachLabel,
   formatReadableDate,
+  isProvenOutcomeStatus,
+  normalizeFollowUpStatus,
   validateAlbumInput,
 } from '../utils/reportLogic';
 import { ResilientPhoto } from './ResilientPhoto';
@@ -46,6 +49,10 @@ export function AlbumFeedCard({
     String(album.returningParticipants ?? 0)
   );
   const [description, setDescription] = useState(album.description);
+  const [followUpStatus, setFollowUpStatus] = useState<FollowUpStatus>(
+    normalizeFollowUpStatus(album.followUpStatus)
+  );
+  const [outcomeObserved, setOutcomeObserved] = useState(album.outcomeObserved ?? '');
   const [isAddingProject, setIsAddingProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -59,6 +66,8 @@ export function AlbumFeedCard({
     setBeneficiariesCount(String(album.beneficiariesCount ?? 0));
     setReturningParticipants(String(album.returningParticipants ?? 0));
     setDescription(album.description);
+    setFollowUpStatus(normalizeFollowUpStatus(album.followUpStatus));
+    setOutcomeObserved(album.outcomeObserved ?? '');
   }, [album]);
 
   const coverDriveId = album.coverPhotoUrl ? extractDriveFileIdFromUrl(album.coverPhotoUrl) : '';
@@ -98,6 +107,8 @@ export function AlbumFeedCard({
       program: finalProject,
       beneficiariesCount: Number.isNaN(parsedBeneficiaries) ? -1 : parsedBeneficiaries,
       returningParticipants: Number.isNaN(parsedReturning) ? -1 : parsedReturning,
+      followUpStatus,
+      outcomeObserved: outcomeObserved.trim(),
     };
 
     const validationErr = validateAlbumInput(input);
@@ -290,6 +301,40 @@ export function AlbumFeedCard({
               />
             </div>
 
+            <div className="grid grid-cols-1 gap-3 pt-1 border-t border-[var(--color-ivory-border)]">
+              <div>
+                <label htmlFor={`inline-followup-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
+                  Follow-Up Status
+                </label>
+                <select
+                  id={`inline-followup-${album.id}`}
+                  value={followUpStatus}
+                  onChange={(e) => setFollowUpStatus(e.target.value as FollowUpStatus)}
+                  className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                >
+                  {FOLLOW_UP_STATUS_OPTIONS.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={`inline-outcome-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
+                  Outcome / Change Observed
+                </label>
+                <textarea
+                  id={`inline-outcome-${album.id}`}
+                  rows={2}
+                  value={outcomeObserved}
+                  onChange={(e) => setOutcomeObserved(e.target.value)}
+                  placeholder="Describe verified community results or changes seen after follow-up..."
+                  maxLength={1500}
+                  className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                />
+              </div>
+            </div>
+
             <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
@@ -379,6 +424,39 @@ export function AlbumFeedCard({
             <p className="mt-2.5 text-[13px] leading-relaxed text-[var(--color-slate-navy-muted)] line-clamp-3">
               {album.description}
             </p>
+
+            {(album.outcomeObserved?.trim() ||
+              normalizeFollowUpStatus(album.followUpStatus) !== 'Activity Completed') && (
+              <div className="mt-2.5 rounded-lg border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/80 px-3 py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-slate-navy)]">
+                    Outcome / Change Observed
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
+                      isProvenOutcomeStatus(album.followUpStatus)
+                        ? 'text-emerald-800'
+                        : 'text-amber-800'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-xs ${
+                        isProvenOutcomeStatus(album.followUpStatus)
+                          ? 'bg-emerald-600'
+                          : 'bg-amber-600'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {normalizeFollowUpStatus(album.followUpStatus)}
+                  </span>
+                </div>
+                {album.outcomeObserved?.trim() && (
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--color-slate-navy-ink)] line-clamp-2">
+                    {album.outcomeObserved}
+                  </p>
+                )}
+              </div>
+            )}
           </>
         )}
       </div>

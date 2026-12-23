@@ -9,8 +9,10 @@ import type {
   CommunityFocalPerson,
   EventAlbum,
   FocalPersonStatus,
+  FollowUpStatus,
   NgoPage,
   NgoProject,
+  OutcomeBreakdownStats,
   ProjectFormInput,
   ProjectStatus,
   ProjectTeamMember,
@@ -24,6 +26,41 @@ export const PROGRAM_OPTIONS = [
   'Emergency Relief',
   'Youth & Women',
 ] as const;
+
+export const FOLLOW_UP_STATUS_OPTIONS: readonly FollowUpStatus[] = [
+  'Activity Completed',
+  'Early Change Seen',
+  'Verified Outcome',
+  'Community Sustained',
+] as const;
+
+const VALID_FOLLOW_UP_STATUSES = new Set<FollowUpStatus>(FOLLOW_UP_STATUS_OPTIONS);
+
+export function normalizeFollowUpStatus(raw: string | undefined): FollowUpStatus {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return 'Activity Completed';
+  if (VALID_FOLLOW_UP_STATUSES.has(trimmed as FollowUpStatus)) {
+    return trimmed as FollowUpStatus;
+  }
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('sustain')) return 'Community Sustained';
+  if (lower.includes('verif') || lower === 'proven' || lower === 'outcome') {
+    return 'Verified Outcome';
+  }
+  if (lower.includes('early') || lower.includes('emerging') || lower.includes('initial')) {
+    return 'Early Change Seen';
+  }
+  return 'Activity Completed';
+}
+
+export function isProvenOutcomeStatus(status: FollowUpStatus | undefined): boolean {
+  const normalized = normalizeFollowUpStatus(status);
+  return normalized === 'Verified Outcome' || normalized === 'Community Sustained';
+}
+
+export function hasFollowUpProgress(status: FollowUpStatus | undefined): boolean {
+  return normalizeFollowUpStatus(status) !== 'Activity Completed';
+}
 
 export const MAX_COVER_IMAGES = 12;
 
@@ -151,7 +188,8 @@ export function filterAndSortAlbums(
       }
       if (q.length > 0) {
         const canonicalProj = resolveCanonicalProgramName(album.program, projects);
-        const hay = `${album.title} ${album.description} ${album.place} ${album.program} ${canonicalProj}`.toLowerCase();
+        const followUpLabel = normalizeFollowUpStatus(album.followUpStatus);
+        const hay = `${album.title} ${album.description} ${album.place} ${album.program} ${canonicalProj} ${followUpLabel} ${album.outcomeObserved ?? ''}`.toLowerCase();
         if (!hay.includes(q)) {
           return false;
         }
@@ -196,6 +234,14 @@ export function computeAnnualSummaryStats(
 
   let totalBeneficiaries = 0;
   let totalReturningParticipants = 0;
+  let activityOnlyCount = 0;
+  let earlyChangeCount = 0;
+  let verifiedOutcomeCount = 0;
+  let communitySustainedCount = 0;
+  let documentedOutcomeNotesCount = 0;
+  let activityOnlyBeneficiaries = 0;
+  let earlyChangeBeneficiaries = 0;
+  let provenResultsBeneficiaries = 0;
 
   for (const album of filteredAlbums) {
     const cleanPlace = album.place.trim();
@@ -210,6 +256,24 @@ export function computeAnnualSummaryStats(
       : 0;
     totalBeneficiaries += ben;
     totalReturningParticipants += ret;
+
+    const status = normalizeFollowUpStatus(album.followUpStatus);
+    if (status === 'Community Sustained') {
+      communitySustainedCount += 1;
+      provenResultsBeneficiaries += ben;
+    } else if (status === 'Verified Outcome') {
+      verifiedOutcomeCount += 1;
+      provenResultsBeneficiaries += ben;
+    } else if (status === 'Early Change Seen') {
+      earlyChangeCount += 1;
+      earlyChangeBeneficiaries += ben;
+    } else {
+      activityOnlyCount += 1;
+      activityOnlyBeneficiaries += ben;
+    }
+    if ((album.outcomeObserved ?? '').trim().length > 0) {
+      documentedOutcomeNotesCount += 1;
+    }
 
     const canonicalProgram = resolveCanonicalProgramName(album.program, projects);
     const existing = programMap.get(canonicalProgram) ?? {
@@ -247,6 +311,27 @@ export function computeAnnualSummaryStats(
     (a, b) => b.events - a.events || a.program.localeCompare(b.program)
   );
 
+  const provenResultsCount = verifiedOutcomeCount + communitySustainedCount;
+  const followUpTrackedCount = earlyChangeCount + provenResultsCount;
+  const provenResultsRatePct =
+    filteredAlbums.length > 0
+      ? Math.round((provenResultsCount / filteredAlbums.length) * 100)
+      : 0;
+
+  const outcomeSummary: OutcomeBreakdownStats = {
+    activityOnlyCount,
+    earlyChangeCount,
+    verifiedOutcomeCount,
+    communitySustainedCount,
+    provenResultsCount,
+    followUpTrackedCount,
+    documentedOutcomeNotesCount,
+    activityOnlyBeneficiaries,
+    earlyChangeBeneficiaries,
+    provenResultsBeneficiaries,
+    provenResultsRatePct,
+  };
+
   return {
     totalEvents: filteredAlbums.length,
     totalPhotos: filteredPhotos.length,
@@ -255,6 +340,7 @@ export function computeAnnualSummaryStats(
     totalReturningParticipants,
     totalAttendance: totalBeneficiaries + totalReturningParticipants,
     places: Array.from(placeSet).sort((a, b) => a.localeCompare(b)),
+    outcomeSummary,
     programBreakdown,
   };
 }
@@ -334,6 +420,15 @@ export function validateAlbumInput(input: AlbumFormInput): string | null {
     (!Number.isFinite(input.returningParticipants) || input.returningParticipants < 0)
   ) {
     return 'Returning participants must be zero or a positive number.';
+  }
+  if (
+    input.followUpStatus !== undefined &&
+    !VALID_FOLLOW_UP_STATUSES.has(input.followUpStatus)
+  ) {
+    return 'Follow-up status must be Activity Completed, Early Change Seen, Verified Outcome, or Community Sustained.';
+  }
+  if ((input.outcomeObserved ?? '').trim().length > 1500) {
+    return 'Outcome / change observed must be 1,500 characters or fewer.';
   }
   return null;
 }
@@ -592,6 +687,8 @@ export function buildCsvReport(
     'Returning Participants',
     'Total Attendance',
     'Photo Count',
+    'Follow-Up Status',
+    'Outcome / Change Observed',
     'Description',
     'Google Drive Folder ID',
   ];
@@ -614,6 +711,8 @@ export function buildCsvReport(
         returningCount,
         uniqueReached + returningCount,
         albumPhotoCount,
+        normalizeFollowUpStatus(album.followUpStatus),
+        album.outcomeObserved?.trim() ?? '',
         album.description,
         album.driveFolderId || 'Local Archive',
       ]
@@ -852,6 +951,17 @@ export function parseGvizTableToRows(gvizText: string): string[][] {
   }
 }
 
+export interface OutcomeHighlightItem {
+  albumId: string;
+  title: string;
+  eventDate: string;
+  place: string;
+  program: string;
+  followUpStatus: FollowUpStatus;
+  outcomeObserved: string;
+  beneficiariesCount: number;
+}
+
 export interface AnnualNarrativeSummary {
   narrativeParagraph: string;
   dateSpanLabel: string;
@@ -881,6 +991,7 @@ export interface AnnualNarrativeSummary {
     events: number;
     beneficiaries: number;
   }>;
+  outcomeHighlights: OutcomeHighlightItem[];
 }
 
 const MONTH_NAMES = [
@@ -989,6 +1100,31 @@ export function computeAnnualNarrativeSummary(
     )
     .slice(0, 5);
 
+  const statusRank: Record<FollowUpStatus, number> = {
+    'Community Sustained': 4,
+    'Verified Outcome': 3,
+    'Early Change Seen': 2,
+    'Activity Completed': 1,
+  };
+
+  const outcomeHighlights: OutcomeHighlightItem[] = filteredAlbums
+    .map((album) => ({
+      albumId: album.id,
+      title: album.title,
+      eventDate: album.eventDate,
+      place: album.place,
+      program: album.program,
+      followUpStatus: normalizeFollowUpStatus(album.followUpStatus),
+      outcomeObserved: (album.outcomeObserved ?? '').trim(),
+      beneficiariesCount: Math.max(0, Math.round(album.beneficiariesCount || 0)),
+    }))
+    .filter((item) => item.outcomeObserved.length > 0 || item.followUpStatus !== 'Activity Completed')
+    .sort(
+      (a, b) =>
+        statusRank[b.followUpStatus] - statusRank[a.followUpStatus] ||
+        b.eventDate.localeCompare(a.eventDate)
+    );
+
   let narrativeParagraph: string;
   if (totalEvents === 0) {
     narrativeParagraph = `No field events were documented for ${periodLabel} under the current filter. Select another year or program focus above to inspect field impact chronicles.`;
@@ -1010,7 +1146,18 @@ export function computeAnnualNarrativeSummary(
       stats.totalReturningParticipants > 0
         ? ` (plus ${stats.totalReturningParticipants.toLocaleString()} returning participant visits)`
         : '';
-    narrativeParagraph = `${periodPhrase}, field teams delivered ${totalEvents} ${eventNoun} across ${stats.uniquePlacesCount} ${siteNoun}, reaching ${totalBeneficiaries.toLocaleString()} people${returningDetail} through ${programBars.length} active ${programNoun}.${leadDetail}${peakDetail}`;
+    const { provenResultsCount, earlyChangeCount, provenResultsBeneficiaries } = stats.outcomeSummary;
+    let outcomeDetail = '';
+    if (provenResultsCount > 0) {
+      const earlyClause =
+        earlyChangeCount > 0
+          ? `, and ${earlyChangeCount} additional ${earlyChangeCount === 1 ? 'event shows' : 'events show'} early change observed`
+          : '';
+      outcomeDetail = ` Separating activities completed from proven results, ${provenResultsCount} of ${totalEvents} ${eventNoun} already show verified or sustained community outcomes (${provenResultsBeneficiaries.toLocaleString()} reached)${earlyClause}.`;
+    } else if (earlyChangeCount > 0) {
+      outcomeDetail = ` Separating activities completed from longer-term results, ${earlyChangeCount} ${earlyChangeCount === 1 ? 'event documents' : 'events document'} early community change while remaining activities await follow-up verification.`;
+    }
+    narrativeParagraph = `${periodPhrase}, field teams delivered ${totalEvents} ${eventNoun} across ${stats.uniquePlacesCount} ${siteNoun}, reaching ${totalBeneficiaries.toLocaleString()} people${returningDetail} through ${programBars.length} active ${programNoun}.${leadDetail}${peakDetail}${outcomeDetail}`;
   }
 
   return {
@@ -1022,6 +1169,7 @@ export function computeAnnualNarrativeSummary(
     programBars,
     monthlyActivity,
     topPlaces,
+    outcomeHighlights,
   };
 }
 
@@ -1075,6 +1223,9 @@ export const SHEET_HEADERS = {
     'photoCount',
     'coverPhotoUrl',
     'submittedBy',
+    // Appended at the end so existing 12-column AppSheet views stay aligned.
+    'followUpStatus',
+    'outcomeObserved',
   ],
   Photos: [
     'id',
@@ -1273,6 +1424,8 @@ export function albumsToRows(
       String(photosPerAlbum ? (photosPerAlbum.get(a.id) ?? 0) : (a.photoCount ?? 0)),
       a.coverPhotoUrl,
       a.submittedBy ?? '',
+      normalizeFollowUpStatus(a.followUpStatus),
+      (a.outcomeObserved ?? '').trim().slice(0, 1500),
     ]),
   ];
 }
@@ -1739,6 +1892,19 @@ export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
       9
     );
 
+    const rawFollowUpStatus = readMappedCell(
+      r,
+      activeMap,
+      ['followupstatus', 'outcomestatus', 'status', 'progressstatus'],
+      12
+    );
+    const rawOutcomeObserved = readMappedCell(
+      r,
+      activeMap,
+      ['outcomeobserved', 'outcome', 'changeobserved', 'communityoutcome', 'impact', 'result'],
+      13
+    );
+
     out.push({
       id,
       ownerId,
@@ -1753,6 +1919,8 @@ export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
           .slice(0, 120) || 'Clean Water',
       beneficiariesCount: Math.max(0, Number(rawBeneficiaries || 0) || 0),
       returningParticipants: Math.max(0, Number(rawReturning || 0) || 0),
+      followUpStatus: normalizeFollowUpStatus(rawFollowUpStatus),
+      outcomeObserved: rawOutcomeObserved.trim().slice(0, 1500),
       description:
         readMappedCell(r, activeMap, ['description', 'notes', 'summary', 'details'], 6)
           .trim()
@@ -1767,6 +1935,48 @@ export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
     });
   }
   return out;
+}
+
+/**
+ * When pulling from an older 12-column AppSheet Google Sheet that has not yet
+ * received the appended followUpStatus / outcomeObserved columns, keep any
+ * outcomes already saved in the website/Firestore instead of resetting them.
+ */
+export function mergePulledAlbumsWithExisting(
+  existingAlbums: EventAlbum[],
+  pulledAlbums: EventAlbum[],
+  headerRow: string[] = []
+): EventAlbum[] {
+  const existingById = new Map(existingAlbums.map((a) => [a.id, a]));
+  const headerMap = buildHeaderIndexMap(headerRow);
+  const hasStatusCol =
+    headerMap.has('followupstatus') ||
+    headerMap.has('outcomestatus') ||
+    headerMap.has('progressstatus') ||
+    headerMap.has('status');
+  const hasOutcomeCol =
+    headerMap.has('outcomeobserved') ||
+    headerMap.has('outcome') ||
+    headerMap.has('changeobserved') ||
+    headerMap.has('communityoutcome') ||
+    headerMap.has('impact') ||
+    headerMap.has('result');
+
+  return pulledAlbums.map((pulled) => {
+    const prev = existingById.get(pulled.id);
+    if (!prev) return pulled;
+    return {
+      ...pulled,
+      followUpStatus:
+        hasStatusCol || (pulled.followUpStatus && pulled.followUpStatus !== 'Activity Completed')
+          ? normalizeFollowUpStatus(pulled.followUpStatus)
+          : normalizeFollowUpStatus(prev.followUpStatus),
+      outcomeObserved:
+        hasOutcomeCol || Boolean(pulled.outcomeObserved?.trim())
+          ? (pulled.outcomeObserved ?? '')
+          : (prev.outcomeObserved ?? ''),
+    };
+  });
 }
 
 export function rowsToPhotos(rows: string[][], ownerId: string): AlbumPhoto[] {

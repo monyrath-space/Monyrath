@@ -21,6 +21,7 @@ import type {
   AlbumFormInput,
   AlbumPhoto,
   EventAlbum,
+  FollowUpStatus,
   NgoPage,
   NgoProject,
   ProjectFormInput,
@@ -29,8 +30,11 @@ import type {
 import {
   computeProjectImpactProgress,
   extractSpreadsheetId,
+  FOLLOW_UP_STATUS_OPTIONS,
   formatEventReachLabel,
   formatReadableDate,
+  isProvenOutcomeStatus,
+  normalizeFollowUpStatus,
   validateAlbumInput,
   validateProjectInput,
 } from '../utils/reportLogic';
@@ -269,6 +273,8 @@ export function SheetDataWorkspace({
       program: a.program,
       beneficiariesCount: a.beneficiariesCount,
       returningParticipants: a.returningParticipants ?? 0,
+      followUpStatus: normalizeFollowUpStatus(a.followUpStatus),
+      outcomeObserved: a.outcomeObserved ?? '',
       description: a.description,
       coverPhotoUrl: a.coverPhotoUrl,
     });
@@ -1104,6 +1110,8 @@ export function SheetDataWorkspace({
                     <th className="py-3 px-3 text-right whitespace-nowrap">New / Unique</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">Returning</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">Photos</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Follow-Up Status</th>
+                    <th className="py-3 px-3">Outcome Observed</th>
                     <th className="py-3 px-3">Description</th>
                     <th className="py-3 px-3">Cover URL</th>
                     <th className="sticky right-0 bg-[var(--color-slate-navy)] border-l border-[var(--color-slate-navy-deep)] py-3 px-4 text-right">Actions</th>
@@ -1200,6 +1208,38 @@ export function SheetDataWorkspace({
                               {livePhotoCount}
                             </td>
                             <td className="p-2.5">
+                              <select
+                                aria-label="Edit follow-up status"
+                                value={albumDraft.followUpStatus ?? 'Activity Completed'}
+                                onChange={(e) =>
+                                  setAlbumDraft({
+                                    ...albumDraft,
+                                    followUpStatus: e.target.value as FollowUpStatus,
+                                  })
+                                }
+                                className="px-2 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                              >
+                                {FOLLOW_UP_STATUS_OPTIONS.map((status) => (
+                                  <option key={status} value={status}>
+                                    {status}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="p-2.5">
+                              <input
+                                type="text"
+                                aria-label="Edit outcome observed"
+                                value={albumDraft.outcomeObserved ?? ''}
+                                onChange={(e) =>
+                                  setAlbumDraft({ ...albumDraft, outcomeObserved: e.target.value })
+                                }
+                                placeholder="Outcome observed..."
+                                maxLength={1500}
+                                className="w-full min-w-[170px] px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                              />
+                            </td>
+                            <td className="p-2.5">
                               <input
                                 type="text"
                                 aria-label="Edit event description"
@@ -1262,6 +1302,22 @@ export function SheetDataWorkspace({
                             </td>
                             <td className="py-3 px-3 text-right tabular-nums text-slate-700 font-medium">
                               {livePhotoCount}
+                            </td>
+                            <td className="py-3 px-3 whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                                  isProvenOutcomeStatus(alb.followUpStatus)
+                                    ? 'text-emerald-800'
+                                    : normalizeFollowUpStatus(alb.followUpStatus) === 'Early Change Seen'
+                                      ? 'text-amber-800'
+                                      : 'text-slate-600'
+                                }`}
+                              >
+                                {normalizeFollowUpStatus(alb.followUpStatus)}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 text-slate-700 max-w-xs truncate">
+                              {alb.outcomeObserved?.trim() || '—'}
                             </td>
                             <td className="py-3 px-3 text-slate-600 max-w-xs truncate">
                               {alb.description}

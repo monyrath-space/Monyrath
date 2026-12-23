@@ -18,6 +18,8 @@ import {
   computeSingleAlbumReportSummary,
   formatEventReachLabel,
   formatReadableDate,
+  isProvenOutcomeStatus,
+  normalizeFollowUpStatus,
 } from '../utils/reportLogic';
 import { exportSingleAlbumPdf } from '../utils/pdfExport';
 import { ResilientPhoto } from './ResilientPhoto';
@@ -252,6 +254,28 @@ export function AlbumReportView({
                 </span>
               </>
             )}
+            <span aria-hidden="true">·</span>
+            <span
+              className={`inline-flex items-center gap-1.5 font-semibold ${
+                isProvenOutcomeStatus(album.followUpStatus)
+                  ? 'text-emerald-800'
+                  : normalizeFollowUpStatus(album.followUpStatus) === 'Early Change Seen'
+                    ? 'text-amber-800'
+                    : 'text-[var(--color-slate-navy)]'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-xs ${
+                  isProvenOutcomeStatus(album.followUpStatus)
+                    ? 'bg-emerald-600'
+                    : normalizeFollowUpStatus(album.followUpStatus) === 'Early Change Seen'
+                      ? 'bg-amber-600'
+                      : 'bg-[var(--color-slate-navy-muted)]'
+                }`}
+                aria-hidden="true"
+              />
+              {normalizeFollowUpStatus(album.followUpStatus)}
+            </span>
             {album.driveFolderId && !isViewOnly && (
               <>
                 <span aria-hidden="true">·</span>
@@ -303,20 +327,60 @@ export function AlbumReportView({
           </div>
         </div>
 
-        {/* Full Un-truncated Field Narrative */}
-        <div className="mt-7 pb-7 border-b border-[var(--color-ivory-border)]">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--color-slate-navy)]">
-            Field Activity Summary
-          </h2>
-          <p className="mt-2.5 text-[15px] sm:text-base leading-relaxed text-[var(--color-slate-navy-ink)]/90 max-w-4xl whitespace-pre-line">
-            {album.description}
-          </p>
-          {summary.locations.length > 1 && (
-            <p className="mt-3 text-xs text-[var(--color-slate-navy-muted)]">
-              <span className="font-semibold text-[var(--color-slate-navy)]">Sites documented:</span>{' '}
-              {summary.locations.join(' · ')}
+        {/* Full Un-truncated Field Narrative & Outcome Observed */}
+        <div className="mt-7 pb-7 border-b border-[var(--color-ivory-border)] space-y-6">
+          <div>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--color-slate-navy)]">
+              Field Activity Summary
+            </h2>
+            <p className="mt-2.5 text-[15px] sm:text-base leading-relaxed text-[var(--color-slate-navy-ink)]/90 max-w-4xl whitespace-pre-line">
+              {album.description}
             </p>
-          )}
+            {summary.locations.length > 1 && (
+              <p className="mt-3 text-xs text-[var(--color-slate-navy-muted)]">
+                <span className="font-semibold text-[var(--color-slate-navy)]">Sites documented:</span>{' '}
+                {summary.locations.join(' · ')}
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/75 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--color-slate-navy)]">
+                Outcome / Change Observed
+              </h2>
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                  isProvenOutcomeStatus(album.followUpStatus)
+                    ? 'text-emerald-800'
+                    : normalizeFollowUpStatus(album.followUpStatus) === 'Early Change Seen'
+                      ? 'text-amber-800'
+                      : 'text-[var(--color-slate-navy-muted)]'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-xs ${
+                    isProvenOutcomeStatus(album.followUpStatus)
+                      ? 'bg-emerald-600'
+                      : normalizeFollowUpStatus(album.followUpStatus) === 'Early Change Seen'
+                        ? 'bg-amber-600'
+                        : 'bg-[var(--color-slate-navy-muted)]'
+                  }`}
+                  aria-hidden="true"
+                />
+                {normalizeFollowUpStatus(album.followUpStatus)}
+              </span>
+            </div>
+            {album.outcomeObserved?.trim() ? (
+              <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-[var(--color-slate-navy-ink)] whitespace-pre-line max-w-4xl">
+                {album.outcomeObserved}
+              </p>
+            ) : (
+              <p className="mt-2 text-xs sm:text-sm text-[var(--color-slate-navy-muted)]">
+                Field activity completed — awaiting post-event community follow-up note to verify longer-term change.
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Photographic Documentation Plates */}

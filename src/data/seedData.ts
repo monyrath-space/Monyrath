@@ -203,6 +203,9 @@ export const SEED_ALBUMS: EventAlbum[] = [
     place: 'Kumi District, Sector 4 Village Square',
     program: 'Clean Water',
     beneficiariesCount: 420,
+    followUpStatus: 'Community Sustained',
+    outcomeObserved:
+      'Six-month follow-up check confirmed all 95 households collect water daily from the tapstand, water committee dues cover 100% of routine filter maintenance, and zero waterborne clinic visits were reported in Sector 4.',
     driveFolderId: '',
     photoCount: 2,
     coverPhotoUrl: '/src/assets/images/event_clean_water_1797176329679.jpg',
@@ -217,6 +220,9 @@ export const SEED_ALBUMS: EventAlbum[] = [
     place: 'Lugania Rural Health Pavilion',
     program: 'Community Health',
     beneficiariesCount: 310,
+    followUpStatus: 'Verified Outcome',
+    outcomeObserved:
+      '92% of elders flagged for hypertension completed their 60-day medication refill with Village Health Volunteers, and 18 expectant mothers kept timely antenatal clinic referrals.',
     driveFolderId: '',
     photoCount: 1,
     coverPhotoUrl: '/src/assets/images/event_mobile_clinic_1797176332466.jpg',
@@ -231,6 +237,9 @@ export const SEED_ALBUMS: EventAlbum[] = [
     place: 'Highland Cooperative Demonstration Plot',
     program: 'Agroforestry',
     beneficiariesCount: 165,
+    followUpStatus: 'Early Change Seen',
+    outcomeObserved:
+      '27 of 34 participating households replicated raised mulch beds at home within 45 days; first dry-season harvest yield tracking is underway.',
     driveFolderId: '',
     photoCount: 1,
     coverPhotoUrl: '/src/assets/images/event_agroforestry_1797176332985.jpg',
@@ -245,6 +254,8 @@ export const SEED_ALBUMS: EventAlbum[] = [
     place: 'Kampong Cham Riverbank Primary School',
     program: 'Rural Literacy',
     beneficiariesCount: 240,
+    followUpStatus: 'Activity Completed',
+    outcomeObserved: '',
     driveFolderId: '',
     photoCount: 1,
     coverPhotoUrl: '/src/assets/images/event_school_library_1797176332488.jpg',
