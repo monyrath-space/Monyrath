@@ -1,4 +1,4 @@
-import { HeartHandshake, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react';
+import { HeartHandshake, LockKeyhole, ShieldCheck } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { isRestrictedInAppBrowser } from '../utils/reportLogic';
@@ -32,7 +32,7 @@ export function ArchiveWelcomeGate({
   const showLoading = !authReady;
 
   return (
-    <main className="relative min-h-screen overflow-hidden px-4 py-8 sm:p-8 lg:p-12">
+    <main className="relative min-h-screen overflow-hidden px-4 py-4 sm:p-8 lg:p-12">
       <div className="ambient-backdrop no-print" aria-hidden="true">
         <div className="ambient-orb ambient-orb-emerald" />
         <div className="ambient-orb ambient-orb-gold" />
@@ -40,9 +40,9 @@ export function ArchiveWelcomeGate({
         <div className="ambient-orb ambient-orb-teal" />
       </div>
 
-      <section className="relative z-10 mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center">
+      <section className="relative z-10 mx-auto flex min-h-[calc(100vh-2rem)] sm:min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center">
         <div className="glass-card-strong animate-enter grid w-full overflow-hidden rounded-3xl lg:grid-cols-[1.06fr_.94fr]">
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#1c3043]/95 via-[#1f5d52]/92 to-[#1b7a8c]/92 p-8 text-white sm:p-12">
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#1c3043]/95 via-[#1f5d52]/92 to-[#1b7a8c]/92 p-6 text-white sm:p-12">
             <div
               className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#d99130]/35 blur-3xl"
               aria-hidden="true"
@@ -52,21 +52,20 @@ export function ArchiveWelcomeGate({
               aria-hidden="true"
             />
             <div className="relative z-10">
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/30 bg-white/15 backdrop-blur-md shadow-lg">
-                <HeartHandshake className="h-6 w-6 text-[#f6d27a]" aria-hidden="true" />
+              <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl border border-white/30 bg-white/15 backdrop-blur-md shadow-lg">
+                <HeartHandshake className="h-5 w-5 sm:h-6 sm:w-6 text-[#f6d27a]" aria-hidden="true" />
               </div>
-              <p className="mt-7 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#a6ebd0]">
-                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Private community archive</span>
+              <p className="mt-5 sm:mt-7 text-xs font-bold uppercase tracking-[0.18em] text-[#f6d27a]">
+                Private community archive
               </p>
-              <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight sm:text-4xl">
+              <h1 className="mt-2 sm:mt-3 font-serif text-2xl font-semibold leading-tight sm:text-4xl">
                 Welcome to NGO Field Work Update
               </h1>
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-white/88">
+              <p className="mt-3 sm:mt-5 max-w-lg text-sm sm:text-base leading-relaxed text-white/88">
                 Thank you for taking an interest in the people and communities behind this work.
                 This space protects field stories, photographs, and reports with secure Google sign-in.
               </p>
-              <div className="mt-9 space-y-3 border-t border-white/20 pt-7 text-sm text-white/85">
+              <div className="mt-5 sm:mt-9 space-y-2.5 sm:space-y-3 border-t border-white/20 pt-4 sm:pt-7 text-xs sm:text-sm text-white/85">
                 <p className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#f6d27a]" aria-hidden="true" />
                   Approved visitors can view the archive using their personal invitation link.
@@ -79,9 +78,9 @@ export function ArchiveWelcomeGate({
             </div>
           </div>
 
-          <div className="flex items-center bg-white/20 p-7 sm:p-12">
+          <div className="flex items-center bg-white/20 p-6 sm:p-12">
             <div className="w-full text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2a9d74]/20 via-[#1b7a8c]/18 to-[#d99130]/22 border border-white/80 text-[var(--color-slate-navy)] shadow-md">
+              <div className="mx-auto flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2a9d74]/20 via-[#1b7a8c]/18 to-[#d99130]/22 border border-white/80 text-[var(--color-slate-navy)] shadow-md">
                 <LockKeyhole className="h-6 w-6" aria-hidden="true" />
               </div>
               <h2 className="mt-5 font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)]">

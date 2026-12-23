@@ -343,14 +343,29 @@ export function PageProfileHeader({
       </div>
 
       {/* Sticky Navigation Bar */}
-      <div className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-lg border-b border-[var(--color-forest-border)] px-4 sm:px-8 py-3 transition-all duration-300">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="font-serif text-sm font-bold text-[var(--color-slate-navy)] truncate max-w-[240px]">
+      <div className="sticky top-0 z-40 bg-white/82 backdrop-blur-xl shadow-md shadow-[var(--color-slate-navy)]/8 border-b border-white/80 px-4 sm:px-8 py-2.5 transition-all duration-300">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-serif text-sm sm:text-[15px] font-bold text-[var(--color-slate-navy-ink)] truncate max-w-[260px]">
               {page.name}
             </span>
-            <span className="text-[11px] font-semibold text-[var(--color-muted-crimson)] bg-[var(--color-crimson-soft)] px-2 py-0.5 rounded-md">
-              Active Navigation
+            <span aria-hidden="true" className="hidden sm:inline text-[var(--color-amber-warm)]">·</span>
+            <span className="hidden sm:inline text-xs font-medium text-[var(--color-slate-navy-muted)] whitespace-nowrap">
+              {activeTab === 'albums'
+                ? 'Event Albums'
+                : activeTab === 'photos'
+                  ? 'All Photos'
+                  : activeTab === 'map'
+                    ? 'Project Locations'
+                    : activeTab === 'teams'
+                      ? 'Teams & Focal People'
+                      : activeTab === 'about'
+                        ? 'About Archive'
+                        : activeTab === 'summary'
+                          ? 'Annual Summary'
+                          : activeTab === 'sheet'
+                            ? 'Sheet & Data'
+                            : 'Activity'}
             </span>
           </div>
 

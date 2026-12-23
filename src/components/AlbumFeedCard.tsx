@@ -122,13 +122,16 @@ export function AlbumFeedCard({
 
   return (
     <article
-      className={`glass-card rounded-2xl overflow-hidden flex flex-col h-full animate-enter ${
+      className={`group/card glass-card rounded-2xl overflow-hidden flex flex-col h-full animate-enter ${
         isEditingInline && !isViewOnly
           ? 'md:col-span-2 ring-2 ring-[var(--color-teal-mist)]/30 shadow-xl'
           : 'card-lift'
       }`}
     >
-      <div className="accent-stripe-top w-full opacity-85" aria-hidden="true" />
+      <div
+        className="accent-stripe-top w-full opacity-40 group-hover/card:opacity-100 transition-opacity duration-300"
+        aria-hidden="true"
+      />
       {/* Card Header (Read Mode or Inline Quick Edit Mode) */}
       <div className="p-4 sm:p-5 pb-3">
         {isEditingInline && !isViewOnly ? (

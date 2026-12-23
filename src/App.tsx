@@ -3518,8 +3518,8 @@ export default function App() {
             {showSidebar && (
             <aside className="no-print space-y-5 lg:sticky lg:top-20 animate-fade-in">
               <div className="glass-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-slate-navy)]">
-                  Sidebar Panel
+                <span className="text-xs font-semibold text-[var(--color-slate-navy)]">
+                  Archive Controls
                 </span>
                 <button
                   type="button"
@@ -3527,7 +3527,7 @@ export default function App() {
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] hover:bg-[var(--color-crimson-soft-hover)] transition-colors cursor-pointer"
                 >
                   <PanelLeftClose className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Hide Sidebar</span>
+                  <span>Hide</span>
                 </button>
               </div>
               {/* About Box */}
@@ -3535,18 +3535,25 @@ export default function App() {
                 ref={aboutRef}
                 className="glass-card card-lift rounded-2xl p-5"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => toggleSidebarPanel('about')}
                     aria-expanded={sidebarPanels.about}
                     aria-controls="archive-about-content"
-                    className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left group"
+                    className="flex min-w-0 flex-1 items-start justify-between gap-2 text-left group cursor-pointer"
                   >
-                    <span className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
-                      About This Archive
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-slate-navy-muted)] group-hover:text-[var(--color-slate-navy)]">
+                    <div className="min-w-0">
+                      <span className="font-serif text-lg font-semibold text-[var(--color-slate-navy)] block">
+                        About This Archive
+                      </span>
+                      {!sidebarPanels.about && (
+                        <span className="mt-0.5 block text-[11px] text-[var(--color-slate-navy-muted)] truncate">
+                          {page.headquarters || 'Field mission & notes'}
+                        </span>
+                      )}
+                    </div>
+                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-teal-mist)] group-hover:text-[var(--color-slate-navy)] shrink-0">
                       {sidebarPanels.about ? 'Hide' : 'Show'}
                       <ChevronDown
                         className={`w-4 h-4 transition-transform ${sidebarPanels.about ? '' : '-rotate-90'}`}
@@ -4090,14 +4097,14 @@ export default function App() {
               </div>
 
               {/* Impact Metrics Box */}
-              <div className="glass-card card-lift rounded-2xl p-5">
+              <div className="glass-tint-emerald card-lift rounded-2xl p-5">
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => toggleSidebarPanel('totals')}
                     aria-expanded={sidebarPanels.totals}
                     aria-controls="archive-totals-content"
-                    className="min-w-0 flex-1 text-left group"
+                    className="min-w-0 flex-1 text-left group cursor-pointer"
                   >
                     <h2 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
                       {selectedMonthLabel
@@ -4111,7 +4118,12 @@ export default function App() {
                         {resolveCanonicalProgramName(programFilter, projects)}
                       </p>
                     )}
-                    <span className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--color-slate-navy-muted)] group-hover:text-[var(--color-slate-navy)]">
+                    {!sidebarPanels.totals && (
+                      <p className="mt-0.5 text-[11px] font-medium text-[var(--color-slate-navy-muted)] tabular-nums truncate">
+                        {summaryStats.totalEvents} events · {summaryStats.totalBeneficiaries.toLocaleString()} reached
+                      </p>
+                    )}
+                    <span className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--color-teal-mist)] group-hover:text-[var(--color-slate-navy)]">
                       {sidebarPanels.totals ? 'Hide totals' : 'Show totals'}
                       <ChevronDown
                         className={`w-3.5 h-3.5 transition-transform ${sidebarPanels.totals ? '' : '-rotate-90'}`}

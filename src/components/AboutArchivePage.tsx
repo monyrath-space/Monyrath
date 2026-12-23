@@ -126,7 +126,7 @@ export function AboutArchivePage({
               {page.mission || 'This archive shares field work, project progress, and community impact.'}
             </p>
             {reportingNote && (
-              <p className="mt-5 border-l-4 border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--color-muted-crimson-dark)]">
+              <p className="mt-5 rounded-xl border border-[var(--color-crimson-border)]/75 bg-[var(--color-crimson-soft)]/55 px-4 py-3 text-xs leading-relaxed text-[var(--color-muted-crimson-dark)]">
                 {reportingNote}
               </p>
             )}
@@ -159,24 +159,24 @@ export function AboutArchivePage({
           {archiveOverview.latestMonthLabel && <p className="text-xs text-[var(--color-slate-navy-muted)]">Updated through {archiveOverview.latestMonthLabel}</p>}
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] p-4">
-            <Users className="h-4 w-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
-            <p className="mt-3 text-2xl font-bold tabular-nums text-[var(--color-slate-navy)]">{archiveOverview.totalUniqueReached.toLocaleString()}</p>
+          <div className="glass-tint-emerald card-lift rounded-2xl p-4">
+            <Users className="h-4 w-4 text-[var(--color-emerald-glow)]" aria-hidden="true" />
+            <p className="mt-3 font-serif text-2xl font-bold tabular-nums text-[var(--color-slate-navy)]">{archiveOverview.totalUniqueReached.toLocaleString()}</p>
             <p className="mt-1 text-xs font-medium text-[var(--color-slate-navy-muted)]">Unique people reached</p>
           </div>
-          <div className="rounded-xl border border-[var(--color-ivory-border)] bg-white p-4">
-            <FolderKanban className="h-4 w-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
-            <p className="mt-3 text-2xl font-bold tabular-nums text-[var(--color-slate-navy)]">{archiveOverview.eventsCount.toLocaleString()}</p>
+          <div className="glass-card card-lift rounded-2xl p-4">
+            <FolderKanban className="h-4 w-4 text-[var(--color-teal-mist)]" aria-hidden="true" />
+            <p className="mt-3 font-serif text-2xl font-bold tabular-nums text-[var(--color-slate-navy)]">{archiveOverview.eventsCount.toLocaleString()}</p>
             <p className="mt-1 text-xs font-medium text-[var(--color-slate-navy-muted)]">Field events</p>
           </div>
-          <div className="rounded-xl border border-[var(--color-ivory-border)] bg-white p-4">
-            <Image className="h-4 w-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
-            <p className="mt-3 text-2xl font-bold tabular-nums text-[var(--color-slate-navy)]">{archiveOverview.photosCount.toLocaleString()}</p>
+          <div className="glass-card card-lift rounded-2xl p-4">
+            <Image className="h-4 w-4 text-[var(--color-amber-warm)]" aria-hidden="true" />
+            <p className="mt-3 font-serif text-2xl font-bold tabular-nums text-[var(--color-slate-navy)]">{archiveOverview.photosCount.toLocaleString()}</p>
             <p className="mt-1 text-xs font-medium text-[var(--color-slate-navy-muted)]">Photos archived</p>
           </div>
-          <div className="rounded-xl border border-[var(--color-ivory-border)] bg-white p-4">
-            <Target className="h-4 w-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
-            <p className="mt-3 text-2xl font-bold tabular-nums text-[var(--color-slate-navy)]">{archiveOverview.definedProjectsCount.toLocaleString()}</p>
+          <div className="glass-card card-lift rounded-2xl p-4">
+            <Target className="h-4 w-4 text-[var(--color-rose-tint)]" aria-hidden="true" />
+            <p className="mt-3 font-serif text-2xl font-bold tabular-nums text-[var(--color-slate-navy)]">{archiveOverview.definedProjectsCount.toLocaleString()}</p>
             <p className="mt-1 text-xs font-medium text-[var(--color-slate-navy-muted)]">NGO projects</p>
           </div>
         </div>
@@ -194,26 +194,29 @@ export function AboutArchivePage({
               const lead = projects.find((item) => item.id === project.projectId)?.lead?.trim();
               const highlight = project.highlightPhotos[0]?.photo;
               return (
-                <article key={project.projectId} className="overflow-hidden rounded-xl border border-[var(--color-ivory-border)] bg-white shadow-sm">
+                <article key={project.projectId} className="glass-card card-lift overflow-hidden rounded-2xl flex flex-col">
                   {highlight && (
-                    <ResilientPhoto
-                      src={highlight.imageUrl}
-                      alt={highlight.caption || `${project.projectName} field activity`}
-                      accessToken={accessToken}
-                      className="h-40 w-full object-cover"
-                    />
+                    <div className="overflow-hidden">
+                      <ResilientPhoto
+                        src={highlight.imageUrl}
+                        alt={highlight.caption || `${project.projectName} field activity`}
+                        accessToken={accessToken}
+                        className="h-40 w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                      />
+                    </div>
                   )}
-                  <div className="space-y-3 p-5">
+                  <div className="space-y-3 p-5 flex-1 flex flex-col">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--color-muted-crimson)]">{project.code || project.status}</p>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted-crimson)]">
+                          {[project.code, project.status].filter(Boolean).join(' · ')}
+                        </p>
                         <h3 className="mt-1 font-serif text-lg font-semibold leading-snug text-[var(--color-slate-navy)]">{project.projectName}</h3>
                       </div>
-                      <span className="shrink-0 rounded-full border border-[var(--color-forest-border)] bg-[var(--color-ivory-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--color-slate-navy-muted)]">{project.status}</span>
                     </div>
-                    {project.location && <p className="flex items-center gap-1.5 text-xs text-[var(--color-slate-navy-muted)]"><MapPin className="h-3.5 w-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />{project.location}</p>}
+                    {project.location && <p className="flex items-center gap-1.5 text-xs text-[var(--color-slate-navy-muted)]"><MapPin className="h-3.5 w-3.5 text-[var(--color-rose-tint)] shrink-0" aria-hidden="true" />{project.location}</p>}
                     {lead && <p className="text-xs text-[var(--color-slate-navy-muted)]"><span className="font-semibold text-[var(--color-slate-navy)]">Lead:</span> {lead}</p>}
-                    <div className="space-y-1.5 border-t border-[var(--color-ivory-border)] pt-3">
+                    <div className="mt-auto space-y-1.5 border-t border-[var(--color-ivory-border)] pt-3">
                       <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
                         <span className="font-semibold text-[var(--color-slate-navy)]">
                           {project.actualBeneficiaries.toLocaleString()}
@@ -221,9 +224,9 @@ export function AboutArchivePage({
                         </span>
                         <span className="font-semibold text-[var(--color-muted-crimson)]">{project.progressPct !== null ? `${project.progressPct}%` : `${project.eventsCount} events`}</span>
                       </div>
-                      {project.targetBeneficiaries > 0 && <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-forest-soft)]"><div className="h-full rounded-full bg-[var(--color-slate-navy)]" style={{ width: `${project.barFillPct}%` }} /></div>}
+                      {project.targetBeneficiaries > 0 && <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-forest-soft)]"><div className="h-full rounded-full progress-gradient-brand" style={{ width: `${project.barFillPct}%` }} /></div>}
                     </div>
-                    <button type="button" onClick={() => onOpenProjectEvents(project.projectName)} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-muted-crimson)] hover:text-[var(--color-muted-crimson-dark)] hover:underline">
+                    <button type="button" onClick={() => onOpenProjectEvents(project.projectName)} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-muted-crimson)] hover:text-[var(--color-muted-crimson-dark)] hover:underline cursor-pointer">
                       See {project.eventsCount} {project.eventsCount === 1 ? 'event' : 'events'} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>

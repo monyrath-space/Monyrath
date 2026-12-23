@@ -3,7 +3,6 @@ import {
   MapPin,
   ArrowRight,
   Search,
-  Sparkles,
   ChevronDown,
   ChevronUp,
   ChevronLeft,
@@ -165,10 +164,9 @@ export function ProjectLocationsView({
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-[var(--color-champagne-gold)]">
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Event Locations Directory</span>
-            </div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#f6d27a]">
+              Event Locations Directory
+            </p>
             <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight">
               All Field Event Locations &amp; Reach
             </h1>
@@ -504,9 +502,31 @@ export function ProjectLocationsView({
           </div>
 
           {filteredLocations.length > 1 && (
-            <p className="text-center text-[11px] text-[var(--color-slate-navy-muted)]">
-              Tip: Swipe left or right on mobile, or use Previous / Next buttons above to swap locations.
-            </p>
+            <div className="flex flex-col items-center gap-2.5 pt-1">
+              <div className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Jump to location">
+                {filteredLocations.slice(0, 18).map((loc, idx) => (
+                  <button
+                    key={loc.key}
+                    type="button"
+                    aria-label={`View location ${idx + 1}: ${loc.placeName}`}
+                    onClick={() => setSwapIndex(idx)}
+                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                      idx === safeSwapIndex
+                        ? 'w-7 bg-[var(--color-muted-crimson)]'
+                        : 'w-2 bg-[var(--color-slate-navy)]/25 hover:bg-[var(--color-slate-navy)]/50'
+                    }`}
+                  />
+                ))}
+                {filteredLocations.length > 18 && (
+                  <span className="text-[11px] font-medium text-[var(--color-slate-navy-muted)] pl-1">
+                    +{filteredLocations.length - 18} more
+                  </span>
+                )}
+              </div>
+              <p className="text-center text-[11px] text-[var(--color-slate-navy-muted)]">
+                Tip: Swipe left or right on mobile, or use Previous / Next buttons above to swap locations.
+              </p>
+            </div>
           )}
         </div>
       ) : (

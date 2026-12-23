@@ -137,7 +137,7 @@ export function AllPhotosGrid({
               <button
                 type="button"
                 onClick={() => onOpenUpload(selectedAlbumId === 'all' ? albums[0]?.id ?? null : selectedAlbumId)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap"
+                className="btn-gradient-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg whitespace-nowrap cursor-pointer"
               >
                 <ImagePlus className="w-4 h-4" aria-hidden="true" />
                 <span>Add Photos</span>
@@ -238,7 +238,7 @@ export function AllPhotosGrid({
                 <button
                   type="button"
                   onClick={() => onOpenPhoto(album, idxInAlbum)}
-                  className="group text-left flex-1 focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)]"
+                  className="group text-left flex-1 focus-visible:outline-2 focus-visible:outline-[var(--color-teal-mist)] cursor-pointer"
                 >
                   <div className="relative aspect-[4/3] w-full bg-[var(--color-forest-soft)] overflow-hidden">
                     <ResilientPhoto
@@ -247,21 +247,25 @@ export function AllPhotosGrid({
                       driveFileId={photo.driveFileId}
                       accessToken={accessToken}
                       fallbackTitle={photo.fileName}
-                      className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-200"
+                      className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.045] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#16293d]/55 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                      aria-hidden="true"
                     />
                   </div>
                   <div className="p-3.5">
-                    <p className="text-sm font-medium text-[var(--color-slate-navy-ink)] line-clamp-2">
+                    <p className="text-sm font-medium text-[var(--color-slate-navy-ink)] line-clamp-2 group-hover:text-[var(--color-slate-navy)]">
                       {photo.caption || album.title}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--color-slate-navy-muted)]">
                       <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Calendar className="w-3 h-3 text-[var(--color-slate-navy)]/70" aria-hidden="true" />
+                        <Calendar className="w-3 h-3 text-[var(--color-teal-mist)]" aria-hidden="true" />
                         {formatReadableDate(photo.takenDate || album.eventDate)}
                       </span>
-                      <span aria-hidden="true">·</span>
+                      <span aria-hidden="true" className="text-[var(--color-amber-warm)]">·</span>
                       <span className="inline-flex items-center gap-1 truncate max-w-[160px]">
-                        <MapPin className="w-3 h-3 text-[var(--color-slate-navy)]/70 shrink-0" aria-hidden="true" />
+                        <MapPin className="w-3 h-3 text-[var(--color-rose-tint)] shrink-0" aria-hidden="true" />
                         {photo.place || album.place}
                       </span>
                     </div>
@@ -269,7 +273,7 @@ export function AllPhotosGrid({
                 </button>
 
                 {!isViewOnly && (
-                  <div className="px-3.5 py-2.5 bg-[var(--color-ivory-soft)] border-t border-[var(--color-ivory-border)] flex items-center justify-between gap-2 text-xs">
+                  <div className="px-3.5 py-2.5 bg-white/55 backdrop-blur-md border-t border-white/75 flex items-center justify-between gap-2 text-xs">
                     <button
                       type="button"
                       onClick={() => onOpenPhoto(album, idxInAlbum)}
