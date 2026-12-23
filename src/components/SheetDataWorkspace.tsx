@@ -30,6 +30,7 @@ import type {
 import {
   computeProjectImpactProgress,
   extractSpreadsheetId,
+  FOLLOW_UP_STATUS_GUIDE,
   FOLLOW_UP_STATUS_OPTIONS,
   formatEventReachLabel,
   formatReadableDate,
@@ -1221,7 +1222,7 @@ export function SheetDataWorkspace({
                               >
                                 {FOLLOW_UP_STATUS_OPTIONS.map((status) => (
                                   <option key={status} value={status}>
-                                    {status}
+                                    {status} — {FOLLOW_UP_STATUS_GUIDE[status].timing}
                                   </option>
                                 ))}
                               </select>
@@ -1234,7 +1235,18 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setAlbumDraft({ ...albumDraft, outcomeObserved: e.target.value })
                                 }
-                                placeholder="Outcome observed..."
+                                required={
+                                  FOLLOW_UP_STATUS_GUIDE[
+                                    normalizeFollowUpStatus(albumDraft.followUpStatus)
+                                  ].requiresOutcomeNote
+                                }
+                                placeholder={
+                                  FOLLOW_UP_STATUS_GUIDE[
+                                    normalizeFollowUpStatus(albumDraft.followUpStatus)
+                                  ].requiresOutcomeNote
+                                    ? 'Required: write observed result...'
+                                    : 'Optional on Day 1...'
+                                }
                                 maxLength={1500}
                                 className="w-full min-w-[170px] px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
                               />

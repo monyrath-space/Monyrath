@@ -34,6 +34,55 @@ export const FOLLOW_UP_STATUS_OPTIONS: readonly FollowUpStatus[] = [
   'Community Sustained',
 ] as const;
 
+export interface FollowUpStatusGuideEntry {
+  stageNumber: number;
+  timing: string;
+  shortLabel: string;
+  whenToUse: string;
+  whatToRecord: string;
+  requiresOutcomeNote: boolean;
+  exampleNote: string;
+}
+
+export const FOLLOW_UP_STATUS_GUIDE: Record<FollowUpStatus, FollowUpStatusGuideEntry> = {
+  'Activity Completed': {
+    stageNumber: 1,
+    timing: 'Day 1 · Event Day',
+    shortLabel: 'Stage 1 — Activity Delivered',
+    whenToUse: 'Choose this on event day when your team completes a training, distribution, checkup, or handover.',
+    whatToRecord: 'Write what your team delivered in Field Report Description. Leave Outcome / Change Observed blank until a follow-up visit.',
+    requiresOutcomeNote: false,
+    exampleNote: 'Optional on event day — revisit this album after your 2–8 week follow-up visit.',
+  },
+  'Early Change Seen': {
+    stageNumber: 2,
+    timing: 'Weeks 1–8 · First Check-In',
+    shortLabel: 'Stage 2 — Early Change Seen',
+    whenToUse: 'Choose this on a follow-up check when community members start practicing skills, adopting tools, or returning.',
+    whatToRecord: 'Required: Describe the early behavior, attendance change, or initial feedback in Outcome / Change Observed.',
+    requiresOutcomeNote: true,
+    exampleNote: 'e.g., 3 weeks later, 28 of 35 households filter drinking water daily and attend the refresher check-in.',
+  },
+  'Verified Outcome': {
+    stageNumber: 3,
+    timing: 'Months 2–6 · Measured Result',
+    shortLabel: 'Stage 3 — Verified Outcome',
+    whenToUse: 'Choose this when follow-up visits, tests, or school/clinic logs prove measurable improvement.',
+    whatToRecord: 'Required: Enter concrete figures, test results, or verified changes in Outcome / Change Observed.',
+    requiresOutcomeNote: true,
+    exampleNote: 'e.g., At 90 days, clinic logs show waterborne cases fell by 45% and all 3 water points pass safety checks.',
+  },
+  'Community Sustained': {
+    stageNumber: 4,
+    timing: 'Months 6–12+ · Locally Led',
+    shortLabel: 'Stage 4 — Community Sustained',
+    whenToUse: 'Choose this when local leaders, committees, or families run, fund, or maintain the work on their own.',
+    whatToRecord: 'Required: Explain how local focal people or community groups sustain the result without NGO help.',
+    requiresOutcomeNote: true,
+    exampleNote: 'e.g., 8 months after handover, the village water committee collects monthly dues and funds repairs locally.',
+  },
+};
+
 const VALID_FOLLOW_UP_STATUSES = new Set<FollowUpStatus>(FOLLOW_UP_STATUS_OPTIONS);
 
 export function normalizeFollowUpStatus(raw: string | undefined): FollowUpStatus {
@@ -60,6 +109,40 @@ export function isProvenOutcomeStatus(status: FollowUpStatus | undefined): boole
 
 export function hasFollowUpProgress(status: FollowUpStatus | undefined): boolean {
   return normalizeFollowUpStatus(status) !== 'Activity Completed';
+}
+
+export function getAlbumFormCompletenessHints(input: {
+  place: string;
+  beneficiariesCount: number;
+  returningParticipants?: number;
+  followUpStatus?: FollowUpStatus;
+  outcomeObserved?: string;
+}): string[] {
+  const hints: string[] = [];
+  const trimmedPlace = input.place.trim();
+  const status = normalizeFollowUpStatus(input.followUpStatus);
+  const outcome = (input.outcomeObserved ?? '').trim();
+  const newCount = Number.isFinite(input.beneficiariesCount) ? input.beneficiariesCount : 0;
+  const returningCount = Number.isFinite(input.returningParticipants ?? 0)
+    ? input.returningParticipants ?? 0
+    : 0;
+
+  if (trimmedPlace.length > 0 && !trimmedPlace.includes(',')) {
+    hints.push(
+      'Location tip: Separate levels with commas (Point, Village, District, Province, Country) so Project Locations groups cleanly.'
+    );
+  }
+  if (newCount <= 0 && returningCount <= 0) {
+    hints.push(
+      'Attendance check: Both New / Unique Reached and Returning Participants are 0. Confirm no headcount was missed.'
+    );
+  }
+  if (status === 'Activity Completed' && outcome.length >= 5) {
+    hints.push(
+      'You entered an Outcome / Change Observed note while Follow-Up Status is still "Activity Completed". Update the status to "Early Change Seen", "Verified Outcome", or "Community Sustained" if this reflects a follow-up check.'
+    );
+  }
+  return hints;
 }
 
 export const MAX_COVER_IMAGES = 12;
@@ -427,8 +510,16 @@ export function validateAlbumInput(input: AlbumFormInput): string | null {
   ) {
     return 'Follow-up status must be Activity Completed, Early Change Seen, Verified Outcome, or Community Sustained.';
   }
-  if ((input.outcomeObserved ?? '').trim().length > 1500) {
+  const normalizedStatus =
+    input.followUpStatus !== undefined
+      ? normalizeFollowUpStatus(input.followUpStatus)
+      : 'Activity Completed';
+  const outcomeObserved = (input.outcomeObserved ?? '').trim();
+  if (outcomeObserved.length > 1500) {
     return 'Outcome / change observed must be 1,500 characters or fewer.';
+  }
+  if (normalizedStatus !== 'Activity Completed' && outcomeObserved.length < 5) {
+    return `Please describe what you observed in Outcome / Change Observed when selecting "${normalizedStatus}" (at least 5 characters), so follow-up evidence is not missed.`;
   }
   return null;
 }

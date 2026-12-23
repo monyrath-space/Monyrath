@@ -113,6 +113,43 @@ export function HowToUseModal({
             steps={viewerSteps}
           />
 
+          <section className="rounded-xl border border-[var(--color-ivory-border)] bg-white p-5 space-y-3">
+            <div>
+              <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
+                How to fill the Events form logically / របៀបបំពេញទម្រង់ព្រឹត្តិការណ៍ឱ្យបានត្រឹមត្រូវ
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--color-slate-navy-muted)]">
+                Fill Steps 1–3 on the day of the event, then update Step 4 later during follow-up visits so no attendance or impact evidence is missed.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/70 p-3.5 text-xs space-y-1">
+                <p className="font-bold text-[var(--color-slate-navy)]">On Event Day (Day 1)</p>
+                <p className="text-[var(--color-slate-navy-muted)] leading-relaxed">
+                  <strong>1. Place:</strong> Enter smallest to largest with commas (Point, Village, District, Province, Country).
+                </p>
+                <p className="text-[var(--color-slate-navy-muted)] leading-relaxed">
+                  <strong>2. Headcount:</strong> Put first-time people under <em>New / Unique</em> and repeat attendees under <em>Returning</em> (never count the same person as New twice).
+                </p>
+                <p className="text-[var(--color-slate-navy-muted)] leading-relaxed">
+                  <strong>3. Status:</strong> Choose <strong>Activity Completed</strong> and describe what your team delivered in Field Report Description. Outcome Observed is optional on Day 1.
+                </p>
+              </div>
+              <div className="rounded-lg border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/70 p-3.5 text-xs space-y-1">
+                <p className="font-bold text-[var(--color-slate-navy)]">On Follow-Up Visits (Weeks 1 to Months 12+)</p>
+                <p className="text-[var(--color-slate-navy-muted)] leading-relaxed">
+                  <strong>Stage 2 · Early Change Seen (Wks 1–8):</strong> Early behavior change or return attendance seen.
+                </p>
+                <p className="text-[var(--color-slate-navy-muted)] leading-relaxed">
+                  <strong>Stage 3 · Verified Outcome (Mos 2–6):</strong> Real measurable change verified by records or site checks.
+                </p>
+                <p className="text-[var(--color-slate-navy-muted)] leading-relaxed">
+                  <strong>Stage 4 · Community Sustained (Mos 6–12+):</strong> Local leaders/families maintain it independently. Stages 2–4 always require a concrete note in <strong>Outcome / Change Observed</strong>.
+                </p>
+              </div>
+            </div>
+          </section>
+
           {!isViewOnly && (
             <>
               <GuideSection

@@ -3,9 +3,11 @@ import { Calendar, Check, FolderOpen, ImagePlus, MapPin, Pencil, Plus, Trash2, X
 import type { AlbumFormInput, AlbumPhoto, EventAlbum, FollowUpStatus } from '../types';
 import {
   extractDriveFileIdFromUrl,
+  FOLLOW_UP_STATUS_GUIDE,
   FOLLOW_UP_STATUS_OPTIONS,
   formatEventReachLabel,
   formatReadableDate,
+  getAlbumFormCompletenessHints,
   isProvenOutcomeStatus,
   normalizeFollowUpStatus,
   validateAlbumInput,
@@ -85,6 +87,16 @@ export function AlbumFeedCard({
   const displayPhotos = orderedPhotos.slice(0, 4);
   const extraCount = Math.max(0, orderedPhotos.length - 4);
   const availableProjects = Array.from(new Set([...projectNames, program].filter(Boolean)));
+  const stageGuide = FOLLOW_UP_STATUS_GUIDE[followUpStatus];
+  const numericNew = Math.max(0, Number(beneficiariesCount || 0) || 0);
+  const numericReturning = Math.max(0, Number(returningParticipants || 0) || 0);
+  const completenessHints = getAlbumFormCompletenessHints({
+    place,
+    beneficiariesCount: numericNew,
+    returningParticipants: numericReturning,
+    followUpStatus,
+    outcomeObserved,
+  });
 
   const handleSaveInline = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,50 +270,63 @@ export function AlbumFeedCard({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label htmlFor={`inline-people-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
-                  New / Unique Reached
+            <div className="space-y-3 pt-2 border-t border-[var(--color-ivory-border)]">
+              <div className="flex items-baseline justify-between gap-2">
+                <label htmlFor={`inline-people-${album.id}`} className="text-xs font-semibold text-[var(--color-slate-navy)]">
+                  Attendance &amp; Reach
                 </label>
-                <input
-                  id={`inline-people-${album.id}`}
-                  type="number"
-                  min={0}
-                  value={beneficiariesCount}
-                  onChange={(e) => setBeneficiariesCount(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
-                />
+                <span className="text-[11px] font-medium text-slate-600 tabular-nums">
+                  Total: {(numericNew + numericReturning).toLocaleString()}
+                </span>
               </div>
-              <div>
-                <label htmlFor={`inline-returning-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
-                  Returning Participants
-                </label>
-                <input
-                  id={`inline-returning-${album.id}`}
-                  type="number"
-                  min={0}
-                  value={returningParticipants}
-                  onChange={(e) => setReturningParticipants(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor={`inline-people-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
+                    New / Unique Reached
+                  </label>
+                  <input
+                    id={`inline-people-${album.id}`}
+                    type="number"
+                    min={0}
+                    value={beneficiariesCount}
+                    onChange={(e) => setBeneficiariesCount(e.target.value)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">First-time people (counts to target).</p>
+                </div>
+                <div>
+                  <label htmlFor={`inline-returning-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Returning Participants
+                  </label>
+                  <input
+                    id={`inline-returning-${album.id}`}
+                    type="number"
+                    min={0}
+                    value={returningParticipants}
+                    onChange={(e) => setReturningParticipants(e.target.value)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">Repeat attendees (no double count).</p>
+                </div>
               </div>
             </div>
 
-            <div>
+            <div className="pt-2 border-t border-[var(--color-ivory-border)]">
               <label htmlFor={`inline-desc-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
-                Field Report Description
+                Field Report Description * (Event-Day Activity)
               </label>
               <textarea
                 id={`inline-desc-${album.id}`}
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                placeholder="What your team delivered on event day..."
                 maxLength={2500}
                 className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 pt-1 border-t border-[var(--color-ivory-border)]">
+            <div className="grid grid-cols-1 gap-3 pt-2 border-t border-[var(--color-ivory-border)]">
               <div>
                 <label htmlFor={`inline-followup-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
                   Follow-Up Status
@@ -314,25 +339,48 @@ export function AlbumFeedCard({
                 >
                   {FOLLOW_UP_STATUS_OPTIONS.map((status) => (
                     <option key={status} value={status}>
-                      {status}
+                      {status} — {FOLLOW_UP_STATUS_GUIDE[status].timing}
                     </option>
                   ))}
                 </select>
+                <div className="mt-1.5 rounded-lg border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/70 px-3 py-2 text-[11px] space-y-0.5">
+                  <p className="font-semibold text-[var(--color-slate-navy)]">{stageGuide.shortLabel}</p>
+                  <p className="text-slate-600">{stageGuide.whenToUse}</p>
+                  <p className="text-[var(--color-slate-navy)] font-medium">{stageGuide.whatToRecord}</p>
+                </div>
               </div>
               <div>
                 <label htmlFor={`inline-outcome-${album.id}`} className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
-                  Outcome / Change Observed
+                  Outcome / Change Observed{' '}
+                  {stageGuide.requiresOutcomeNote
+                    ? '(Required for this follow-up stage *)'
+                    : '(Optional on event day)'}
                 </label>
                 <textarea
                   id={`inline-outcome-${album.id}`}
                   rows={2}
                   value={outcomeObserved}
                   onChange={(e) => setOutcomeObserved(e.target.value)}
-                  placeholder="Describe verified community results or changes seen after follow-up..."
+                  required={stageGuide.requiresOutcomeNote}
+                  placeholder={stageGuide.exampleNote}
                   maxLength={1500}
                   className="w-full px-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                 />
               </div>
+
+              {completenessHints.length > 0 && (
+                <div
+                  role="status"
+                  className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] text-amber-900 space-y-0.5"
+                >
+                  <p className="font-semibold">Before saving, double-check:</p>
+                  <ul className="list-disc pl-4 space-y-0.5">
+                    {completenessHints.map((hint) => (
+                      <li key={hint}>{hint}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-1">

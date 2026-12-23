@@ -1308,4 +1308,87 @@ test('outcome tracking separates activities completed from early change and prov
   assert.equal(merged[1].followUpStatus, 'Early Change Seen');
 });
 
+test('follow-up stage guide covers all statuses and conditional outcome validation prevents missing evidence', async () => {
+  const {
+    FOLLOW_UP_STATUS_GUIDE,
+    FOLLOW_UP_STATUS_OPTIONS,
+    getAlbumFormCompletenessHints,
+    validateAlbumInput,
+  } = await import('./reportLogic');
+
+  for (const status of FOLLOW_UP_STATUS_OPTIONS) {
+    const guide = FOLLOW_UP_STATUS_GUIDE[status];
+    assert.ok(guide.stageNumber >= 1 && guide.stageNumber <= 4);
+    assert.ok(guide.timing.length > 0);
+    assert.ok(guide.whenToUse.length > 0);
+    assert.ok(guide.whatToRecord.length > 0);
+    assert.equal(guide.requiresOutcomeNote, status !== 'Activity Completed');
+  }
+
+  // Activity Completed allows empty outcomeObserved
+  assert.equal(
+    validateAlbumInput({
+      title: 'Solar Tapstand Handover',
+      description: 'Installed tapstand and briefed household representatives.',
+      eventDate: '2026-10-02',
+      place: 'Tapstand B, Village 2, Kumi District, Eastern Province, Uganda',
+      program: 'Clean Water',
+      beneficiariesCount: 64,
+      followUpStatus: 'Activity Completed',
+      outcomeObserved: '',
+    }),
+    null
+  );
+
+  // Early Change Seen, Verified Outcome, and Community Sustained reject empty or ultra-short outcome notes
+  for (const followUpStatus of ['Early Change Seen', 'Verified Outcome', 'Community Sustained'] as const) {
+    const emptyErr = validateAlbumInput({
+      title: 'Solar Tapstand Follow-up',
+      description: 'Visited site after handover.',
+      eventDate: '2026-11-02',
+      place: 'Tapstand B, Village 2, Kumi District, Eastern Province, Uganda',
+      program: 'Clean Water',
+      beneficiariesCount: 0,
+      returningParticipants: 25,
+      followUpStatus,
+      outcomeObserved: '',
+    });
+    assert.match(emptyErr ?? '', /Outcome \/ Change Observed/i);
+
+    const shortErr = validateAlbumInput({
+      title: 'Solar Tapstand Follow-up',
+      description: 'Visited site after handover.',
+      eventDate: '2026-11-02',
+      place: 'Tapstand B, Village 2, Kumi District, Eastern Province, Uganda',
+      program: 'Clean Water',
+      beneficiariesCount: 0,
+      returningParticipants: 25,
+      followUpStatus,
+      outcomeObserved: 'ok',
+    });
+    assert.match(shortErr ?? '', /at least 5 characters/i);
+  }
+
+  // Completeness hints catch missing comma location, zero attendance, and outcome-on-Activity-Completed mismatch
+  const hints = getAlbumFormCompletenessHints({
+    place: 'Kumi',
+    beneficiariesCount: 0,
+    returningParticipants: 0,
+    followUpStatus: 'Activity Completed',
+    outcomeObserved: 'Verified families still filter daily.',
+  });
+  assert.equal(hints.length, 3);
+  assert.equal(
+    getAlbumFormCompletenessHints({
+      place: 'Hall, Village 2, Kumi District, Eastern Province, Uganda',
+      beneficiariesCount: 30,
+      returningParticipants: 10,
+      followUpStatus: 'Verified Outcome',
+      outcomeObserved: '88% adoption measured at 90 days.',
+    }).length,
+    0
+  );
+});
+
+
 

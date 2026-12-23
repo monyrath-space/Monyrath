@@ -12,9 +12,11 @@ import {
 } from 'lucide-react';
 import type { AlbumPhoto, BatchUploadProgressState, EventAlbum, FollowUpStatus } from '../types';
 import {
+  FOLLOW_UP_STATUS_GUIDE,
   FOLLOW_UP_STATUS_OPTIONS,
   PROGRAM_OPTIONS,
   sanitizeDriveFolderName,
+  validateAlbumInput,
 } from '../utils/reportLogic';
 import { hashImageFile, normalizeContentHash } from '../utils/photoDuplicateLogic';
 
@@ -242,12 +244,26 @@ export function UploadPhotosModal({
     }
 
     if (mode === 'new') {
-      if (!newTitle.trim() || !newPlace.trim() || !newDescription.trim()) {
-        setError('Please fill in the new event title, place, and description.');
-        return;
-      }
       if (isAddingProject && !customProjectName.trim()) {
         setError('Please enter a name for the new project.');
+        return;
+      }
+      const chosenProjectPreview = isAddingProject ? customProjectName.trim() : newProgram;
+      const parsedBen = Number(newBeneficiaries || 0);
+      const parsedRet = Number(newReturning || 0);
+      const albumErr = validateAlbumInput({
+        title: newTitle.trim(),
+        description: newDescription.trim(),
+        eventDate: newDate.trim(),
+        place: newPlace.trim(),
+        program: chosenProjectPreview,
+        beneficiariesCount: Number.isNaN(parsedBen) ? -1 : parsedBen,
+        returningParticipants: Number.isNaN(parsedRet) ? -1 : parsedRet,
+        followUpStatus: newFollowUpStatus,
+        outcomeObserved: newOutcomeObserved.trim(),
+      });
+      if (albumErr) {
+        setError(albumErr);
         return;
       }
     }
@@ -756,44 +772,56 @@ export function UploadPhotosModal({
                     className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-3 pt-1">
-                  <div>
-                    <label
-                      htmlFor="quick-event-followup"
-                      className="block text-xs font-semibold text-slate-700 mb-1"
-                    >
-                      Follow-Up Status
-                    </label>
-                    <select
-                      id="quick-event-followup"
-                      value={newFollowUpStatus}
-                      onChange={(e) => setNewFollowUpStatus(e.target.value as FollowUpStatus)}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
-                    >
-                      {FOLLOW_UP_STATUS_OPTIONS.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ))}
-                    </select>
+                <div className="space-y-2.5 pt-2 border-t border-slate-200">
+                  <div className="grid grid-cols-1 sm:grid-cols-[240px_minmax(0,1fr)] gap-3">
+                    <div>
+                      <label
+                        htmlFor="quick-event-followup"
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Follow-Up Status
+                      </label>
+                      <select
+                        id="quick-event-followup"
+                        value={newFollowUpStatus}
+                        onChange={(e) => setNewFollowUpStatus(e.target.value as FollowUpStatus)}
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                      >
+                        {FOLLOW_UP_STATUS_OPTIONS.map((status) => (
+                          <option key={status} value={status}>
+                            {status} — {FOLLOW_UP_STATUS_GUIDE[status].timing}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="quick-event-outcome"
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Outcome / Change Observed{' '}
+                        {FOLLOW_UP_STATUS_GUIDE[newFollowUpStatus].requiresOutcomeNote
+                          ? '(Required *)'
+                          : '(Optional on Day 1)'}
+                      </label>
+                      <input
+                        id="quick-event-outcome"
+                        type="text"
+                        value={newOutcomeObserved}
+                        onChange={(e) => setNewOutcomeObserved(e.target.value)}
+                        required={FOLLOW_UP_STATUS_GUIDE[newFollowUpStatus].requiresOutcomeNote}
+                        placeholder={FOLLOW_UP_STATUS_GUIDE[newFollowUpStatus].exampleNote}
+                        maxLength={1500}
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label
-                      htmlFor="quick-event-outcome"
-                      className="block text-xs font-semibold text-slate-700 mb-1"
-                    >
-                      Outcome / Change Observed (Optional)
-                    </label>
-                    <input
-                      id="quick-event-outcome"
-                      type="text"
-                      value={newOutcomeObserved}
-                      onChange={(e) => setNewOutcomeObserved(e.target.value)}
-                      placeholder="Add later after follow-up, or record verified change now..."
-                      maxLength={1500}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
-                    />
-                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    <span className="font-semibold text-[var(--color-slate-navy)]">
+                      {FOLLOW_UP_STATUS_GUIDE[newFollowUpStatus].shortLabel}:
+                    </span>{' '}
+                    {FOLLOW_UP_STATUS_GUIDE[newFollowUpStatus].whatToRecord}
+                  </p>
                 </div>
               </div>
             )}
