@@ -1,4 +1,4 @@
-import { HeartHandshake, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { Eye, HeartHandshake, LockKeyhole, ShieldCheck } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { isRestrictedInAppBrowser } from '../utils/reportLogic';
@@ -11,6 +11,7 @@ interface ArchiveWelcomeGateProps {
   onViewerSignIn: () => void;
   onOwnerSignIn: () => void;
   onSignOut: () => void;
+  onExplorePreview?: () => void;
 }
 
 /**
@@ -26,6 +27,7 @@ export function ArchiveWelcomeGate({
   onViewerSignIn,
   onOwnerSignIn,
   onSignOut,
+  onExplorePreview,
 }: ArchiveWelcomeGateProps) {
   const inAppBrowser =
     typeof navigator !== 'undefined' && isRestrictedInAppBrowser(navigator.userAgent);
@@ -120,6 +122,16 @@ export function ArchiveWelcomeGate({
                     disabled={isSigningIn}
                     label={isSigningIn ? 'Signing in...' : 'Sign in with Google'}
                   />
+                  {onExplorePreview && (
+                    <button
+                      type="button"
+                      onClick={onExplorePreview}
+                      className="w-full py-2.5 px-4 rounded-xl border border-[var(--color-forest-border)] bg-white/80 hover:bg-white text-xs font-semibold text-[var(--color-slate-navy)] transition-colors shadow-2xs cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <Eye className="w-4 h-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
+                      <span>Explore Starter Archive (Preview Mode)</span>
+                    </button>
+                  )}
                   <div className="border-t border-[var(--color-slate-navy)]/10 pt-4">
                     <p className="text-xs text-[var(--color-slate-navy-muted)]">Archive owner?</p>
                     <button

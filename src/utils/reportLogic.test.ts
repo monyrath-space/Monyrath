@@ -1428,5 +1428,60 @@ test('follow-up stage guide covers all statuses and conditional outcome validati
   assert.equal(earlyChangeFiltered[0].id, 'fa_2');
 });
 
+test('parsePlaceHierarchy and computeGeographicHierarchy accurately parse points, villages, communes, districts, and provinces', async () => {
+  const { parsePlaceHierarchy, computeGeographicHierarchy } = await import('./reportLogic');
+
+  // Full 5-part hierarchy
+  const p5 = parsePlaceHierarchy('Community Hall, Village 4, Khum Svay, Kumi District, Eastern Province');
+  assert.equal(p5.point, 'Community Hall');
+  assert.equal(p5.village, 'Village 4');
+  assert.equal(p5.commune, 'Khum Svay');
+  assert.equal(p5.district, 'Kumi District');
+  assert.equal(p5.province, 'Eastern Province');
+
+  // Cambodian format
+  const pCambodia = parsePlaceHierarchy('Riverbank Primary School, Phum Thmey, Khum Svay, Srok Banteay Srei, Siem Reap');
+  assert.equal(pCambodia.point, 'Riverbank Primary School');
+  assert.equal(pCambodia.village, 'Phum Thmey');
+  assert.equal(pCambodia.commune, 'Khum Svay');
+  assert.equal(pCambodia.district, 'Srok Banteay Srei');
+  assert.equal(pCambodia.province, 'Siem Reap');
+
+  // 2-part and single-part with keywords
+  const pDistrictVillage = parsePlaceHierarchy('Kumi District, Sector 4 Village Square');
+  assert.equal(pDistrictVillage.district, 'Kumi District');
+  assert.equal(pDistrictVillage.village, 'Sector 4 Village Square');
+
+  const pSingleProvPoint = parsePlaceHierarchy('Kampong Cham Riverbank Primary School');
+  assert.equal(pSingleProvPoint.province, 'Kampong Cham');
+  assert.equal(pSingleProvPoint.point, 'Riverbank Primary School');
+
+  // Aggregate breakdown across multiple albums
+  const geoBreakdown = computeGeographicHierarchy([
+    {
+      ...sampleAlbums[0],
+      place: 'Community Hall, Village 4, Khum Svay, Kumi District, Eastern Province',
+    },
+    {
+      ...sampleAlbums[1],
+      place: 'Riverbank Primary School, Phum Thmey, Khum Svay, Srok Banteay Srei, Siem Reap',
+    },
+    {
+      ...sampleAlbums[2],
+      place: 'Health Pavilion, Village 2, Kumi District, Eastern Province',
+    },
+  ]);
+
+  assert.equal(geoBreakdown.totalLocations, 3);
+  assert.equal(geoBreakdown.provincesCount, 2); // Eastern Province, Siem Reap
+  assert.equal(geoBreakdown.districtsCount, 2); // Kumi District, Srok Banteay Srei
+  assert.equal(geoBreakdown.communesCount, 1); // Khum Svay
+  assert.equal(geoBreakdown.villagesCount, 3); // Village 4, Phum Thmey, Village 2
+  assert.equal(geoBreakdown.pointsCount, 3); // Community Hall, Riverbank Primary School, Health Pavilion
+  assert.ok(geoBreakdown.provinces.includes('Siem Reap'));
+  assert.ok(geoBreakdown.provinces.includes('Eastern Province'));
+});
+
+
 
 

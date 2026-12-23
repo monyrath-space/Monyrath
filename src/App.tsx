@@ -255,7 +255,18 @@ export default function App() {
   const [shareSlugFromUrl] = useState<string | null>(() =>
     parseShareIdFromSearch(window.location.search)
   );
-  const [isPreviewingShare, setIsPreviewingShare] = useState(false);
+  const [isPreviewingShare, setIsPreviewingShare] = useState<boolean>(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      return (
+        sp.has('preview') ||
+        sp.get('demo') === 'true' ||
+        localStorage.getItem('horizon_preview_mode') === 'true'
+      );
+    } catch {
+      return false;
+    }
+  });
   const [shareNotFound, setShareNotFound] = useState(false);
   const [shareNotFoundReason, setShareNotFoundReason] = useState<string | null>(null);
   const [shareRetryCount, setShareRetryCount] = useState(0);
@@ -3354,7 +3365,7 @@ export default function App() {
   // Never render the local starter archive at the plain GitHub Pages address.
   // The owner signs in here; approved viewers continue through their individual
   // protected link, which can safely identify the correct Firestore page.
-  if (!shareSlugFromUrl && (!authReady || !user || !isArchiveOwnerEmail(user.email))) {
+  if (!shareSlugFromUrl && !isPreviewingShare && (!authReady || !user || !isArchiveOwnerEmail(user.email))) {
     return (
       <ArchiveWelcomeGate
         authReady={authReady}
@@ -3369,6 +3380,14 @@ export default function App() {
         }}
         onSignOut={() => {
           void handleSignOut();
+        }}
+        onExplorePreview={() => {
+          try {
+            localStorage.setItem('horizon_preview_mode', 'true');
+          } catch {
+            // ignore
+          }
+          setIsPreviewingShare(true);
         }}
       />
     );
@@ -3446,7 +3465,14 @@ export default function App() {
         onSignOut={() => {
           void handleSignOut();
         }}
-        onExitPreview={() => setIsPreviewingShare(false)}
+        onExitPreview={() => {
+          try {
+            localStorage.removeItem('horizon_preview_mode');
+          } catch {
+            // ignore
+          }
+          setIsPreviewingShare(false);
+        }}
         onOpenSummaryPrint={() => {
           setActiveTab('summary');
           setReportAlbumId(null);

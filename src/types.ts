@@ -163,6 +163,29 @@ export interface OutcomeBreakdownStats {
   provenResultsRatePct: number;
 }
 
+export interface ParsedPlaceHierarchy {
+  rawPlace: string;
+  point?: string;
+  village?: string;
+  commune?: string;
+  district?: string;
+  province?: string;
+}
+
+export interface GeographicHierarchyBreakdown {
+  totalLocations: number;
+  pointsCount: number;
+  villagesCount: number;
+  communesCount: number;
+  districtsCount: number;
+  provincesCount: number;
+  points: string[];
+  villages: string[];
+  communes: string[];
+  districts: string[];
+  provinces: string[];
+}
+
 export interface AnnualSummaryStats {
   totalEvents: number;
   totalPhotos: number;

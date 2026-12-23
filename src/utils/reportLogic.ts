@@ -10,9 +10,11 @@ import type {
   EventAlbum,
   FocalPersonStatus,
   FollowUpStatus,
+  GeographicHierarchyBreakdown,
   NgoPage,
   NgoProject,
   OutcomeBreakdownStats,
+  ParsedPlaceHierarchy,
   ProjectFormInput,
   ProjectStatus,
   ProjectTeamMember,
@@ -235,6 +237,238 @@ export function getAvailableYears(albums: EventAlbum[]): string[] {
     }
   }
   return Array.from(years).sort((a, b) => b.localeCompare(a));
+}
+
+const KNOWN_CAMBODIAN_PROVINCES = [
+  'phnom penh',
+  'siem reap',
+  'kampong cham',
+  'battambang',
+  'kandal',
+  'kampot',
+  'takeo',
+  'preah vihear',
+  'pursat',
+  'kampong thom',
+  'kampong chhnang',
+  'kampong speu',
+  'prey veng',
+  'svay rieng',
+  'banteay meanchey',
+  'koh kong',
+  'kratie',
+  'stung treng',
+  'ratanakiri',
+  'mondulkiri',
+  'oddar meanchey',
+  'pailin',
+  'kep',
+  'preah sihanouk',
+  'tboung khmum',
+];
+
+export function parsePlaceHierarchy(rawPlace: string): ParsedPlaceHierarchy {
+  const clean = String(rawPlace ?? '').trim();
+  if (!clean) return { rawPlace: '' };
+
+  const segments = clean
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  let point: string | undefined;
+  let village: string | undefined;
+  let commune: string | undefined;
+  let district: string | undefined;
+  let province: string | undefined;
+
+  // Single-string handling (no commas)
+  if (segments.length === 1) {
+    const singleLower = clean.toLowerCase();
+    for (const prov of KNOWN_CAMBODIAN_PROVINCES) {
+      if (singleLower.includes(prov)) {
+        province = prov
+          .split(' ')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ');
+        const remainder = clean
+          .replace(new RegExp(prov, 'i'), '')
+          .replace(/^[\s,·\-/]+|[\s,·\-/]+$/g, '')
+          .trim();
+        if (remainder) {
+          point = remainder;
+        }
+        break;
+      }
+    }
+    if (!province) {
+      if (singleLower.includes('province') || singleLower.includes('khaet')) {
+        province = clean;
+      } else if (singleLower.includes('district') || singleLower.includes('srok')) {
+        district = clean;
+      } else {
+        point = clean;
+      }
+    }
+    return {
+      rawPlace: clean,
+      point,
+      village,
+      commune,
+      district,
+      province,
+    };
+  }
+
+  // Multi-segment handling (comma-separated hierarchy)
+  const unassigned: string[] = [];
+
+  for (const seg of segments) {
+    const lower = seg.toLowerCase();
+    if (
+      !province &&
+      (lower.includes('province') ||
+        lower.includes('khaet') ||
+        lower.includes('capital') ||
+        KNOWN_CAMBODIAN_PROVINCES.some((p) => lower.includes(p)) ||
+        lower === 'cambodia' ||
+        lower === 'uganda')
+    ) {
+      province = seg;
+    } else if (
+      !district &&
+      (lower.includes('district') ||
+        lower.includes('srok') ||
+        lower.includes('khan') ||
+        lower.includes('krong'))
+    ) {
+      district = seg;
+    } else if (
+      !commune &&
+      (lower.includes('commune') ||
+        lower.includes('khum') ||
+        lower.includes('sangkat'))
+    ) {
+      commune = seg;
+    } else if (
+      !village &&
+      (lower.includes('village') ||
+        lower.includes('phum') ||
+        lower.includes('sector'))
+    ) {
+      village = seg;
+    } else if (
+      !point &&
+      (lower.includes('school') ||
+        lower.includes('clinic') ||
+        lower.includes('health') ||
+        lower.includes('center') ||
+        lower.includes('centre') ||
+        lower.includes('hall') ||
+        lower.includes('station') ||
+        lower.includes('tapstand') ||
+        lower.includes('plot') ||
+        lower.includes('pavilion') ||
+        lower.includes('hospital') ||
+        lower.includes('wat') ||
+        lower.includes('pagoda') ||
+        lower.includes('compound') ||
+        lower.includes('well') ||
+        lower.includes('riverbank') ||
+        lower.includes('square'))
+    ) {
+      point = seg;
+    } else {
+      unassigned.push(seg);
+    }
+  }
+
+  // Fill in remaining unassigned based on positional order (smallest to largest: Point, Village, Commune, District, Province)
+  if (!province && unassigned.length > 0) {
+    province = unassigned.pop();
+  }
+  if (!district && unassigned.length > 0) {
+    district = unassigned.pop();
+  }
+  if (!commune && unassigned.length > 0 && segments.length >= 4) {
+    commune = unassigned.pop();
+  }
+  if (!village && unassigned.length > 0) {
+    village = unassigned.pop();
+  }
+  if (!point && unassigned.length > 0) {
+    point = unassigned.shift();
+  }
+
+  if (!point && clean) {
+    point = segments[0] || clean;
+  }
+
+  return {
+    rawPlace: clean,
+    point,
+    village,
+    commune,
+    district,
+    province,
+  };
+}
+
+export function computeGeographicHierarchy(albums: EventAlbum[]): GeographicHierarchyBreakdown {
+  const pointsMap = new Map<string, string>();
+  const villagesMap = new Map<string, string>();
+  const communesMap = new Map<string, string>();
+  const districtsMap = new Map<string, string>();
+  const provincesMap = new Map<string, string>();
+  const uniquePlaces = new Set<string>();
+
+  for (const alb of albums) {
+    const raw = (alb.place || '').trim();
+    if (!raw) continue;
+    uniquePlaces.add(raw);
+
+    const parsed = parsePlaceHierarchy(raw);
+    if (parsed.point) {
+      const key = parsed.point.toLowerCase();
+      if (!pointsMap.has(key)) pointsMap.set(key, parsed.point);
+    }
+    if (parsed.village) {
+      const key = parsed.village.toLowerCase();
+      if (!villagesMap.has(key)) villagesMap.set(key, parsed.village);
+    }
+    if (parsed.commune) {
+      const key = parsed.commune.toLowerCase();
+      if (!communesMap.has(key)) communesMap.set(key, parsed.commune);
+    }
+    if (parsed.district) {
+      const key = parsed.district.toLowerCase();
+      if (!districtsMap.has(key)) districtsMap.set(key, parsed.district);
+    }
+    if (parsed.province) {
+      const key = parsed.province.toLowerCase();
+      if (!provincesMap.has(key)) provincesMap.set(key, parsed.province);
+    }
+  }
+
+  const points = Array.from(pointsMap.values()).sort((a, b) => a.localeCompare(b));
+  const villages = Array.from(villagesMap.values()).sort((a, b) => a.localeCompare(b));
+  const communes = Array.from(communesMap.values()).sort((a, b) => a.localeCompare(b));
+  const districts = Array.from(districtsMap.values()).sort((a, b) => a.localeCompare(b));
+  const provinces = Array.from(provincesMap.values()).sort((a, b) => a.localeCompare(b));
+
+  return {
+    totalLocations: uniquePlaces.size,
+    pointsCount: points.length,
+    villagesCount: villages.length,
+    communesCount: communes.length,
+    districtsCount: districts.length,
+    provincesCount: provinces.length,
+    points,
+    villages,
+    communes,
+    districts,
+    provinces,
+  };
 }
 
 export function filterAndSortAlbums(

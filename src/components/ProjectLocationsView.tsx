@@ -10,9 +10,23 @@ import {
   ChevronsUpDown,
   GalleryHorizontalEnd,
   ListCollapse,
+  Layers,
+  Landmark,
+  Building2,
+  Home,
+  Compass,
+  HelpCircle,
+  X,
+  Info,
+  Filter,
 } from 'lucide-react';
-import type { NgoPage, EventAlbum } from '../types';
-import { formatEventReachLabel, formatReadableDate } from '../utils/reportLogic';
+import type { NgoPage, EventAlbum, ParsedPlaceHierarchy } from '../types';
+import {
+  formatEventReachLabel,
+  formatReadableDate,
+  computeGeographicHierarchy,
+  parsePlaceHierarchy,
+} from '../utils/reportLogic';
 
 interface ProjectLocationsViewProps {
   page: NgoPage;
@@ -29,6 +43,20 @@ interface ProjectLocationsViewProps {
 }
 
 type LocationViewMode = 'expand' | 'swap';
+
+interface LocationGroupItem {
+  key: string;
+  placeName: string;
+  parsed: ParsedPlaceHierarchy;
+  albums: EventAlbum[];
+  totalBeneficiaries: number;
+  totalReturning: number;
+  programs: Set<string>;
+  earliestDate: string;
+  latestDate: string;
+}
+
+type HierarchyTierKey = 'all' | 'provinces' | 'districts' | 'communes' | 'villages' | 'points';
 
 export function ProjectLocationsView({
   page,
@@ -48,21 +76,21 @@ export function ProjectLocationsView({
   const [swapIndex, setSwapIndex] = useState(0);
   const touchStartXRef = useRef<number | null>(null);
 
-  // Group albums by physical location (`place`)
-  const locationGroups = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        key: string;
-        placeName: string;
-        albums: EventAlbum[];
-        totalBeneficiaries: number;
-        totalReturning: number;
-        programs: Set<string>;
-        earliestDate: string;
-        latestDate: string;
-      }
-    >();
+  // Geographic Hierarchy state
+  const [showHierarchyModal, setShowHierarchyModal] = useState(false);
+  const [modalActiveTab, setModalActiveTab] = useState<'provinces' | 'districts' | 'communes' | 'villages' | 'points'>('provinces');
+  const [modalSearch, setModalSearch] = useState('');
+  const [activeGeoFilter, setActiveGeoFilter] = useState<{
+    tier: 'province' | 'district' | 'commune' | 'village' | 'point';
+    name: string;
+  } | null>(null);
+
+  // Compute 5-level geographic hierarchy from all albums
+  const geoBreakdown = useMemo(() => computeGeographicHierarchy(albums), [albums]);
+
+  // Group albums by physical location (`place`), including parsed hierarchy
+  const locationGroups: LocationGroupItem[] = useMemo(() => {
+    const map = new Map<string, LocationGroupItem>();
 
     for (const alb of albums) {
       const rawPlace = (alb.place || 'Unspecified Location').trim();
@@ -72,6 +100,7 @@ export function ProjectLocationsView({
         map.set(key, {
           key,
           placeName: rawPlace,
+          parsed: parsePlaceHierarchy(rawPlace),
           albums: [],
           totalBeneficiaries: 0,
           totalReturning: 0,
@@ -101,8 +130,28 @@ export function ProjectLocationsView({
     return list.sort((a, b) => b.totalBeneficiaries - a.totalBeneficiaries);
   }, [albums]);
 
+  // Filter locations by search query and active geographic hierarchy entity
   const filteredLocations = useMemo(() => {
     return locationGroups.filter((group) => {
+      // Geographic hierarchy drill-down filter
+      if (activeGeoFilter) {
+        const filterVal = activeGeoFilter.name.toLowerCase();
+        let matchesTier = false;
+        if (activeGeoFilter.tier === 'province') {
+          matchesTier = Boolean(group.parsed.province && group.parsed.province.toLowerCase() === filterVal);
+        } else if (activeGeoFilter.tier === 'district') {
+          matchesTier = Boolean(group.parsed.district && group.parsed.district.toLowerCase() === filterVal);
+        } else if (activeGeoFilter.tier === 'commune') {
+          matchesTier = Boolean(group.parsed.commune && group.parsed.commune.toLowerCase() === filterVal);
+        } else if (activeGeoFilter.tier === 'village') {
+          matchesTier = Boolean(group.parsed.village && group.parsed.village.toLowerCase() === filterVal);
+        } else if (activeGeoFilter.tier === 'point') {
+          matchesTier = Boolean(group.parsed.point && group.parsed.point.toLowerCase() === filterVal);
+        }
+        if (!matchesTier) return false;
+      }
+
+      // Text search
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchesPlace = group.placeName.toLowerCase().includes(q);
@@ -110,11 +159,28 @@ export function ProjectLocationsView({
         const matchesAlbum = group.albums.some(
           (a) => a.title.toLowerCase().includes(q) || a.description.toLowerCase().includes(q)
         );
-        if (!matchesPlace && !matchesProgram && !matchesAlbum) return false;
+        const matchesProvince = Boolean(group.parsed.province?.toLowerCase().includes(q));
+        const matchesDistrict = Boolean(group.parsed.district?.toLowerCase().includes(q));
+        const matchesCommune = Boolean(group.parsed.commune?.toLowerCase().includes(q));
+        const matchesVillage = Boolean(group.parsed.village?.toLowerCase().includes(q));
+        const matchesPoint = Boolean(group.parsed.point?.toLowerCase().includes(q));
+
+        if (
+          !matchesPlace &&
+          !matchesProgram &&
+          !matchesAlbum &&
+          !matchesProvince &&
+          !matchesDistrict &&
+          !matchesCommune &&
+          !matchesVillage &&
+          !matchesPoint
+        ) {
+          return false;
+        }
       }
       return true;
     });
-  }, [locationGroups, searchQuery]);
+  }, [locationGroups, searchQuery, activeGeoFilter]);
 
   const safeSwapIndex =
     filteredLocations.length === 0 ? 0 : Math.min(swapIndex, filteredLocations.length - 1);
@@ -151,9 +217,57 @@ export function ProjectLocationsView({
     });
   };
 
+  const openHierarchyTab = (tab: 'provinces' | 'districts' | 'communes' | 'villages' | 'points') => {
+    setModalActiveTab(tab);
+    setModalSearch('');
+    setShowHierarchyModal(true);
+  };
+
+  const handleApplyGeoFilter = (tier: 'province' | 'district' | 'commune' | 'village' | 'point', name: string) => {
+    setActiveGeoFilter({ tier, name });
+    setShowHierarchyModal(false);
+    setSwapIndex(0);
+  };
+
   const totalUniqueLocations = locationGroups.length;
   const overallEvents = albums.length;
   const overallBeneficiaries = locationGroups.reduce((sum, g) => sum + g.totalBeneficiaries, 0);
+
+  // Compute breakdown list for modal active tab
+  const modalItems = useMemo(() => {
+    let list: string[] = [];
+    if (modalActiveTab === 'provinces') list = geoBreakdown.provinces;
+    else if (modalActiveTab === 'districts') list = geoBreakdown.districts;
+    else if (modalActiveTab === 'communes') list = geoBreakdown.communes;
+    else if (modalActiveTab === 'villages') list = geoBreakdown.villages;
+    else if (modalActiveTab === 'points') list = geoBreakdown.points;
+
+    if (modalSearch.trim()) {
+      const q = modalSearch.toLowerCase();
+      list = list.filter((item) => item.toLowerCase().includes(q));
+    }
+
+    // Attach counts of matching albums / locations
+    return list.map((item) => {
+      const lower = item.toLowerCase();
+      const matchingGroups = locationGroups.filter((g) => {
+        if (modalActiveTab === 'provinces') return g.parsed.province?.toLowerCase() === lower;
+        if (modalActiveTab === 'districts') return g.parsed.district?.toLowerCase() === lower;
+        if (modalActiveTab === 'communes') return g.parsed.commune?.toLowerCase() === lower;
+        if (modalActiveTab === 'villages') return g.parsed.village?.toLowerCase() === lower;
+        if (modalActiveTab === 'points') return g.parsed.point?.toLowerCase() === lower;
+        return false;
+      });
+      const eventsCount = matchingGroups.reduce((acc, g) => acc + g.albums.length, 0);
+      const beneficiaries = matchingGroups.reduce((acc, g) => acc + g.totalBeneficiaries, 0);
+      return {
+        name: item,
+        locationCount: matchingGroups.length,
+        eventsCount,
+        beneficiaries,
+      };
+    });
+  }, [modalActiveTab, modalSearch, geoBreakdown, locationGroups]);
 
   return (
     <section className="space-y-6 animate-enter" aria-label="Event Locations Directory">
@@ -177,6 +291,15 @@ export function ProjectLocationsView({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowHierarchyModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/20 shadow-md transition-all cursor-pointer"
+            >
+              <Layers className="w-4 h-4 text-[#f6d27a]" aria-hidden="true" />
+              <span>Administrative Breakdown</span>
+            </button>
+
             {onOpenAnnualReport && (
               <button
                 type="button"
@@ -192,23 +315,169 @@ export function ProjectLocationsView({
 
         {/* Quick Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-6 pt-6 border-t border-white/15">
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15">
-            <p className="text-[11px] font-medium text-slate-300 uppercase tracking-wider">Unique Field Locations</p>
-            <p className="font-serif text-xl sm:text-2xl font-bold text-white mt-0.5 tabular-nums">
-              {totalUniqueLocations} <span className="text-xs font-normal text-slate-300">sites</span>
+          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15 flex flex-col justify-between">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-medium text-slate-300 uppercase tracking-wider">Unique Field Locations</p>
+                <p className="font-serif text-xl sm:text-2xl font-bold text-white mt-0.5 tabular-nums">
+                  {totalUniqueLocations} <span className="text-xs font-normal text-slate-300">sites</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHierarchyModal(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[#f6d27a] hover:text-white text-[11px] font-semibold border border-white/20 transition-all cursor-pointer"
+                title="View full 5-level geographic hierarchy"
+              >
+                <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Breakdown</span>
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-300/90 mt-2 font-medium">
+              Spans {geoBreakdown.provincesCount} provinces · {geoBreakdown.districtsCount} districts · {geoBreakdown.villagesCount} villages
             </p>
           </div>
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15">
+
+          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15">
             <p className="text-[11px] font-medium text-slate-300 uppercase tracking-wider">Total Events Held</p>
             <p className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-champagne-gold)] mt-0.5 tabular-nums">
               {overallEvents} <span className="text-xs font-normal text-slate-300">events</span>
             </p>
+            <p className="text-[11px] text-slate-300/90 mt-2 font-medium">
+              Across all filtered project activities
+            </p>
           </div>
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15">
+
+          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15">
             <p className="text-[11px] font-medium text-slate-300 uppercase tracking-wider">Total Reached Across Locations</p>
             <p className="font-serif text-xl sm:text-2xl font-bold text-white mt-0.5 tabular-nums">
               {overallBeneficiaries.toLocaleString()} <span className="text-xs font-normal text-slate-300">people</span>
             </p>
+            <p className="text-[11px] text-slate-300/90 mt-2 font-medium">
+              Community participants and trainees
+            </p>
+          </div>
+        </div>
+
+        {/* Dedicated 5-Tier Geographic Hierarchy Breakdown Bar */}
+        <div className="mt-5 pt-5 border-t border-white/10">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#f6d27a] flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                Administrative Geographic Hierarchy
+              </span>
+              <span className="text-[11px] text-slate-300 hidden md:inline">
+                (Click any level to inspect full lists)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowHierarchyModal(true)}
+              className="text-[11px] font-semibold text-slate-300 hover:text-white underline cursor-pointer"
+            >
+              How hierarchy works &amp; entry tips
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            {/* 1. Provinces */}
+            <button
+              type="button"
+              onClick={() => openHierarchyTab('provinces')}
+              className="flex flex-col text-left p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 hover:border-[#f6d27a]/60 transition-all cursor-pointer group"
+            >
+              <div className="flex items-center justify-between text-slate-300 group-hover:text-white">
+                <span className="text-[10px] uppercase font-bold tracking-wider">Provinces (Khaet)</span>
+                <Landmark className="w-3.5 h-3.5 text-[#f6d27a]" aria-hidden="true" />
+              </div>
+              <p className="font-serif text-lg sm:text-xl font-bold text-white mt-1 tabular-nums">
+                {geoBreakdown.provincesCount} <span className="text-xs font-normal text-slate-300">provinces</span>
+              </p>
+              <p className="text-[10px] text-slate-300 truncate mt-0.5">
+                {geoBreakdown.provinces.length > 0
+                  ? geoBreakdown.provinces.slice(0, 2).join(', ') + (geoBreakdown.provinces.length > 2 ? '…' : '')
+                  : 'None tagged'}
+              </p>
+            </button>
+
+            {/* 2. Districts */}
+            <button
+              type="button"
+              onClick={() => openHierarchyTab('districts')}
+              className="flex flex-col text-left p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 hover:border-[#f6d27a]/60 transition-all cursor-pointer group"
+            >
+              <div className="flex items-center justify-between text-slate-300 group-hover:text-white">
+                <span className="text-[10px] uppercase font-bold tracking-wider">Districts (Srok/Khan)</span>
+                <Building2 className="w-3.5 h-3.5 text-[#f6d27a]" aria-hidden="true" />
+              </div>
+              <p className="font-serif text-lg sm:text-xl font-bold text-white mt-1 tabular-nums">
+                {geoBreakdown.districtsCount} <span className="text-xs font-normal text-slate-300">districts</span>
+              </p>
+              <p className="text-[10px] text-slate-300 truncate mt-0.5">
+                {geoBreakdown.districts.length > 0
+                  ? geoBreakdown.districts.slice(0, 2).join(', ') + (geoBreakdown.districts.length > 2 ? '…' : '')
+                  : 'None tagged'}
+              </p>
+            </button>
+
+            {/* 3. Communes */}
+            <button
+              type="button"
+              onClick={() => openHierarchyTab('communes')}
+              className="flex flex-col text-left p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 hover:border-[#f6d27a]/60 transition-all cursor-pointer group"
+            >
+              <div className="flex items-center justify-between text-slate-300 group-hover:text-white">
+                <span className="text-[10px] uppercase font-bold tracking-wider">Communes (Khum/Sangkat)</span>
+                <Compass className="w-3.5 h-3.5 text-[#f6d27a]" aria-hidden="true" />
+              </div>
+              <p className="font-serif text-lg sm:text-xl font-bold text-white mt-1 tabular-nums">
+                {geoBreakdown.communesCount} <span className="text-xs font-normal text-slate-300">communes</span>
+              </p>
+              <p className="text-[10px] text-slate-300 truncate mt-0.5">
+                {geoBreakdown.communes.length > 0
+                  ? geoBreakdown.communes.slice(0, 2).join(', ') + (geoBreakdown.communes.length > 2 ? '…' : '')
+                  : 'None tagged'}
+              </p>
+            </button>
+
+            {/* 4. Villages */}
+            <button
+              type="button"
+              onClick={() => openHierarchyTab('villages')}
+              className="flex flex-col text-left p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 hover:border-[#f6d27a]/60 transition-all cursor-pointer group"
+            >
+              <div className="flex items-center justify-between text-slate-300 group-hover:text-white">
+                <span className="text-[10px] uppercase font-bold tracking-wider">Villages (Phum)</span>
+                <Home className="w-3.5 h-3.5 text-[#f6d27a]" aria-hidden="true" />
+              </div>
+              <p className="font-serif text-lg sm:text-xl font-bold text-white mt-1 tabular-nums">
+                {geoBreakdown.villagesCount} <span className="text-xs font-normal text-slate-300">villages</span>
+              </p>
+              <p className="text-[10px] text-slate-300 truncate mt-0.5">
+                {geoBreakdown.villages.length > 0
+                  ? geoBreakdown.villages.slice(0, 2).join(', ') + (geoBreakdown.villages.length > 2 ? '…' : '')
+                  : 'None tagged'}
+              </p>
+            </button>
+
+            {/* 5. Points & Facilities */}
+            <button
+              type="button"
+              onClick={() => openHierarchyTab('points')}
+              className="col-span-2 sm:col-span-1 flex flex-col text-left p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 hover:border-[#f6d27a]/60 transition-all cursor-pointer group"
+            >
+              <div className="flex items-center justify-between text-slate-300 group-hover:text-white">
+                <span className="text-[10px] uppercase font-bold tracking-wider">Points &amp; Facilities</span>
+                <MapPin className="w-3.5 h-3.5 text-[#f6d27a]" aria-hidden="true" />
+              </div>
+              <p className="font-serif text-lg sm:text-xl font-bold text-white mt-1 tabular-nums">
+                {geoBreakdown.pointsCount} <span className="text-xs font-normal text-slate-300">points</span>
+              </p>
+              <p className="text-[10px] text-slate-300 truncate mt-0.5">
+                Schools, clinics, tapstands, halls
+              </p>
+            </button>
           </div>
         </div>
       </div>
@@ -265,11 +534,41 @@ export function ProjectLocationsView({
               </div>
             )}
 
-            {(yearFilter !== 'all' || programFilter !== 'all') && (
+            {/* Quick Province Filter */}
+            {geoBreakdown.provinces.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="loc-province-filter" className="font-semibold text-[var(--color-slate-navy)]">
+                  Province:
+                </label>
+                <select
+                  id="loc-province-filter"
+                  value={activeGeoFilter?.tier === 'province' ? activeGeoFilter.name : 'all'}
+                  onChange={(e) => {
+                    setSwapIndex(0);
+                    if (e.target.value === 'all') {
+                      setActiveGeoFilter(null);
+                    } else {
+                      setActiveGeoFilter({ tier: 'province', name: e.target.value });
+                    }
+                  }}
+                  className="px-3 py-1.5 bg-white border border-[var(--color-forest-border)] rounded-xl text-xs font-semibold text-[var(--color-slate-navy)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                >
+                  <option value="all">All Provinces ({geoBreakdown.provincesCount})</option>
+                  {geoBreakdown.provinces.map((prov) => (
+                    <option key={prov} value={prov}>
+                      {prov}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {(yearFilter !== 'all' || programFilter !== 'all' || activeGeoFilter !== null) && (
               <button
                 type="button"
                 onClick={() => {
                   setSwapIndex(0);
+                  setActiveGeoFilter(null);
                   onChangeYear?.('all');
                   onChangeProgram?.('all');
                 }}
@@ -336,13 +635,34 @@ export function ProjectLocationsView({
                     setSwapIndex(0);
                     setSearchQuery(e.target.value);
                   }}
-                  placeholder="Search location names or events..."
+                  placeholder="Search village, district, province..."
                   className="w-full pl-9 pr-3 py-1.5 bg-white border border-[var(--color-forest-border)] rounded-xl text-xs text-[var(--color-slate-navy)] placeholder:text-slate-400 focus:outline-none focus:border-[var(--color-slate-navy)]"
                 />
               </div>
             </div>
           </div>
         </div>
+
+        {/* Active Geographic Drill-Down Filter Banner */}
+        {activeGeoFilter && (
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 animate-fade-in">
+            <div className="flex items-center gap-2">
+              <Filter className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+              <span>
+                Filtered by <strong className="capitalize">{activeGeoFilter.tier}</strong>:{' '}
+                <strong className="underline">{activeGeoFilter.name}</strong> ({filteredLocations.length} locations matching)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveGeoFilter(null)}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold text-[11px] transition-colors cursor-pointer"
+            >
+              <X className="w-3 h-3" aria-hidden="true" />
+              <span>Clear Filter</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Empty State */}
@@ -353,8 +673,17 @@ export function ProjectLocationsView({
             No event locations found
           </h3>
           <p className="text-xs text-[var(--color-slate-navy-muted)] mt-1">
-            Try adjusting your search terms or year filters above.
+            Try adjusting your search terms, province, or year filters above.
           </p>
+          {activeGeoFilter && (
+            <button
+              type="button"
+              onClick={() => setActiveGeoFilter(null)}
+              className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--color-slate-navy)] text-white text-xs font-semibold cursor-pointer"
+            >
+              <span>Clear {activeGeoFilter.tier} filter</span>
+            </button>
+          )}
         </div>
       ) : viewMode === 'swap' && currentSwapLocation ? (
         /* Swap / Swipe Card Mode */
@@ -427,7 +756,7 @@ export function ProjectLocationsView({
                 <div className="w-12 h-12 rounded-2xl bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border border-[var(--color-forest-border)] flex items-center justify-center shrink-0 shadow-2xs">
                   <MapPin className="w-6 h-6 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                 </div>
-                <div className="min-w-0 space-y-1.5">
+                <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-slate-navy)]">
                       {currentSwapLocation.placeName}
@@ -437,7 +766,67 @@ export function ProjectLocationsView({
                       {currentSwapLocation.albums.length === 1 ? 'Event' : 'Events'}
                     </span>
                   </div>
+
+                  {/* 5-Level Administrative Breadcrumb Tags */}
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {currentSwapLocation.parsed.province && (
+                      <button
+                        type="button"
+                        onClick={() => handleApplyGeoFilter('province', currentSwapLocation.parsed.province!)}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                        title="Filter by this province"
+                      >
+                        <Landmark className="w-3 h-3 text-blue-600" aria-hidden="true" />
+                        <span className="text-[10px] text-blue-600 uppercase font-bold">Province:</span>
+                        <span>{currentSwapLocation.parsed.province}</span>
+                      </button>
+                    )}
+                    {currentSwapLocation.parsed.district && (
+                      <button
+                        type="button"
+                        onClick={() => handleApplyGeoFilter('district', currentSwapLocation.parsed.district!)}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                        title="Filter by this district"
+                      >
+                        <Building2 className="w-3 h-3 text-indigo-600" aria-hidden="true" />
+                        <span className="text-[10px] text-indigo-600 uppercase font-bold">District:</span>
+                        <span>{currentSwapLocation.parsed.district}</span>
+                      </button>
+                    )}
+                    {currentSwapLocation.parsed.commune && (
+                      <button
+                        type="button"
+                        onClick={() => handleApplyGeoFilter('commune', currentSwapLocation.parsed.commune!)}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                        title="Filter by this commune"
+                      >
+                        <Compass className="w-3 h-3 text-emerald-600" aria-hidden="true" />
+                        <span className="text-[10px] text-emerald-600 uppercase font-bold">Commune:</span>
+                        <span>{currentSwapLocation.parsed.commune}</span>
+                      </button>
+                    )}
+                    {currentSwapLocation.parsed.village && (
+                      <button
+                        type="button"
+                        onClick={() => handleApplyGeoFilter('village', currentSwapLocation.parsed.village!)}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                        title="Filter by this village"
+                      >
+                        <Home className="w-3 h-3 text-amber-700" aria-hidden="true" />
+                        <span className="text-[10px] text-amber-700 uppercase font-bold">Village:</span>
+                        <span>{currentSwapLocation.parsed.village}</span>
+                      </button>
+                    )}
+                    {currentSwapLocation.parsed.point && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-900 border border-rose-200/80 text-[11px] font-semibold">
+                        <MapPin className="w-3 h-3 text-rose-600" aria-hidden="true" />
+                        <span className="text-[10px] text-rose-600 uppercase font-bold">Point:</span>
+                        <span>{currentSwapLocation.parsed.point}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     {Array.from(currentSwapLocation.programs).map((prog) => (
                       <span
                         key={prog}
@@ -556,7 +945,7 @@ export function ProjectLocationsView({
                     <div className="w-10 h-10 rounded-xl bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border border-[var(--color-forest-border)] flex items-center justify-center shrink-0">
                       <MapPin className="w-5 h-5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-serif text-base sm:text-lg font-bold text-[var(--color-slate-navy)]">
                           {group.placeName}
@@ -565,7 +954,42 @@ export function ProjectLocationsView({
                           {group.albums.length} {group.albums.length === 1 ? 'Event' : 'Events'}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+
+                      {/* 5-Level Administrative Breadcrumb Badges */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {group.parsed.province && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-900 border border-blue-200/80 text-[10px] font-semibold">
+                            <span className="text-[9px] uppercase font-bold text-blue-600">Province:</span>
+                            {group.parsed.province}
+                          </span>
+                        )}
+                        {group.parsed.district && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-900 border border-indigo-200/80 text-[10px] font-semibold">
+                            <span className="text-[9px] uppercase font-bold text-indigo-600">District:</span>
+                            {group.parsed.district}
+                          </span>
+                        )}
+                        {group.parsed.commune && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-900 border border-emerald-200/80 text-[10px] font-semibold">
+                            <span className="text-[9px] uppercase font-bold text-emerald-600">Commune:</span>
+                            {group.parsed.commune}
+                          </span>
+                        )}
+                        {group.parsed.village && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-semibold">
+                            <span className="text-[9px] uppercase font-bold text-amber-700">Village:</span>
+                            {group.parsed.village}
+                          </span>
+                        )}
+                        {group.parsed.point && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-900 border border-rose-200/80 text-[10px] font-semibold">
+                            <span className="text-[9px] uppercase font-bold text-rose-600">Point:</span>
+                            {group.parsed.point}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {programsArr.map((prog) => (
                           <span
                             key={prog}
@@ -642,6 +1066,246 @@ export function ProjectLocationsView({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Full Administrative Hierarchy Breakdown Modal */}
+      {showHierarchyModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="hierarchy-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
+        >
+          <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-[var(--color-forest-border)] overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="p-5 sm:p-6 bg-gradient-to-r from-[var(--color-slate-navy)] via-[#1f3830] to-[var(--color-slate-navy-deep)] text-white flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-[#f6d27a]" aria-hidden="true" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#f6d27a]">
+                    Geographic Breakdown
+                  </span>
+                </div>
+                <h2 id="hierarchy-modal-title" className="font-serif text-xl sm:text-2xl font-bold tracking-tight">
+                  Administrative Hierarchy: Provinces, Districts, Communes, Villages &amp; Points
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-200">
+                  See how your {totalUniqueLocations} field location entries map across national administrative divisions.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHierarchyModal(false)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                aria-label="Close hierarchy breakdown"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Explanatory Guide Box */}
+            <div className="p-4 sm:p-5 bg-amber-50/80 border-b border-amber-200/70 text-xs text-amber-950 space-y-2">
+              <div className="flex items-center gap-2 font-bold text-amber-900">
+                <Info className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
+                <span>How to Format Field Locations for 100% Donor &amp; Government Clarity</span>
+              </div>
+              <p className="text-[12px] leading-relaxed text-amber-900/90">
+                Donors and government ministries regularly request specific counts of <em>villages</em>, <em>communes</em>, and <em>districts</em> reached.
+                To ensure all 5 administrative levels parse automatically, enter the <strong>Location / Place</strong> in the event form as:
+              </p>
+              <div className="p-2.5 rounded-xl bg-white border border-amber-200 font-mono text-[11px] text-[var(--color-slate-navy)] shadow-2xs">
+                <code>Point / Facility, Village (Phum), Commune (Khum/Sangkat), District (Srok/Khan), Province (Khaet)</code>
+              </div>
+              <p className="text-[11px] text-amber-800">
+                <strong>Example:</strong> <em>Riverbank Primary School, Phum Svay, Khum Svay, Srok Kampong Siem, Kampong Cham</em>.
+                Cambodian province names and keywords (e.g. <em>Phum, Khum, Sangkat, Srok, Khan, Khaet, School, Clinic, Tapstand</em>) are recognized even if some tiers are omitted.
+              </p>
+            </div>
+
+            {/* Modal Tabs Bar */}
+            <div className="flex flex-wrap items-center gap-2 p-4 border-b border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/50">
+              <button
+                type="button"
+                onClick={() => {
+                  setModalActiveTab('provinces');
+                  setModalSearch('');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  modalActiveTab === 'provinces'
+                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
+                    : 'bg-white hover:bg-slate-100 text-[var(--color-slate-navy)] border border-[var(--color-forest-border)]'
+                }`}
+              >
+                <Landmark className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Provinces ({geoBreakdown.provincesCount})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setModalActiveTab('districts');
+                  setModalSearch('');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  modalActiveTab === 'districts'
+                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
+                    : 'bg-white hover:bg-slate-100 text-[var(--color-slate-navy)] border border-[var(--color-forest-border)]'
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Districts ({geoBreakdown.districtsCount})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setModalActiveTab('communes');
+                  setModalSearch('');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  modalActiveTab === 'communes'
+                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
+                    : 'bg-white hover:bg-slate-100 text-[var(--color-slate-navy)] border border-[var(--color-forest-border)]'
+                }`}
+              >
+                <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Communes ({geoBreakdown.communesCount})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setModalActiveTab('villages');
+                  setModalSearch('');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  modalActiveTab === 'villages'
+                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
+                    : 'bg-white hover:bg-slate-100 text-[var(--color-slate-navy)] border border-[var(--color-forest-border)]'
+                }`}
+              >
+                <Home className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Villages ({geoBreakdown.villagesCount})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setModalActiveTab('points');
+                  setModalSearch('');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  modalActiveTab === 'points'
+                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
+                    : 'bg-white hover:bg-slate-100 text-[var(--color-slate-navy)] border border-[var(--color-forest-border)]'
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Points &amp; Facilities ({geoBreakdown.pointsCount})</span>
+              </button>
+
+              <div className="ml-auto w-full sm:w-56">
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={modalSearch}
+                    onChange={(e) => setModalSearch(e.target.value)}
+                    placeholder={`Filter ${modalActiveTab}...`}
+                    className="w-full pl-8 pr-3 py-1 bg-white border border-[var(--color-forest-border)] rounded-lg text-xs text-[var(--color-slate-navy)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Body / Entity Cards */}
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-3 flex-1 min-h-[220px]">
+              {modalItems.length === 0 ? (
+                <div className="text-center py-10 text-slate-500">
+                  <HelpCircle className="w-8 h-8 mx-auto mb-2 text-slate-400 opacity-60" aria-hidden="true" />
+                  <p className="text-sm font-semibold text-[var(--color-slate-navy)]">
+                    No {modalActiveTab} recorded yet
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                    When creating or editing event albums, include the {modalActiveTab.slice(0, -1)} in the Place field (e.g. <em>&quot;Phum Svay&quot;</em>, <em>&quot;Khum Svay&quot;</em>, or <em>&quot;Srok Kampong Siem&quot;</em>) to automatically populate this list.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {modalItems.map((item) => (
+                    <div
+                      key={item.name}
+                      className="p-3.5 rounded-2xl bg-white border border-[var(--color-forest-border)] hover:border-[var(--color-slate-navy)]/40 hover:shadow-sm transition-all flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          {modalActiveTab === 'provinces' && <Landmark className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />}
+                          {modalActiveTab === 'districts' && <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" aria-hidden="true" />}
+                          {modalActiveTab === 'communes' && <Compass className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />}
+                          {modalActiveTab === 'villages' && <Home className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />}
+                          {modalActiveTab === 'points' && <MapPin className="w-3.5 h-3.5 text-rose-600 shrink-0" aria-hidden="true" />}
+                          <p className="text-sm font-bold text-[var(--color-slate-navy)] truncate">
+                            {item.name}
+                          </p>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-2">
+                          <span className="font-semibold text-[var(--color-slate-navy)]">
+                            {item.locationCount} {item.locationCount === 1 ? 'site' : 'sites'}
+                          </span>
+                          <span>·</span>
+                          <span>{item.eventsCount} {item.eventsCount === 1 ? 'event' : 'events'}</span>
+                          <span>·</span>
+                          <span className="font-medium text-[var(--color-muted-crimson)]">
+                            {item.beneficiaries.toLocaleString()} reached
+                          </span>
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const tier =
+                            modalActiveTab === 'provinces'
+                              ? 'province'
+                              : modalActiveTab === 'districts'
+                              ? 'district'
+                              : modalActiveTab === 'communes'
+                              ? 'commune'
+                              : modalActiveTab === 'villages'
+                              ? 'village'
+                              : 'point';
+                          handleApplyGeoFilter(tier, item.name);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--color-forest-soft)] hover:bg-[var(--color-slate-navy)] text-[var(--color-slate-navy)] hover:text-white border border-[var(--color-forest-border)] text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                      >
+                        <Filter className="w-3 h-3" aria-hidden="true" />
+                        <span>Filter</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 sm:p-5 bg-[var(--color-ivory-soft)] border-t border-[var(--color-ivory-border)] flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-[var(--color-slate-navy-muted)]">
+                Total aggregate breakdown: <strong>{geoBreakdown.provincesCount} Provinces</strong>,{' '}
+                <strong>{geoBreakdown.districtsCount} Districts</strong>,{' '}
+                <strong>{geoBreakdown.communesCount} Communes</strong>,{' '}
+                <strong>{geoBreakdown.villagesCount} Villages</strong>,{' '}
+                <strong>{geoBreakdown.pointsCount} Points/Facilities</strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHierarchyModal(false)}
+                className="px-4 py-2 rounded-xl bg-[var(--color-slate-navy)] hover:bg-[var(--color-slate-navy-deep)] text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Close Breakdown
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>
