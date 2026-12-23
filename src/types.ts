@@ -145,6 +145,8 @@ export interface AlbumFilterState {
   month?: string;
   program: string;
   query: string;
+  provenOnly?: boolean;
+  followUpStatus?: 'all' | 'proven' | FollowUpStatus;
 }
 
 export interface OutcomeBreakdownStats {

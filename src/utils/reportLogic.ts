@@ -269,6 +269,16 @@ export function filterAndSortAlbums(
           return false;
         }
       }
+      if (filters.provenOnly && !isProvenOutcomeStatus(album.followUpStatus)) {
+        return false;
+      }
+      if (filters.followUpStatus && filters.followUpStatus !== 'all') {
+        if (filters.followUpStatus === 'proven') {
+          if (!isProvenOutcomeStatus(album.followUpStatus)) return false;
+        } else if (normalizeFollowUpStatus(album.followUpStatus) !== filters.followUpStatus) {
+          return false;
+        }
+      }
       if (q.length > 0) {
         const canonicalProj = resolveCanonicalProgramName(album.program, projects);
         const followUpLabel = normalizeFollowUpStatus(album.followUpStatus);

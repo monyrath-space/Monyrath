@@ -114,6 +114,7 @@ import {
   getAvailableYears,
   getPageCoverImageUrls,
   getProjectNamesList,
+  isProvenOutcomeStatus,
   isUnresolvedAppSheetPhoto,
   mergePulledAlbumsWithExisting,
   normalizeCoverImageUrls,
@@ -347,6 +348,7 @@ export default function App() {
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [monthFilter, setMonthFilter] = useState<string>('all');
   const [programFilter, setProgramFilter] = useState<string>('all');
+  const [provenOnlyFilter, setProvenOnlyFilter] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [archiveSearchOpen, setArchiveSearchOpen] = useState(false);
   const [visibleAlbumLimit, setVisibleAlbumLimit] = useState<number>(18);
@@ -359,7 +361,7 @@ export default function App() {
 
   useEffect(() => {
     setVisibleAlbumLimit(18);
-  }, [yearFilter, monthFilter, programFilter, searchQuery]);
+  }, [yearFilter, monthFilter, programFilter, searchQuery, provenOnlyFilter]);
 
   // Month is intentionally an Event Albums filter. Other sections retain their
   // existing year/project scope so their own reports never look incomplete.
@@ -1293,10 +1295,11 @@ export default function App() {
           month: monthFilter,
           program: programFilter,
           query: '',
+          provenOnly: provenOnlyFilter,
         },
         projects
       ),
-    [albums, projects, yearFilter, monthFilter, programFilter]
+    [albums, projects, yearFilter, monthFilter, programFilter, provenOnlyFilter]
   );
 
   const filteredAlbums = useMemo(
@@ -1308,10 +1311,16 @@ export default function App() {
           month: monthFilter,
           program: programFilter,
           query: searchQuery,
+          provenOnly: provenOnlyFilter,
         },
         projects
       ),
-    [albums, projects, yearFilter, monthFilter, programFilter, searchQuery]
+    [albums, projects, yearFilter, monthFilter, programFilter, searchQuery, provenOnlyFilter]
+  );
+
+  const provenCountTotal = useMemo(
+    () => albums.filter((a) => isProvenOutcomeStatus(a.followUpStatus)).length,
+    [albums]
   );
 
   const photosByAlbumId = useMemo(() => {
@@ -4092,9 +4101,46 @@ export default function App() {
                   </select>
                 </div>
 
+                <div>
+                  <span className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
+                    Impact &amp; Follow-Up
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProvenOnlyFilter((prev) => !prev)}
+                    aria-pressed={provenOnlyFilter}
+                    className={`w-full inline-flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+                      provenOnlyFilter
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-950 shadow-xs ring-1 ring-emerald-400/40'
+                        : 'bg-white border-[var(--color-forest-border)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft)]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className={`w-2 h-2 rounded-xs ${
+                          provenOnlyFilter ? 'bg-emerald-600' : 'bg-slate-300'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>Proven Results Only</span>
+                    </span>
+                    <span
+                      className={`tabular-nums text-[11px] font-bold ${
+                        provenOnlyFilter ? 'text-emerald-800' : 'text-slate-500'
+                      }`}
+                    >
+                      {provenCountTotal}
+                    </span>
+                  </button>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-slate-navy-muted)]">
+                    Filters to events with verified or sustained community outcomes for donor review.
+                  </p>
+                </div>
+
                 {(yearFilter !== 'all' ||
                   monthFilter !== 'all' ||
                   programFilter !== 'all' ||
+                  provenOnlyFilter ||
                   searchQuery.trim()) && (
                   <button
                     type="button"
@@ -4102,6 +4148,7 @@ export default function App() {
                       setYearFilter('all');
                       setMonthFilter('all');
                       setProgramFilter('all');
+                      setProvenOnlyFilter(false);
                       setSearchQuery('');
                     }}
                     className="w-full text-center text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline"
@@ -4284,9 +4331,24 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {provenOnlyFilter && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-850 border border-emerald-200">
+                      <span className="w-1.5 h-1.5 rounded-xs bg-emerald-600" aria-hidden="true" />
+                      <span>Proven Results</span>
+                      <button
+                        type="button"
+                        onClick={() => setProvenOnlyFilter(false)}
+                        aria-label="Remove proven results filter"
+                        className="ml-0.5 text-emerald-700 hover:text-emerald-950 font-bold cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  )}
                   {(yearFilter !== 'all' ||
                     monthFilter !== 'all' ||
                     programFilter !== 'all' ||
+                    provenOnlyFilter ||
                     searchQuery.trim() !== '') && (
                     <button
                       type="button"
@@ -4294,6 +4356,7 @@ export default function App() {
                         setYearFilter('all');
                         setMonthFilter('all');
                         setProgramFilter('all');
+                        setProvenOnlyFilter(false);
                         setSearchQuery('');
                       }}
                       className="text-[11px] font-semibold text-[var(--color-muted-crimson)] hover:underline cursor-pointer"

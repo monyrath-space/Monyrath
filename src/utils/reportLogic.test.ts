@@ -1388,6 +1388,44 @@ test('follow-up stage guide covers all statuses and conditional outcome validati
     }).length,
     0
   );
+
+  // filterAndSortAlbums provenOnly and followUpStatus filtering
+  const { filterAndSortAlbums } = await import('./reportLogic');
+  const sampleFollowUps: EventAlbum[] = [
+    {
+      ...sampleAlbums[0],
+      id: 'fa_1',
+      followUpStatus: 'Community Sustained',
+    },
+    {
+      ...sampleAlbums[1],
+      id: 'fa_2',
+      followUpStatus: 'Early Change Seen',
+    },
+    {
+      ...sampleAlbums[2],
+      id: 'fa_3',
+      followUpStatus: 'Activity Completed',
+    },
+  ];
+
+  const provenOnlyFiltered = filterAndSortAlbums(sampleFollowUps, {
+    year: 'all',
+    program: 'all',
+    query: '',
+    provenOnly: true,
+  });
+  assert.equal(provenOnlyFiltered.length, 1);
+  assert.equal(provenOnlyFiltered[0].id, 'fa_1');
+
+  const earlyChangeFiltered = filterAndSortAlbums(sampleFollowUps, {
+    year: 'all',
+    program: 'all',
+    query: '',
+    followUpStatus: 'Early Change Seen',
+  });
+  assert.equal(earlyChangeFiltered.length, 1);
+  assert.equal(earlyChangeFiltered[0].id, 'fa_2');
 });
 
 
