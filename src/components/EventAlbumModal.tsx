@@ -208,17 +208,20 @@ export function EventAlbumModal({
 
           <div>
             <label htmlFor="event-place" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Place / Location *
+              Place / Location * (Point, Village, District, Province, Country)
             </label>
             <input
               id="event-place"
               type="text"
               value={place}
               onChange={(e) => setPlace(e.target.value)}
-              placeholder="e.g., Kumi District, Sector 4"
+              placeholder="e.g., Community Hall, Village 4, Kumi District, Eastern Province, Uganda"
               maxLength={180}
               className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Enter details in order: Specific Point / Village / District / Province / Country.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

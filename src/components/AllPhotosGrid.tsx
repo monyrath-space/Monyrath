@@ -220,7 +220,7 @@ export function AllPhotosGrid({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-4 sm:gap-5 items-stretch">
           {displayedPhotos.map((photo) => {
             const album = albumMap.get(photo.albumId)!;
             const albumPhotos = photosByAlbumId.get(album.id) ?? [];

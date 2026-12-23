@@ -339,12 +339,26 @@ export function PageProfileHeader({
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Sticky Navigation Bar */}
+      <div className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-lg border-b border-[var(--color-forest-border)] px-4 sm:px-8 py-3 transition-all duration-300">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="font-serif text-sm font-bold text-[var(--color-slate-navy)] truncate max-w-[240px]">
+              {page.name}
+            </span>
+            <span className="text-[11px] font-semibold text-[var(--color-muted-crimson)] bg-[var(--color-crimson-soft)] px-2 py-0.5 rounded-md">
+              Active Navigation
+            </span>
+          </div>
 
           {/* Tab Navigation */}
           <div
             role="tablist"
             aria-label="Archive sections"
-            className="mt-4 pt-1 border-t border-[var(--color-slate-navy)]/10 flex items-center gap-1 sm:gap-2 overflow-x-auto"
+            className="flex items-center gap-1 sm:gap-2 overflow-x-auto"
           >
             <button
               type="button"
@@ -389,72 +403,52 @@ export function PageProfileHeader({
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'summary'}
-              onClick={() => onSelectTab('summary')}
-              className={tabClass(activeTab === 'summary')}
+              aria-selected={activeTab === 'about'}
+              onClick={() => onSelectTab('about')}
+              className={tabClass(activeTab === 'about')}
             >
-              <span className="hidden sm:inline">Annual </span>Summary
-              {activeTab === 'summary' && activeTabBar}
+              About
+              {activeTab === 'about' && activeTabBar}
             </button>
-            {!isViewOnly && (
-              <>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'sheet'}
-                  onClick={() => onSelectTab('sheet')}
-                  className={tabClass(activeTab === 'sheet')}
-                >
-                  Sheet &amp; Data
-                  {activeTab === 'sheet' && activeTabBar}
-                </button>
-                {canViewActivity && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === 'activity'}
-                    onClick={() => onSelectTab('activity')}
-                    className={tabClass(activeTab === 'activity')}
-                  >
-                    Activity
-                    {activeTab === 'activity' && activeTabBar}
-                  </button>
-                )}
-              </>
-            )}
           </div>
+        </div>
 
-          {/* Mobile Grouped Jump Section Dropdown */}
-          <div className="md:hidden mt-3 pt-3 border-t border-[var(--color-slate-navy)]/10 flex items-center gap-2">
-            <label htmlFor="mobile-section-jump" className="text-xs font-bold text-[var(--color-slate-navy)] shrink-0">
-              Jump to Section:
-            </label>
-            <select
-              id="mobile-section-jump"
-              value={activeTab}
-              onChange={(e) => onSelectTab(e.target.value as AppTab)}
-              className="flex-1 px-3 py-2 text-xs font-semibold bg-white border border-[var(--color-forest-border)] rounded-xl text-[var(--color-slate-navy)] shadow-xs focus:outline-none focus:border-[var(--color-slate-navy)]"
-            >
-              <optgroup label="Content & Sites">
-                <option value="albums">Event Albums</option>
-                <option value="photos">All Photos</option>
-                <option value="map">Project Locations</option>
-              </optgroup>
-              <optgroup label="Teams & Reports">
-                <option value="teams">Teams & Focal People</option>
-                <option value="summary">Annual Summary & Print</option>
-              </optgroup>
-              {!isViewOnly && (
-                <optgroup label="Management & Data">
-                  <option value="sheet">Sheet & Data</option>
-                  {canViewActivity && <option value="activity">Activity Dashboard</option>}
-                </optgroup>
-              )}
-              <optgroup label="About">
-                <option value="about">About Archive</option>
-              </optgroup>
-            </select>
-          </div>
+        {/* Mobile Grouped Jump Section Dropdown */}
+        <div className="md:hidden mt-2 pt-2 border-t border-[var(--color-slate-navy)]/10 flex items-center gap-2">
+          <label htmlFor="mobile-section-jump" className="text-xs font-bold text-[var(--color-slate-navy)] shrink-0">
+            Jump:
+          </label>
+          <select
+            id="mobile-section-jump"
+            value={activeTab}
+            onChange={(e) => onSelectTab(e.target.value as AppTab)}
+            className="flex-1 px-3 py-1.5 text-xs font-semibold bg-white border border-[var(--color-forest-border)] rounded-xl text-[var(--color-slate-navy)] shadow-xs focus:outline-none focus:border-[var(--color-slate-navy)]"
+          >
+            <optgroup label="Content & Sites">
+              <option value="albums">Event Albums</option>
+              <option value="photos">All Photos</option>
+              <option value="map">Project Locations</option>
+            </optgroup>
+            <optgroup label="Organization">
+              <option value="teams">Teams &amp; Focal People</option>
+              <option value="about">About Archive</option>
+            </optgroup>
+            {activeTab === 'summary' && (
+              <option value="summary" disabled>
+                Annual Summary (Footer)
+              </option>
+            )}
+            {!isViewOnly && activeTab === 'sheet' && (
+              <option value="sheet" disabled>
+                Sheet &amp; Data (Footer)
+              </option>
+            )}
+            {!isViewOnly && canViewActivity && activeTab === 'activity' && (
+              <option value="activity" disabled>
+                Activity (Footer)
+              </option>
+            )}
+          </select>
         </div>
       </div>
     </section>

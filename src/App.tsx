@@ -8,6 +8,8 @@ import {
   ImagePlus,
   Loader2,
   MapPin,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Plus,
   RefreshCw,
@@ -346,6 +348,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [archiveSearchOpen, setArchiveSearchOpen] = useState(false);
   const [visibleAlbumLimit, setVisibleAlbumLimit] = useState<number>(18);
+  const [showSidebar, setShowSidebar] = useState<boolean>(true);
   const [sidebarPanels, setSidebarPanels] = useState({
     about: false,
     projects: false,
@@ -366,6 +369,13 @@ export default function App() {
 
   const toggleSidebarPanel = (panel: keyof typeof sidebarPanels) => {
     setSidebarPanels((current) => ({ ...current, [panel]: !current[panel] }));
+  };
+
+  const openSidebarWithSection = (section?: keyof typeof sidebarPanels | 'filters') => {
+    setShowSidebar(true);
+    if (section && section !== 'filters') {
+      setSidebarPanels((current) => ({ ...current, [section]: true }));
+    }
   };
 
   // Modals
@@ -3383,28 +3393,7 @@ export default function App() {
         <div className="ambient-orb ambient-orb-rose" />
         <div className="ambient-orb ambient-orb-teal" />
       </div>
-      <TopBar
-        orgName={page.name}
-        activeTab={activeTab}
-        isViewOnly={isViewOnly}
-        canViewActivity={canViewActivity}
-        onSelectTab={handleSelectTab}
-        onNewEvent={() => {
-          setEditingAlbum(null);
-          setEventModalOpen(true);
-        }}
-        onPrintReport={() => {
-          trackActivity({
-            action: 'print',
-            targetType: 'summary',
-            targetId: `summary_${yearFilter}_${programFilter}`,
-            targetTitle: `Annual Summary ${yearFilter === 'all' ? 'All Years' : yearFilter}`,
-          });
-          setActiveTab('summary');
-          setReportAlbumId(null);
-          setTimeout(() => window.print(), 120);
-        }}
-      />
+
 
       <PageProfileHeader
         page={page}
@@ -3518,9 +3507,29 @@ export default function App() {
             onTrackActivity={trackActivity}
           />
         ) : activeTab === 'albums' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)] gap-6 items-start">
+          <div
+            className={`grid grid-cols-1 gap-6 items-start ${
+              showSidebar
+                ? 'lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)]'
+                : ''
+            }`}
+          >
             {/* Left Sidebar Rail */}
-            <aside className="no-print space-y-5 lg:sticky lg:top-20">
+            {showSidebar && (
+            <aside className="no-print space-y-5 lg:sticky lg:top-20 animate-fade-in">
+              <div className="glass-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-slate-navy)]">
+                  Sidebar Panel
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowSidebar(false)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] hover:bg-[var(--color-crimson-soft-hover)] transition-colors cursor-pointer"
+                >
+                  <PanelLeftClose className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Hide Sidebar</span>
+                </button>
+              </div>
               {/* About Box */}
               <div
                 ref={aboutRef}
@@ -4183,9 +4192,94 @@ export default function App() {
                 )}
               </div>
             </aside>
+            )}
 
             {/* Right Column: Facebook-Style Event Album Feed */}
             <div className="min-w-0 space-y-5">
+              {/* Sidebar Toggle & Full-Width Preview Bar */}
+              <div className="no-print glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowSidebar((prev) => !prev)}
+                    aria-expanded={showSidebar}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                      showSidebar
+                        ? 'bg-white border-[var(--color-forest-border)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft)]'
+                        : 'bg-[var(--color-slate-navy)] border-[var(--color-slate-navy)] text-white hover:bg-[var(--color-slate-navy-deep)]'
+                    }`}
+                  >
+                    {showSidebar ? (
+                      <>
+                        <PanelLeftClose className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
+                        <span>Hide Sidebar</span>
+                      </>
+                    ) : (
+                      <>
+                        <PanelLeftOpen className="w-3.5 h-3.5 text-[var(--color-champagne-gold)]" aria-hidden="true" />
+                        <span>Show Sidebar</span>
+                      </>
+                    )}
+                  </button>
+
+                  {!showSidebar && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openSidebarWithSection('about')}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/80 hover:bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border border-[var(--color-forest-border)] transition-colors cursor-pointer"
+                      >
+                        About
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openSidebarWithSection('projects')}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/80 hover:bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border border-[var(--color-forest-border)] transition-colors cursor-pointer"
+                      >
+                        Projects ({projects.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openSidebarWithSection('filters')}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/80 hover:bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border border-[var(--color-forest-border)] transition-colors cursor-pointer"
+                      >
+                        Filters
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openSidebarWithSection('totals')}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/80 hover:bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border border-[var(--color-forest-border)] transition-colors cursor-pointer"
+                      >
+                        Impact
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {(yearFilter !== 'all' ||
+                    monthFilter !== 'all' ||
+                    programFilter !== 'all' ||
+                    searchQuery.trim() !== '') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setYearFilter('all');
+                        setMonthFilter('all');
+                        setProgramFilter('all');
+                        setSearchQuery('');
+                      }}
+                      className="text-[11px] font-semibold text-[var(--color-muted-crimson)] hover:underline cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
+                  )}
+                  <span className="text-[11px] font-semibold text-[var(--color-slate-navy-muted)] tabular-nums">
+                    Previewing {displayedAlbums.length} of {filteredAlbums.length}{' '}
+                    {filteredAlbums.length === 1 ? 'event' : 'events'}
+                  </span>
+                </div>
+              </div>
               {/* AppSheet Team Updates & Pending Drive Photos Notice (Owner Mode) */}
               {!isViewOnly &&
                 (recentTeamUpdates || unresolvedDrivePhotosCount > 0) && (
@@ -4457,9 +4551,7 @@ export default function App() {
         ) : activeTab === 'map' ? (
           <ProjectLocationsView
             page={page}
-            projects={projects}
             albums={scopedAlbumsNoSearch}
-            photos={photos}
             isViewOnly={isViewOnly}
             yearFilter={yearFilter}
             programFilter={programFilter}
@@ -4476,14 +4568,6 @@ export default function App() {
               setActiveTab('albums');
               setReportAlbumId(alb.id);
               window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onOpenProjectModal={(proj) => {
-              setEditingProject(proj || null);
-              setProjectModalOpen(true);
-            }}
-            onOpenNewEventModal={() => {
-              setEditingAlbum(null);
-              setEventModalOpen(true);
             }}
           />
         ) : activeTab === 'teams' ? (
@@ -4679,10 +4763,10 @@ export default function App() {
       <footer className="no-print relative z-10 glass-footer border-t border-white/15 text-white/85 mt-12">
         <div className="glass-header-bar h-[2px] w-full opacity-85" aria-hidden="true" />
         <div className="w-full max-w-none mx-auto px-4 sm:px-6 lg:px-10 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <span className="font-medium text-white">
+          <span className="font-medium text-white text-center sm:text-left">
             {page.name} · NGO Event Photo Archive &amp; Annual Summary
           </span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2">
             <a
               href={`${window.location.pathname}?legal=privacy`}
               className="hover:text-[var(--color-champagne-gold)] transition-colors"
@@ -4698,17 +4782,24 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                setActiveTab('map');
+                handleSelectTab('map');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="hover:text-[var(--color-champagne-gold)] transition-colors"
+              className={`hover:text-[var(--color-champagne-gold)] transition-colors cursor-pointer ${
+                activeTab === 'map' ? 'text-[var(--color-champagne-gold)] font-semibold' : ''
+              }`}
             >
               Project Locations
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('summary')}
-              className="hover:text-[var(--color-champagne-gold)] transition-colors"
+              onClick={() => {
+                handleSelectTab('summary');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`hover:text-[var(--color-champagne-gold)] transition-colors cursor-pointer ${
+                activeTab === 'summary' ? 'text-[var(--color-champagne-gold)] font-semibold' : ''
+              }`}
             >
               Annual Summary &amp; Print
             </button>
@@ -4716,22 +4807,41 @@ export default function App() {
               <>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('sheet')}
-                  className="hover:text-[var(--color-champagne-gold)] transition-colors"
+                  onClick={() => {
+                    handleSelectTab('sheet');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={`hover:text-[var(--color-champagne-gold)] transition-colors cursor-pointer ${
+                    activeTab === 'sheet' ? 'text-[var(--color-champagne-gold)] font-semibold' : ''
+                  }`}
                 >
                   Sheet &amp; Data
                 </button>
+                {canViewActivity && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleSelectTab('activity');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`hover:text-[var(--color-champagne-gold)] transition-colors cursor-pointer ${
+                      activeTab === 'activity' ? 'text-[var(--color-champagne-gold)] font-semibold' : ''
+                    }`}
+                  >
+                    Activity
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setShareModalOpen(true)}
-                  className="hover:text-[var(--color-champagne-gold)] transition-colors"
+                  className="hover:text-[var(--color-champagne-gold)] transition-colors cursor-pointer"
                 >
                   View-Only Sharing
                 </button>
                 <button
                   type="button"
                   onClick={() => setHowToUseOpen(true)}
-                  className="hover:text-[var(--color-champagne-gold)] transition-colors"
+                  className="hover:text-[var(--color-champagne-gold)] transition-colors cursor-pointer"
                 >
                   How to Use
                 </button>
