@@ -14,6 +14,7 @@ import type { AlbumPhoto, BatchUploadProgressState, EventAlbum, FollowUpStatus }
 import {
   FOLLOW_UP_STATUS_GUIDE,
   FOLLOW_UP_STATUS_OPTIONS,
+  isSafeUploadImageFile,
   PROGRAM_OPTIONS,
   sanitizeDriveFolderName,
   validateAlbumInput,
@@ -143,12 +144,24 @@ export function UploadPhotosModal({
     const defaultPlace =
       mode === 'existing' && selectedAlbum ? selectedAlbum.place : newPlace;
 
-    const imageFiles = Array.from(fileList).filter((file) => file.type.startsWith('image/'));
+    const selectedFiles = Array.from(fileList);
+    const rejectedReasons: string[] = [];
+    const imageFiles = selectedFiles.filter((file) => {
+      const check = isSafeUploadImageFile(file);
+      if (!check.ok) {
+        if (check.reason && !rejectedReasons.includes(check.reason)) {
+          rejectedReasons.push(check.reason);
+        }
+        return false;
+      }
+      return true;
+    });
 
     if (imageFiles.length === 0) {
-      setError('Please select image files (JPG, PNG, or WebP).');
+      setError(rejectedReasons[0] || 'Please select JPG, PNG, WebP, or HEIC image files.');
       return;
     }
+    const rejectionWarning = rejectedReasons.length > 0 ? rejectedReasons[0] : null;
 
     setIsCheckingDuplicates(true);
     try {
@@ -191,7 +204,7 @@ export function UploadPhotosModal({
         }
       }
 
-      setError(null);
+      setError(rejectionWarning);
       setUploadProgress(null);
       setStaged((prev) => [...prev, ...added]);
     } catch (err) {

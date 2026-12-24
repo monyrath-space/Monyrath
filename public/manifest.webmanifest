@@ -1,0 +1,11 @@
+{
+  "name": "NGO Field Work Update",
+  "short_name": "Field Update",
+  "description": "Organize NGO field photography by event, store files in Google Drive, share view-only albums, and export print-ready annual summary reports.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f7",
+  "theme_color": "#1c3043",
+  "icons": []
+}

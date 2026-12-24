@@ -1482,6 +1482,39 @@ test('parsePlaceHierarchy and computeGeographicHierarchy accurately parse points
   assert.ok(geoBreakdown.provinces.includes('Eastern Province'));
 });
 
+test('security helpers escape HTML, block unsafe URLs, block SVG uploads, and neutralize CSV formulas', async () => {
+  const { escapeCsvCell, escapeHtml, isSafeUploadImageFile, sanitizeExternalUrl } = await import(
+    './reportLogic'
+  );
 
+  // HTML escaping prevents script/attribute injection in exported annual reports
+  assert.equal(
+    escapeHtml(`<script>alert("x")</script> & 'y'`),
+    '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;y&#39;'
+  );
 
+  // External link sanitization allows only http/https
+  assert.equal(sanitizeExternalUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeExternalUrl('data:text/html,<script>alert(1)</script>'), '');
+  assert.equal(
+    sanitizeExternalUrl('https://drive.google.com/file/d/abc123/view'),
+    'https://drive.google.com/file/d/abc123/view'
+  );
 
+  // Image upload guard blocks SVG and oversized files while allowing standard photos
+  assert.equal(isSafeUploadImageFile({ type: 'image/svg+xml', name: 'bad.svg', size: 1024 }).ok, false);
+  assert.equal(isSafeUploadImageFile({ type: 'text/html', name: 'evil.html', size: 1024 }).ok, false);
+  assert.equal(
+    isSafeUploadImageFile({ type: 'image/jpeg', name: 'huge.jpg', size: 30 * 1024 * 1024 }).ok,
+    false
+  );
+  assert.equal(isSafeUploadImageFile({ type: 'image/jpeg', name: 'field.jpg', size: 512000 }).ok, true);
+  assert.equal(isSafeUploadImageFile({ type: '', name: 'photo.heic', size: 1024000 }).ok, true);
+
+  // CSV formula injection neutralization for strings while preserving numeric values
+  assert.equal(escapeCsvCell('=IMPORTDATA("https://evil.example")'), `"'=IMPORTDATA(""https://evil.example"")"`);
+  assert.equal(escapeCsvCell('+SUM(A1:A2)'), `'+SUM(A1:A2)`);
+  assert.equal(escapeCsvCell('-1+2'), `'-1+2`);
+  assert.equal(escapeCsvCell('@cmd'), `'@cmd`);
+  assert.equal(escapeCsvCell(-5), '-5');
+});

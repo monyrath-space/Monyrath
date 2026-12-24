@@ -45,6 +45,7 @@ import {
 } from './services/drive';
 import {
   createLinkedSpreadsheet,
+  inspectSpreadsheet,
   pullAllFromSpreadsheet,
   pushAllToSpreadsheet,
 } from './services/sheets';
@@ -149,6 +150,7 @@ import { AboutArchivePage } from './components/AboutArchivePage';
 import { AnnualSummaryView } from './components/AnnualSummaryView';
 import { SheetDataWorkspace } from './components/SheetDataWorkspace';
 import { ActivityDashboard, type SystemHealthIssue } from './components/ActivityDashboard';
+import type { VerifiedBackupResult } from './utils/backupCrypto';
 import { PhotoLightboxModal } from './components/PhotoLightboxModal';
 import { EventAlbumModal } from './components/EventAlbumModal';
 import { ProjectModal } from './components/ProjectModal';
@@ -2507,7 +2509,7 @@ export default function App() {
     const linkedSpreadsheetId = page.spreadsheetId;
 
     const intervalId = window.setInterval(() => {
-      if (isSyncingSheet) return;
+      if (isSyncingSheet || document.visibilityState !== 'visible') return;
       void pullFromSheetById(linkedSpreadsheetId, { silent: true });
     }, 30_000);
 
@@ -2569,12 +2571,7 @@ export default function App() {
           addIssue('sheet', 'The linked Google Sheet cannot be checked until Google Drive is reconnected.');
         } else {
           try {
-            await pullAllFromSpreadsheet({
-              accessToken: token,
-              spreadsheetId: page.spreadsheetId,
-              currentPage: page,
-              ownerId: user.uid,
-            });
+            await inspectSpreadsheet(token, page.spreadsheetId);
           } catch {
             addIssue('sheet', 'The linked Google Sheet could not be read during this check.');
           }
@@ -4517,6 +4514,7 @@ export default function App() {
                           setYearFilter('all');
                           setMonthFilter('all');
                           setProgramFilter('all');
+                          setProvenOnlyFilter(false);
                           setSearchQuery('');
                         }}
                         className="px-4 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)]"
@@ -4552,10 +4550,18 @@ export default function App() {
               ) : (
                 <>
                   <div
-                    className="grid gap-5 items-stretch"
-                    style={{
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-                    }}
+                    className={
+                      provenOnlyFilter
+                        ? 'grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 items-stretch'
+                        : 'grid gap-5 items-stretch'
+                    }
+                    style={
+                      provenOnlyFilter
+                        ? undefined
+                        : {
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+                          }
+                    }
                   >
                     {displayedAlbums.map((album) => {
                       const albumPhotos = photosByAlbumId.get(album.id) ?? [];
@@ -4567,6 +4573,7 @@ export default function App() {
                           projectNames={projectNames}
                           isViewOnly={isViewOnly}
                           accessToken={accessToken}
+                          compact={provenOnlyFilter}
                           onOpenPhoto={(alb, idx) =>
                             setLightboxState({ albumId: alb.id, index: idx })
                           }
@@ -4847,6 +4854,46 @@ export default function App() {
             onClearHistory={() => setPendingConfirm({ kind: 'clear-activity' })}
             onRunSystemHealthCheck={() => {
               void handleRunSystemHealthCheck();
+            }}
+            backupData={{ page, projects, albums, photos, trashItems }}
+            onRestoreBackup={async (verified: VerifiedBackupResult) => {
+              const ownerId = user?.uid || page.ownerId;
+              const restoredPage: NgoPage = {
+                ...verified.data.page,
+                id: page.id,
+                ownerId,
+                shareId: page.shareId,
+                isPublicShared: page.isPublicShared,
+              };
+              const restoredProjects = verified.data.projects.map((p) => ({ ...p, ownerId }));
+              const restoredAlbums = verified.data.albums.map((a) => ({ ...a, ownerId }));
+              const restoredPhotos = verified.data.photos.map((ph) => ({ ...ph, ownerId }));
+
+              const mergeById = <T extends { id: string }>(current: T[], incoming: T[]): T[] => {
+                const map = new Map(current.map((item) => [item.id, item]));
+                for (const item of incoming) {
+                  map.set(item.id, item);
+                }
+                return Array.from(map.values());
+              };
+
+              setPage(restoredPage);
+              setProjects((prev) => mergeById(prev, restoredProjects));
+              setAlbums((prev) => mergeById(prev, restoredAlbums));
+              setPhotos((prev) => mergeById(prev, restoredPhotos));
+
+              if (isCloudSynced && user && !isViewOnly) {
+                await saveNgoPageDoc(restoredPage, false);
+                for (const proj of restoredProjects) {
+                  await upsertProjectDoc(user.uid, proj);
+                }
+                for (const alb of restoredAlbums) {
+                  await upsertAlbumDoc(user.uid, alb);
+                }
+                for (const ph of restoredPhotos) {
+                  await upsertPhotoDoc(user.uid, ph);
+                }
+              }
             }}
           />
         ) : (

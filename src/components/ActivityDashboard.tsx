@@ -5,15 +5,19 @@ import {
   Cloud,
   Download,
   Eye,
+  FileArchive,
   HardDrive,
+  Lock,
   Printer,
   RefreshCw,
+  RotateCcw,
   Search,
   Server,
   ShieldCheck,
   TableProperties,
   TabletSmartphone,
   Trash2,
+  Upload,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -24,6 +28,15 @@ import {
   formatActivityDateTime,
   type ActivityTimeframe,
 } from '../utils/activityLogic';
+import {
+  computeBackupCounts,
+  createArchiveBackupEnvelope,
+  decryptAndVerifyArchiveBackup,
+  encryptArchiveBackup,
+  isEncryptedBackupText,
+  type ArchiveBackupData,
+  type VerifiedBackupResult,
+} from '../utils/backupCrypto';
 
 export type SystemHealthArea = 'website' | 'database' | 'drive' | 'sheet' | 'appsheet';
 
@@ -48,6 +61,8 @@ interface ActivityDashboardProps {
   onRefresh: () => void;
   onClearHistory: () => void;
   onRunSystemHealthCheck: () => void;
+  backupData?: ArchiveBackupData;
+  onRestoreBackup?: (backup: VerifiedBackupResult) => Promise<void> | void;
 }
 
 const ACTION_LABELS: Record<ActivityAction, string> = {
@@ -80,10 +95,27 @@ export function ActivityDashboard({
   onRefresh,
   onClearHistory,
   onRunSystemHealthCheck,
+  backupData,
+  onRestoreBackup,
 }: ActivityDashboardProps) {
   const [timeframe, setTimeframe] = useState<ActivityTimeframe>('30d');
   const [actionFilter, setActionFilter] = useState<ActivityAction | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [verifyPassphrase, setVerifyPassphrase] = useState('');
+  const [selectedBackupText, setSelectedBackupText] = useState<string | null>(null);
+  const [selectedBackupName, setSelectedBackupName] = useState('');
+  const [selectedBackupEncrypted, setSelectedBackupEncrypted] = useState(false);
+  const [verifiedBackup, setVerifiedBackup] = useState<VerifiedBackupResult | null>(null);
+  const [backupStatus, setBackupStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [isBackupBusy, setIsBackupBusy] = useState(false);
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('horizon_last_backup_at');
+    } catch {
+      return null;
+    }
+  });
 
   const analytics = useMemo(
     () =>
@@ -111,6 +143,156 @@ export function ActivityDashboard({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  };
+
+  const liveBackupCounts = useMemo(
+    () => (backupData ? computeBackupCounts(backupData) : null),
+    [backupData]
+  );
+
+  const saveJsonDownload = (content: string, fileName: string) => {
+    const blob = new Blob([content], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    const nowIso = new Date().toISOString();
+    setLastBackupAt(nowIso);
+    try {
+      localStorage.setItem('horizon_last_backup_at', nowIso);
+    } catch {
+      // Storage may be disabled in restricted browsers.
+    }
+  };
+
+  const handleDownloadEncryptedBackup = async () => {
+    if (!backupData) return;
+    setBackupStatus(null);
+    setIsBackupBusy(true);
+    try {
+      const encrypted = await encryptArchiveBackup(backupData, backupPassphrase);
+      const stamp = new Date().toISOString().slice(0, 10);
+      saveJsonDownload(JSON.stringify(encrypted, null, 2), `ngo-archive-backup-${stamp}.enc.json`);
+      setBackupPassphrase('');
+      setBackupStatus({
+        type: 'success',
+        text: `Encrypted backup saved (${encrypted.counts.projects} projects, ${encrypted.counts.albums} albums, ${encrypted.counts.photos} photos). Keep your passphrase somewhere safe offline.`,
+      });
+    } catch (err) {
+      setBackupStatus({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not create encrypted backup.',
+      });
+    } finally {
+      setIsBackupBusy(false);
+    }
+  };
+
+  const handleDownloadPlainBackup = async () => {
+    if (!backupData) return;
+    setBackupStatus(null);
+    setIsBackupBusy(true);
+    try {
+      const plain = await createArchiveBackupEnvelope(backupData);
+      const stamp = new Date().toISOString().slice(0, 10);
+      saveJsonDownload(JSON.stringify(plain, null, 2), `ngo-archive-backup-${stamp}.json`);
+      setBackupStatus({
+        type: 'success',
+        text: `Portable JSON backup saved with integrity checksum (${plain.counts.albums} albums, ${plain.counts.photos} photos). Store offline securely.`,
+      });
+    } catch (err) {
+      setBackupStatus({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not export portable backup.',
+      });
+    } finally {
+      setIsBackupBusy(false);
+    }
+  };
+
+  const handleBackupFileSelected = async (file: File | null) => {
+    setVerifiedBackup(null);
+    setBackupStatus(null);
+    if (!file) {
+      setSelectedBackupText(null);
+      setSelectedBackupName('');
+      setSelectedBackupEncrypted(false);
+      return;
+    }
+    try {
+      const text = await file.text();
+      const encrypted = isEncryptedBackupText(text);
+      setSelectedBackupText(text);
+      setSelectedBackupName(file.name);
+      setSelectedBackupEncrypted(encrypted);
+      if (!encrypted) {
+        const verified = await decryptAndVerifyArchiveBackup(text);
+        setVerifiedBackup(verified);
+        setBackupStatus({
+          type: 'success',
+          text: `Verified "${file.name}" (${verified.counts.projects} projects, ${verified.counts.albums} albums, ${verified.counts.photos} photos). SHA-256 checksum matches.`,
+        });
+      }
+    } catch (err) {
+      setSelectedBackupText(null);
+      setSelectedBackupName('');
+      setSelectedBackupEncrypted(false);
+      setBackupStatus({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not read or verify backup file.',
+      });
+    }
+  };
+
+  const handleVerifyBackup = async () => {
+    if (!selectedBackupText) return;
+    setBackupStatus(null);
+    setVerifiedBackup(null);
+    setIsBackupBusy(true);
+    try {
+      const verified = await decryptAndVerifyArchiveBackup(selectedBackupText, verifyPassphrase);
+      setVerifiedBackup(verified);
+      setBackupStatus({
+        type: 'success',
+        text: `Backup verified (${verified.encrypted ? 'AES-256-GCM decrypted' : 'plain JSON'}). Integrity checksum matches: ${verified.counts.projects} projects, ${verified.counts.albums} albums, ${verified.counts.photos} photos.`,
+      });
+    } catch (err) {
+      setBackupStatus({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Backup verification failed.',
+      });
+    } finally {
+      setIsBackupBusy(false);
+    }
+  };
+
+  const handleConfirmRestoreBackup = async () => {
+    if (!verifiedBackup || !onRestoreBackup) return;
+    setBackupStatus(null);
+    setIsBackupBusy(true);
+    try {
+      await onRestoreBackup(verifiedBackup);
+      setBackupStatus({
+        type: 'success',
+        text: `Restored ${verifiedBackup.counts.projects} projects, ${verifiedBackup.counts.albums} albums, and ${verifiedBackup.counts.photos} photos from backup.`,
+      });
+      setVerifiedBackup(null);
+      setVerifyPassphrase('');
+      setSelectedBackupText(null);
+      setSelectedBackupName('');
+      setSelectedBackupEncrypted(false);
+    } catch (err) {
+      setBackupStatus({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not restore backup to workspace.',
+      });
+    } finally {
+      setIsBackupBusy(false);
+    }
   };
 
   const issueFor = (area: SystemHealthArea) =>
@@ -358,6 +540,146 @@ export function ActivityDashboard({
           This panel appears only for the archive owner. It never exposes connection details to approved viewers. A fully offline website cannot run its own check, so the separate availability monitor remains the backup for complete outages.
         </p>
       </section>
+
+      {backupData && liveBackupCounts && (
+        <section aria-label="Independent backups and data protection" className="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <FileArchive className="h-5 w-5 text-[var(--color-slate-navy)]" aria-hidden="true" />
+                <h3 className="font-serif text-xl font-semibold text-[var(--color-slate-navy-ink)]">
+                  Backups &amp; Data Protection (3-2-1)
+                </h3>
+              </div>
+              <p className="mt-1 text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
+                Create independent encrypted snapshots directly in your browser using AES-256-GCM (free, no external service). Remember: Google Sheet sync is not a backup.
+              </p>
+            </div>
+            <div className="text-xs text-[var(--color-slate-navy-muted)] sm:text-right shrink-0">
+              <p className="font-semibold text-[var(--color-slate-navy)]">
+                {liveBackupCounts.projects} projects · {liveBackupCounts.albums} albums · {liveBackupCounts.photos} photos
+              </p>
+              <p className="mt-0.5">
+                {lastBackupAt ? `Last local backup: ${formatCheckTime(lastBackupAt)}` : 'No backup downloaded in this browser yet'}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            {/* Export Backup */}
+            <div className="rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-slate-navy)]">
+                <Lock className="w-4 h-4 text-[var(--color-forest-green)]" aria-hidden="true" />
+                <span>Create New Backup Copy</span>
+              </div>
+              <label className="block">
+                <span className="sr-only">Encryption passphrase (at least 8 characters)</span>
+                <input
+                  type="password"
+                  value={backupPassphrase}
+                  onChange={(e) => setBackupPassphrase(e.target.value)}
+                  placeholder="Passphrase (min 8 chars) for encrypted backup"
+                  className="w-full px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={isBackupBusy || backupPassphrase.trim().length < 8}
+                  onClick={() => void handleDownloadEncryptedBackup()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-slate-navy)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-slate-navy-deep)] transition-colors disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Download Encrypted (.enc.json)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isBackupBusy}
+                  onClick={() => void handleDownloadPlainBackup()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-forest-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] transition-colors disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Portable JSON (.json)</span>
+                </button>
+              </div>
+              <p className="text-[11px] leading-relaxed text-[var(--color-slate-navy-muted)]">
+                Store one copy in a separate cloud folder and one copy offline (USB drive). Write down your passphrase offline—if lost, encrypted backups cannot be recovered.
+              </p>
+            </div>
+
+            {/* Verify & Restore Backup */}
+            <div className="rounded-xl border border-[var(--color-ivory-border)] bg-[var(--color-paper)] p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-slate-navy)]">
+                <Upload className="w-4 h-4 text-[var(--color-slate-navy)]" aria-hidden="true" />
+                <span>Verify Backup (Dry Run) &amp; Restore</span>
+              </div>
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={(e) => void handleBackupFileSelected(e.target.files?.[0] ?? null)}
+                className="block w-full text-xs text-[var(--color-slate-navy-muted)] file:mr-3 file:rounded-lg file:border file:border-[var(--color-forest-border)] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--color-slate-navy)] hover:file:bg-[var(--color-ivory-soft)]"
+              />
+              {selectedBackupEncrypted && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="password"
+                    value={verifyPassphrase}
+                    onChange={(e) => setVerifyPassphrase(e.target.value)}
+                    placeholder={`Passphrase for ${selectedBackupName}`}
+                    className="flex-1 min-w-[180px] px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)]"
+                  />
+                  <button
+                    type="button"
+                    disabled={isBackupBusy || !verifyPassphrase}
+                    onClick={() => void handleVerifyBackup()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-forest-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] disabled:opacity-50"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Unlock &amp; Verify</span>
+                  </button>
+                </div>
+              )}
+              {verifiedBackup && (
+                <div className="rounded-lg border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] p-3 text-xs space-y-2">
+                  <p className="font-semibold text-[var(--color-slate-navy-ink)]">
+                    Checksum verified: {verifiedBackup.organizationName} ({formatCheckTime(verifiedBackup.createdAt)})
+                  </p>
+                  <p className="text-[var(--color-slate-navy-muted)]">
+                    Contains {verifiedBackup.counts.projects} projects, {verifiedBackup.counts.albums} albums, {verifiedBackup.counts.photos} photos, {verifiedBackup.counts.annualTargets} annual targets.
+                  </p>
+                  {onRestoreBackup && (
+                    <button
+                      type="button"
+                      disabled={isBackupBusy}
+                      onClick={() => void handleConfirmRestoreBackup()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-muted-crimson)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--color-muted-crimson-dark)] disabled:opacity-50"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Restore Records into Workspace (Upsert)</span>
+                    </button>
+                  )}
+                </div>
+              )}
+              <p className="text-[11px] leading-relaxed text-[var(--color-slate-navy-muted)]">
+                Restore merges records by ID without deleting existing items. Original photo files remain in Google Drive; keep Drive backups separately.
+              </p>
+            </div>
+          </div>
+
+          {backupStatus && (
+            <p
+              role={backupStatus.type === 'error' ? 'alert' : 'status'}
+              className={`rounded-lg border px-3 py-2 text-xs leading-relaxed ${
+                backupStatus.type === 'error'
+                  ? 'border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)] text-[var(--color-muted-crimson-dark)]'
+                  : 'border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] text-[var(--color-slate-navy-ink)]'
+              }`}
+            >
+              {backupStatus.text}
+            </p>
+          )}
+        </section>
+      )}
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">

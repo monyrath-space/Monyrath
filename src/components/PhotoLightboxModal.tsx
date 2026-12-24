@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ActivityAction, ActivityTargetType, AlbumPhoto, EventAlbum } from '../types';
-import { formatReadableDate } from '../utils/reportLogic';
+import { formatReadableDate, sanitizeExternalUrl } from '../utils/reportLogic';
 import { ResilientPhoto } from './ResilientPhoto';
 
 interface PhotoLightboxModalProps {
@@ -337,9 +337,9 @@ export function PhotoLightboxModal({
 
         <div className="pt-5 mt-6 border-t border-[var(--color-ivory-border)] space-y-3">
           <div className="flex items-center justify-between gap-2 text-xs">
-            {photo.driveWebViewLink ? (
+            {sanitizeExternalUrl(photo.driveWebViewLink) ? (
               <a
-                href={photo.driveWebViewLink}
+                href={sanitizeExternalUrl(photo.driveWebViewLink)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => {

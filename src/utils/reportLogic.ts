@@ -983,8 +983,80 @@ export function computeArchiveOverview(
   };
 }
 
+const CSV_FORMULA_PREFIX_REGEX = /^[=+\-@\t\r]/;
+
+export function escapeHtml(value: string | number | null | undefined): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function sanitizeExternalUrl(raw: string | undefined): string {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+const SAFE_UPLOAD_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/heic',
+  'image/heif',
+  'image/avif',
+]);
+
+const SAFE_UPLOAD_IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i;
+
+export const MAX_UPLOAD_PHOTO_BYTES = 25 * 1024 * 1024; // 25 MB per photo
+
+export function isSafeUploadImageFile(
+  file: Pick<File, 'type' | 'name' | 'size'>,
+  maxBytes: number = MAX_UPLOAD_PHOTO_BYTES
+): { ok: boolean; reason?: string } {
+  const mime = String(file.type ?? '').trim().toLowerCase();
+  if (mime === 'image/svg+xml' || /\.svgz?$/i.test(file.name)) {
+    return {
+      ok: false,
+      reason: 'SVG files are not allowed for security reasons. Please upload JPG, PNG, WebP, or HEIC images.',
+    };
+  }
+  const hasAllowedMime = mime.length > 0 ? SAFE_UPLOAD_IMAGE_MIME_TYPES.has(mime) : false;
+  const hasAllowedExt = mime.length === 0 && SAFE_UPLOAD_IMAGE_EXT_REGEX.test(file.name);
+  if (!hasAllowedMime && !hasAllowedExt) {
+    return {
+      ok: false,
+      reason: 'Please select JPG, PNG, WebP, GIF, AVIF, or HEIC image files.',
+    };
+  }
+  if (Number.isFinite(file.size) && file.size > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
+    return {
+      ok: false,
+      reason: `"${file.name}" exceeds the ${maxMb} MB file size limit.`,
+    };
+  }
+  return { ok: true };
+}
+
 export function escapeCsvCell(value: string | number): string {
-  const str = String(value ?? '');
+  let str = String(value ?? '');
+  if (typeof value === 'string' && CSV_FORMULA_PREFIX_REGEX.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

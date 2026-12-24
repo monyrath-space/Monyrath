@@ -215,12 +215,25 @@ export async function ensureRequiredTabs(
   return meta;
 }
 
+function sanitizeSheetCellValue(value: string): string {
+  const str = String(value ?? '');
+  if (!str) return '';
+  if (/^[=+@\t\r]/.test(str)) {
+    return `'${str}`;
+  }
+  if (str.startsWith('-') && !/^-?\d+(\.\d+)?$/.test(str)) {
+    return `'${str}`;
+  }
+  return str;
+}
+
 async function clearAndWriteTab(
   accessToken: string,
   spreadsheetId: string,
   tabName: string,
   values: string[][]
 ): Promise<void> {
+  const safeValues = values.map((row) => row.map(sanitizeSheetCellValue));
   const clearRes = await fetch(
     `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(
       `${tabName}!A:Z`
@@ -251,7 +264,7 @@ async function clearAndWriteTab(
       body: JSON.stringify({
         range: `${tabName}!A1`,
         majorDimension: 'ROWS',
-        values,
+        values: safeValues,
       }),
     }
   );

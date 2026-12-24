@@ -2,7 +2,7 @@
   "entities": {
     "NgoPage": {
       "title": "NgoPage",
-      "description": "Personal NGO photo archive page configuration, sharing settings, and linked Google Sheet.",
+      "description": "Personal NGO photo archive page configuration, sharing settings, targets, and linked Google Sheet.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -11,16 +11,17 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "tagline": { "type": "string", "minLength": 0, "maxLength": 220 },
-        "mission": { "type": "string", "minLength": 0, "maxLength": 1200 },
-        "headquarters": { "type": "string", "minLength": 0, "maxLength": 160 },
-        "coverImageUrl": { "type": "string", "minLength": 0, "maxLength": 1000 },
-        "logoUrl": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "tagline": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "mission": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "headquarters": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "coverImageUrl": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "coverImageUrls": { "type": "array" },
+        "logoUrl": { "type": "string", "minLength": 0, "maxLength": 1500 },
         "driveRootFolderId": { "type": "string", "minLength": 0, "maxLength": 200 },
         "spreadsheetId": { "type": "string", "minLength": 0, "maxLength": 200 },
-        "spreadsheetTitle": { "type": "string", "minLength": 0, "maxLength": 200 },
-        "mapLayoutJson": { "type": "string", "minLength": 0, "maxLength": 120000 },
+        "spreadsheetTitle": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "mapLayoutJson": { "type": "string", "minLength": 0, "maxLength": 200000 },
         "shareId": {
           "type": "string",
           "minLength": 8,
@@ -28,26 +29,21 @@
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "isPublicShared": { "type": "boolean" },
+        "reportingNote": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "annualTargets": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "ownerId",
         "name",
-        "tagline",
-        "mission",
-        "headquarters",
-        "coverImageUrl",
-        "driveRootFolderId",
         "shareId",
-        "isPublicShared",
-        "createdAt",
-        "updatedAt"
+        "isPublicShared"
       ]
     },
     "NgoProject": {
       "title": "NgoProject",
-      "description": "An NGO project or program track that event albums belong to.",
+      "description": "An NGO project or program track with coordinator, team members, and community focal leaders.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -56,35 +52,30 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "code": { "type": "string", "minLength": 0, "maxLength": 32 },
-        "lead": { "type": "string", "minLength": 0, "maxLength": 120 },
-        "location": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "code": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "lead": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "coordinatorRole": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "coordinatorNote": { "type": "string", "minLength": 0, "maxLength": 800 },
+        "coordinatorPhotoUrl": { "type": "string", "minLength": 0, "maxLength": 130000 },
+        "location": { "type": "string", "minLength": 0, "maxLength": 240 },
         "status": {
           "type": "string",
           "enum": ["Active", "Completed", "Planned"]
         },
         "targetBeneficiaries": { "type": "number" },
-        "description": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "focalRaisingApproach": { "type": "string", "minLength": 0, "maxLength": 2500 },
+        "teamMembers": { "type": "array" },
+        "communityFocalPeople": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "ownerId",
-        "name",
-        "code",
-        "lead",
-        "location",
-        "status",
-        "targetBeneficiaries",
-        "description",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["ownerId", "name", "status"]
     },
     "EventAlbum": {
       "title": "EventAlbum",
-      "description": "An NGO field event album grouping photos with date, place, project, and report description.",
+      "description": "An NGO field event album grouping photos with date, place, project, reach, and impact follow-up status.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -93,37 +84,27 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
-        "description": { "type": "string", "minLength": 1, "maxLength": 2500 },
+        "submittedBy": { "type": "string", "minLength": 0, "maxLength": 320 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 4000 },
         "eventDate": {
           "type": "string",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-          "minLength": 10,
-          "maxLength": 10
+          "minLength": 0,
+          "maxLength": 32
         },
-        "place": { "type": "string", "minLength": 1, "maxLength": 180 },
-        "program": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "place": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "program": { "type": "string", "minLength": 0, "maxLength": 160 },
         "beneficiariesCount": { "type": "number" },
+        "returningParticipants": { "type": "number" },
+        "followUpStatus": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "outcomeObserved": { "type": "string", "minLength": 0, "maxLength": 2500 },
         "driveFolderId": { "type": "string", "minLength": 0, "maxLength": 200 },
         "photoCount": { "type": "number" },
-        "coverPhotoUrl": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "coverPhotoUrl": { "type": "string", "minLength": 0, "maxLength": 1500 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "ownerId",
-        "title",
-        "description",
-        "eventDate",
-        "place",
-        "program",
-        "beneficiariesCount",
-        "driveFolderId",
-        "photoCount",
-        "coverPhotoUrl",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["ownerId", "title"]
     },
     "AlbumPhoto": {
       "title": "AlbumPhoto",
@@ -136,49 +117,53 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "submittedBy": { "type": "string", "minLength": 0, "maxLength": 320 },
         "albumId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "caption": { "type": "string", "minLength": 0, "maxLength": 500 },
-        "takenDate": {
-          "type": "string",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-          "minLength": 10,
-          "maxLength": 10
-        },
-        "place": { "type": "string", "minLength": 0, "maxLength": 180 },
-        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "caption": { "type": "string", "minLength": 0, "maxLength": 800 },
+        "takenDate": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "place": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 2000 },
         "driveFileId": { "type": "string", "minLength": 0, "maxLength": 200 },
-        "driveWebViewLink": { "type": "string", "minLength": 0, "maxLength": 1000 },
-        "fileName": { "type": "string", "minLength": 1, "maxLength": 240 },
-        "mimeType": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "driveWebViewLink": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "fileName": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "mimeType": { "type": "string", "minLength": 0, "maxLength": 120 },
         "isSharedPublic": { "type": "boolean" },
         "contentHash": { "type": "string", "minLength": 0, "maxLength": 64, "pattern": "^[a-f0-9]{0,64}$" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "ownerId",
-        "albumId",
-        "caption",
-        "takenDate",
-        "place",
-        "imageUrl",
-        "driveFileId",
-        "driveWebViewLink",
-        "fileName",
-        "mimeType",
-        "isSharedPublic",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["ownerId", "albumId"]
+    },
+    "ViewerAccessConfig": {
+      "title": "ViewerAccessConfig",
+      "description": "Owner-only allowlist of verified email addresses authorized to view a shared archive.",
+      "type": "object",
+      "properties": {
+        "allowedEmails": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["allowedEmails"]
+    },
+    "ViewerAccessRequest": {
+      "title": "ViewerAccessRequest",
+      "description": "Self-service viewer access request created by a signed-in user for owner approval.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 320 },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "requestedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "displayName", "requestedAt"]
     },
     "ShareLink": {
       "title": "ShareLink",
-      "description": "Maps a public view-only share slug to an NGO page ID.",
+      "description": "Maps a protected view-only share slug to an NGO page ID.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -197,7 +182,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["ownerId", "pageId", "active", "createdAt", "updatedAt"]
+      "required": ["ownerId", "pageId", "active"]
     },
     "TrashItem": {
       "title": "TrashItem",
@@ -257,7 +242,7 @@
   "firestore": {
     "/pages/{pageId}": {
       "schema": { "$ref": "#/entities/NgoPage" },
-      "description": "NGO page metadata, share configuration, and linked Google Sheet metadata."
+      "description": "NGO page metadata, share configuration, targets, and linked Google Sheet metadata."
     },
     "/pages/{pageId}/projects/{projectId}": {
       "schema": { "$ref": "#/entities/NgoProject" },
@@ -271,6 +256,14 @@
       "schema": { "$ref": "#/entities/AlbumPhoto" },
       "description": "Photos inside an NGO page, linked to an EventAlbum and Google Drive."
     },
+    "/pages/{pageId}/accessControl/{configId}": {
+      "schema": { "$ref": "#/entities/ViewerAccessConfig" },
+      "description": "Owner-only approved viewer email list (single document: config)."
+    },
+    "/pages/{pageId}/accessRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ViewerAccessRequest" },
+      "description": "Pending viewer access requests awaiting owner approval."
+    },
     "/pages/{pageId}/trash/{trashId}": {
       "schema": { "$ref": "#/entities/TrashItem" },
       "description": "Owner-only Recently Deleted / Trash records enabling 1-click restoration."
@@ -281,7 +274,7 @@
     },
     "/shareLinks/{shareId}": {
       "schema": { "$ref": "#/entities/ShareLink" },
-      "description": "Public lookup record mapping a view-only shareId to its NGO pageId."
+      "description": "Protected lookup record mapping a view-only shareId to its NGO pageId."
     }
   }
 }

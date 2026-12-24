@@ -20,6 +20,7 @@ import {
   formatReadableDate,
   isProvenOutcomeStatus,
   normalizeFollowUpStatus,
+  sanitizeExternalUrl,
 } from '../utils/reportLogic';
 import { exportSingleAlbumPdf } from '../utils/pdfExport';
 import { ResilientPhoto } from './ResilientPhoto';
@@ -472,9 +473,9 @@ export function AlbumReportView({
                     >
                       Inspect Full Photo
                     </button>
-                    {leadPhoto.driveWebViewLink && (
+                    {sanitizeExternalUrl(leadPhoto.driveWebViewLink) && (
                       <a
-                        href={leadPhoto.driveWebViewLink}
+                        href={sanitizeExternalUrl(leadPhoto.driveWebViewLink)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-slate-navy)] hover:underline"

@@ -22,6 +22,7 @@ import {
   computeAnnualSummaryStats,
   computeArchiveOverview,
   computeScopedProjectTargetBreakdown,
+  escapeHtml,
   filterAndSortAlbums,
   formatEventReachLabel,
   formatReadableDate,
@@ -91,6 +92,7 @@ export function AnnualSummaryView({
   };
 
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [showVerifiedOnly, setShowVerifiedOnly] = useState(false);
 
   const reportAlbums = useMemo(
     () =>
@@ -220,7 +222,7 @@ export function AnnualSummaryView({
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>${page.name} — ${periodTitle} Annual Report</title>
+<title>${escapeHtml(page.name)} — ${escapeHtml(periodTitle)} Annual Report</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -233,21 +235,21 @@ export function AnnualSummaryView({
 </style>
 </head>
 <body>
-<h1>${page.name} — ${periodTitle} Annual Field Narrative</h1>
-<p class="meta">${page.headquarters} · ${stats.totalEvents} Events · ${stats.outcomeSummary.provenResultsCount} Proven Community Results (${stats.outcomeSummary.provenResultsRatePct}%) · ${stats.totalPhotos} Photos · ${stats.totalBeneficiaries.toLocaleString()} Unique Reached${stats.totalReturningParticipants > 0 ? ` · ${stats.totalReturningParticipants.toLocaleString()} Returning` : ''}${overallTargetSummary.totalTargetBeneficiaries > 0 ? ` · Target: ${overallTargetSummary.targetedActualBeneficiaries.toLocaleString()}/${overallTargetSummary.totalTargetBeneficiaries.toLocaleString()} (${overallTargetSummary.overallProgressPct}%)` : ''}</p>
-<p class="lead">${narrative.narrativeParagraph}</p>
-<p>${page.mission}</p>
-<p class="meta">${page.reportingNote?.trim() || archiveOverview.defaultReportingNote}</p>
+<h1>${escapeHtml(page.name)} — ${escapeHtml(periodTitle)} Annual Field Narrative</h1>
+<p class="meta">${escapeHtml(page.headquarters)} · ${stats.totalEvents} Events · ${stats.outcomeSummary.provenResultsCount} Proven Community Results (${stats.outcomeSummary.provenResultsRatePct}%) · ${stats.totalPhotos} Photos · ${stats.totalBeneficiaries.toLocaleString()} Unique Reached${stats.totalReturningParticipants > 0 ? ` · ${stats.totalReturningParticipants.toLocaleString()} Returning` : ''}${overallTargetSummary.totalTargetBeneficiaries > 0 ? ` · Target: ${overallTargetSummary.targetedActualBeneficiaries.toLocaleString()}/${overallTargetSummary.totalTargetBeneficiaries.toLocaleString()} (${overallTargetSummary.overallProgressPct}%)` : ''}</p>
+<p class="lead">${escapeHtml(narrative.narrativeParagraph)}</p>
+<p>${escapeHtml(page.mission)}</p>
+<p class="meta">${escapeHtml(page.reportingNote?.trim() || archiveOverview.defaultReportingNote)}</p>
 ${reportAlbums
   .map((alb, idx) => {
     const reach = formatEventReachLabel(alb);
     const statusLabel = normalizeFollowUpStatus(alb.followUpStatus);
     const outcomeNote = (alb.outcomeObserved ?? '').trim();
     return `<div class="chapter">
-  <p class="meta">EVENT ${String(idx + 1).padStart(2, '0')} · ${alb.program} · ${formatReadableDate(alb.eventDate)} · ${alb.place}${reach ? ` · ${reach}` : ''} · ${statusLabel}</p>
-  <h2>${alb.title}</h2>
-  <p>${alb.description}</p>
-  ${outcomeNote ? `<p><strong>Outcome / Change Observed:</strong> ${outcomeNote}</p>` : ''}
+  <p class="meta">EVENT ${String(idx + 1).padStart(2, '0')} · ${escapeHtml(alb.program)} · ${escapeHtml(formatReadableDate(alb.eventDate))} · ${escapeHtml(alb.place)}${reach ? ` · ${escapeHtml(reach)}` : ''} · ${escapeHtml(statusLabel)}</p>
+  <h2>${escapeHtml(alb.title)}</h2>
+  <p>${escapeHtml(alb.description)}</p>
+  ${outcomeNote ? `<p><strong>Outcome / Change Observed:</strong> ${escapeHtml(outcomeNote)}</p>` : ''}
 </div>`;
   })
   .join('\n')}
@@ -543,146 +545,225 @@ ${reportAlbums
         </div>
 
         {/* 2B. Activities Completed vs. Proven Community Results */}
-        {stats.totalEvents > 0 && (
-          <div className="pt-6 border-t border-[var(--color-ivory-border)] space-y-4 print-avoid-break">
-            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
-              <div>
-                <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
-                  Activities Completed vs. Proven Community Results
-                </h3>
-                <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5">
-                  Separates initial event delivery from follow-up observations where community change has been verified or sustained
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-emerald-800 tabular-nums shrink-0">
-                {stats.outcomeSummary.provenResultsRatePct}% verified or sustained
-              </span>
-            </div>
+        {stats.totalEvents > 0 && (() => {
+          const verifiedHighlights = narrative.outcomeHighlights.filter((item) =>
+            isProvenOutcomeStatus(item.followUpStatus)
+          );
+          const visibleOutcomeHighlights = showVerifiedOnly
+            ? verifiedHighlights
+            : narrative.outcomeHighlights;
+          const hiddenEarlyChangeCount =
+            narrative.outcomeHighlights.length - verifiedHighlights.length;
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-              <div className="rounded-xl border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-[var(--color-slate-navy-muted)]">
-                    Activities Completed
+          return (
+            <div className="pt-6 border-t border-[var(--color-ivory-border)] space-y-4 print-avoid-break">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div>
+                  <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
+                    Activities Completed vs. Proven Community Results
+                  </h3>
+                  <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5">
+                    Separates initial event delivery from follow-up observations where community change has been verified or sustained
                   </p>
-                  <span className="w-2 h-2 rounded-xs bg-[var(--color-slate-navy-muted)]" aria-hidden="true" />
                 </div>
-                <p className="mt-1.5 font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
-                  {stats.outcomeSummary.activityOnlyCount}{' '}
-                  <span className="text-sm font-sans font-normal text-[var(--color-slate-navy-muted)]">
-                    {stats.outcomeSummary.activityOnlyCount === 1 ? 'event' : 'events'}
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <span className="text-xs font-semibold text-emerald-800 tabular-nums">
+                    {stats.outcomeSummary.provenResultsRatePct}% verified or sustained
                   </span>
-                </p>
-                <p className="mt-1 text-xs text-[var(--color-slate-navy-muted)] tabular-nums">
-                  {stats.outcomeSummary.activityOnlyBeneficiaries.toLocaleString()} reached · awaiting follow-up verification
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-amber-900">Early Change Seen</p>
-                  <span className="w-2 h-2 rounded-xs bg-amber-600" aria-hidden="true" />
-                </div>
-                <p className="mt-1.5 font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
-                  {stats.outcomeSummary.earlyChangeCount}{' '}
-                  <span className="text-sm font-sans font-normal text-amber-900/80">
-                    {stats.outcomeSummary.earlyChangeCount === 1 ? 'event' : 'events'}
-                  </span>
-                </p>
-                <p className="mt-1 text-xs text-amber-900/80 tabular-nums">
-                  {stats.outcomeSummary.earlyChangeBeneficiaries.toLocaleString()} reached · early community adoption noted
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/65 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-emerald-900">
-                    Proven Community Results
-                  </p>
-                  <span className="w-2 h-2 rounded-xs bg-emerald-600" aria-hidden="true" />
-                </div>
-                <p className="mt-1.5 font-serif text-2xl font-semibold text-emerald-950 tabular-nums">
-                  {stats.outcomeSummary.provenResultsCount}{' '}
-                  <span className="text-sm font-sans font-normal text-emerald-900/85">
-                    {stats.outcomeSummary.provenResultsCount === 1 ? 'event' : 'events'}
-                  </span>
-                </p>
-                <p className="mt-1 text-xs text-emerald-900/85 tabular-nums">
-                  {stats.outcomeSummary.provenResultsBeneficiaries.toLocaleString()} reached ·{' '}
-                  {stats.outcomeSummary.verifiedOutcomeCount} verified,{' '}
-                  {stats.outcomeSummary.communitySustainedCount} sustained
-                </p>
-              </div>
-            </div>
-
-            {narrative.outcomeHighlights.length > 0 ? (
-              <div className="rounded-xl border border-[var(--color-ivory-border)] bg-white/75 divide-y divide-[var(--color-ivory-border)]">
-                {narrative.outcomeHighlights.map((item) => {
-                  const matchedAlbum = reportAlbums.find((a) => a.id === item.albumId);
-                  return (
-                    <div
-                      key={item.albumId}
-                      className="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5"
+                  <button
+                    type="button"
+                    aria-pressed={showVerifiedOnly}
+                    onClick={() => setShowVerifiedOnly((prev) => !prev)}
+                    className={`no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                      showVerifiedOnly
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-950 shadow-xs ring-1 ring-emerald-400/40'
+                        : 'bg-white border-[var(--color-forest-border)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft)]'
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-xs ${
+                        showVerifiedOnly ? 'bg-emerald-600' : 'bg-slate-300'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>Verified Impact Only</span>
+                    <span
+                      className={`tabular-nums text-[11px] font-bold ${
+                        showVerifiedOnly ? 'text-emerald-800' : 'text-slate-500'
+                      }`}
                     >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                          <span
-                            className={`inline-flex items-center gap-1.5 font-semibold ${
-                              isProvenOutcomeStatus(item.followUpStatus)
-                                ? 'text-emerald-800'
-                                : 'text-amber-800'
-                            }`}
-                          >
-                            <span
-                              className={`w-1.5 h-1.5 rounded-xs ${
-                                isProvenOutcomeStatus(item.followUpStatus)
-                                  ? 'bg-emerald-600'
-                                  : 'bg-amber-600'
-                              }`}
-                              aria-hidden="true"
-                            />
-                            {item.followUpStatus}
-                          </span>
-                          <span aria-hidden="true" className="text-[var(--color-slate-navy-muted)]">·</span>
-                          <span className="font-medium text-[var(--color-slate-navy)]">{item.program}</span>
-                          <span aria-hidden="true" className="text-[var(--color-slate-navy-muted)]">·</span>
-                          <span className="text-[var(--color-slate-navy-muted)] tabular-nums">
-                            {formatReadableDate(item.eventDate)}
-                          </span>
-                        </div>
-                        <p className="font-serif text-sm sm:text-[15px] font-semibold text-[var(--color-slate-navy-ink)]">
-                          {matchedAlbum && onOpenAlbum ? (
-                            <button
-                              type="button"
-                              onClick={() => onOpenAlbum(matchedAlbum)}
-                              className="text-left hover:text-[var(--color-muted-crimson)] transition-colors"
-                            >
-                              {item.title}
-                            </button>
-                          ) : (
-                            item.title
-                          )}
-                        </p>
-                        {item.outcomeObserved && (
-                          <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--color-slate-navy-ink)]/90">
-                            {item.outcomeObserved}
-                          </p>
-                        )}
-                      </div>
-                      <span className="text-xs font-medium text-[var(--color-slate-navy-muted)] tabular-nums whitespace-nowrap shrink-0">
-                        {item.beneficiariesCount.toLocaleString()} reached
-                      </span>
-                    </div>
-                  );
-                })}
+                      {verifiedHighlights.length}
+                    </span>
+                  </button>
+                </div>
               </div>
-            ) : (
-              <p className="text-xs text-[var(--color-slate-navy-muted)] bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)] rounded-xl px-4 py-3">
-                All events in this period are currently recorded at the initial activity stage. Edit any Event Album after a follow-up visit to record Follow-Up Status and Outcome / Change Observed.
-              </p>
-            )}
-          </div>
-        )}
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <div className="rounded-xl border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[var(--color-slate-navy-muted)]">
+                      Activities Completed
+                    </p>
+                    <span className="w-2 h-2 rounded-xs bg-[var(--color-slate-navy-muted)]" aria-hidden="true" />
+                  </div>
+                  <p className="mt-1.5 font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                    {stats.outcomeSummary.activityOnlyCount}{' '}
+                    <span className="text-sm font-sans font-normal text-[var(--color-slate-navy-muted)]">
+                      {stats.outcomeSummary.activityOnlyCount === 1 ? 'event' : 'events'}
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--color-slate-navy-muted)] tabular-nums">
+                    {stats.outcomeSummary.activityOnlyBeneficiaries.toLocaleString()} reached · awaiting follow-up verification
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-amber-900">Early Change Seen</p>
+                    <span className="w-2 h-2 rounded-xs bg-amber-600" aria-hidden="true" />
+                  </div>
+                  <p className="mt-1.5 font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                    {stats.outcomeSummary.earlyChangeCount}{' '}
+                    <span className="text-sm font-sans font-normal text-amber-900/80">
+                      {stats.outcomeSummary.earlyChangeCount === 1 ? 'event' : 'events'}
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-amber-900/80 tabular-nums">
+                    {stats.outcomeSummary.earlyChangeBeneficiaries.toLocaleString()} reached · early community adoption noted
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowVerifiedOnly((prev) => !prev)}
+                  aria-pressed={showVerifiedOnly}
+                  className={`w-full flex flex-col justify-start text-left rounded-xl border p-4 transition-all cursor-pointer ${
+                    showVerifiedOnly
+                      ? 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-400/35 shadow-xs'
+                      : 'border-emerald-200/80 bg-emerald-50/65 hover:border-emerald-300 hover:bg-emerald-50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-emerald-900">
+                      Proven Community Results
+                    </p>
+                    <span className="w-2 h-2 rounded-xs bg-emerald-600" aria-hidden="true" />
+                  </div>
+                  <p className="mt-1.5 font-serif text-2xl font-semibold text-emerald-950 tabular-nums">
+                    {stats.outcomeSummary.provenResultsCount}{' '}
+                    <span className="text-sm font-sans font-normal text-emerald-900/85">
+                      {stats.outcomeSummary.provenResultsCount === 1 ? 'event' : 'events'}
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-emerald-900/85 tabular-nums">
+                    {stats.outcomeSummary.provenResultsBeneficiaries.toLocaleString()} reached ·{' '}
+                    {stats.outcomeSummary.verifiedOutcomeCount} verified,{' '}
+                    {stats.outcomeSummary.communitySustainedCount} sustained
+                  </p>
+                </button>
+              </div>
+
+              {showVerifiedOnly && narrative.outcomeHighlights.length > 0 && (
+                <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/50 px-3.5 py-2 text-xs text-emerald-950">
+                  <span className="tabular-nums">
+                    Showing <strong>{visibleOutcomeHighlights.length}</strong> verified or sustained community{' '}
+                    {visibleOutcomeHighlights.length === 1 ? 'report' : 'reports'}
+                    {hiddenEarlyChangeCount > 0
+                      ? ` (${hiddenEarlyChangeCount} early-change ${hiddenEarlyChangeCount === 1 ? 'entry' : 'entries'} hidden)`
+                      : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowVerifiedOnly(false)}
+                    className="font-semibold text-emerald-800 hover:text-emerald-950 hover:underline cursor-pointer"
+                  >
+                    Show All Follow-Ups
+                  </button>
+                </div>
+              )}
+
+              {visibleOutcomeHighlights.length > 0 ? (
+                <div className="rounded-xl border border-[var(--color-ivory-border)] bg-white/75 divide-y divide-[var(--color-ivory-border)]">
+                  {visibleOutcomeHighlights.map((item) => {
+                    const matchedAlbum = reportAlbums.find((a) => a.id === item.albumId);
+                    return (
+                      <div
+                        key={item.albumId}
+                        className="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                            <span
+                              className={`inline-flex items-center gap-1.5 font-semibold ${
+                                isProvenOutcomeStatus(item.followUpStatus)
+                                  ? 'text-emerald-800'
+                                  : 'text-amber-800'
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-xs ${
+                                  isProvenOutcomeStatus(item.followUpStatus)
+                                    ? 'bg-emerald-600'
+                                    : 'bg-amber-600'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              {item.followUpStatus}
+                            </span>
+                            <span aria-hidden="true" className="text-[var(--color-slate-navy-muted)]">·</span>
+                            <span className="font-medium text-[var(--color-slate-navy)]">{item.program}</span>
+                            <span aria-hidden="true" className="text-[var(--color-slate-navy-muted)]">·</span>
+                            <span className="text-[var(--color-slate-navy-muted)] tabular-nums">
+                              {formatReadableDate(item.eventDate)}
+                            </span>
+                          </div>
+                          <p className="font-serif text-sm sm:text-[15px] font-semibold text-[var(--color-slate-navy-ink)]">
+                            {matchedAlbum && onOpenAlbum ? (
+                              <button
+                                type="button"
+                                onClick={() => onOpenAlbum(matchedAlbum)}
+                                className="text-left hover:text-[var(--color-muted-crimson)] transition-colors cursor-pointer"
+                              >
+                                {item.title}
+                              </button>
+                            ) : (
+                              item.title
+                            )}
+                          </p>
+                          {item.outcomeObserved && (
+                            <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--color-slate-navy-ink)]/90">
+                              {item.outcomeObserved}
+                            </p>
+                          )}
+                        </div>
+                        <span className="text-xs font-medium text-[var(--color-slate-navy-muted)] tabular-nums whitespace-nowrap shrink-0">
+                          {item.beneficiariesCount.toLocaleString()} reached
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : showVerifiedOnly && narrative.outcomeHighlights.length > 0 ? (
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[var(--color-slate-navy-muted)] bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)] rounded-xl px-4 py-3">
+                  <span>
+                    No events in this period have reached Verified Outcome or Community Sustained status yet.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowVerifiedOnly(false)}
+                    className="no-print font-semibold text-[var(--color-muted-crimson)] hover:underline shrink-0 self-start sm:self-auto cursor-pointer"
+                  >
+                    Show All Follow-Ups
+                  </button>
+                </div>
+              ) : (
+                <p className="text-xs text-[var(--color-slate-navy-muted)] bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)] rounded-xl px-4 py-3">
+                  All events in this period are currently recorded at the initial activity stage. Edit any Event Album after a follow-up visit to record Follow-Up Status and Outcome / Change Observed.
+                </p>
+              )}
+            </div>
+          );
+        })()}
 
         {/* 3. Program Impact & Activity Highlights (Target vs. Actual + Paired Photos) */}
         {projectProgress.length > 0 && (

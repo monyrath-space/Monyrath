@@ -20,6 +20,7 @@ interface AlbumFeedCardProps {
   projectNames: string[];
   isViewOnly: boolean;
   accessToken: string | null;
+  compact?: boolean;
   onOpenPhoto: (album: EventAlbum, photoIndex: number) => void;
   onOpenAlbumReport: (album: EventAlbum) => void;
   onAddPhotosToAlbum: (album: EventAlbum) => void;
@@ -34,6 +35,7 @@ export function AlbumFeedCard({
   projectNames,
   isViewOnly,
   accessToken,
+  compact = false,
   onOpenPhoto,
   onOpenAlbumReport,
   onAddPhotosToAlbum,
@@ -142,6 +144,122 @@ export function AlbumFeedCard({
       setIsSaving(false);
     }
   };
+
+  if (compact) {
+    const leadPhoto = orderedPhotos[0];
+    const leadSrc = leadPhoto?.localPreviewUrl || leadPhoto?.imageUrl || album.coverPhotoUrl || '';
+    const leadAlt = leadPhoto?.caption || album.title;
+    const statusLabel = normalizeFollowUpStatus(album.followUpStatus);
+    const isProven = isProvenOutcomeStatus(album.followUpStatus);
+
+    return (
+      <article className="group/card glass-card card-lift rounded-xl overflow-hidden flex flex-col h-full animate-enter">
+        <div
+          className="accent-stripe-top w-full opacity-55 group-hover/card:opacity-100 transition-opacity duration-300"
+          aria-hidden="true"
+        />
+
+        {/* Compact Single Thumbnail */}
+        <button
+          type="button"
+          onClick={() => onOpenAlbumReport(album)}
+          aria-label={`Open event album for ${album.title}`}
+          className="relative block aspect-[16/10] w-full overflow-hidden bg-[var(--color-forest-soft)]/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)]"
+        >
+          {leadSrc ? (
+            <ResilientPhoto
+              src={leadSrc}
+              alt={leadAlt}
+              driveFileId={leadPhoto?.driveFileId}
+              accessToken={accessToken}
+              fallbackTitle={leadPhoto?.fileName || album.title}
+              className="absolute inset-0 w-full h-full object-cover object-center group-hover/card:scale-[1.04] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center p-3 text-center">
+              <span className="text-[11px] text-[var(--color-slate-navy-muted)]">No photos yet</span>
+            </div>
+          )}
+        </button>
+
+        {/* Compact Details */}
+        <div className="p-3 flex flex-col flex-1 gap-1.5">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <span className="text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-[#b83b4c] via-[#d99130] to-[#1b7a8c] bg-clip-text text-transparent truncate">
+              {album.program}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 text-[10px] font-semibold shrink-0 ${
+                isProven ? 'text-emerald-800' : 'text-amber-800'
+              }`}
+              title={statusLabel}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-xs ${isProven ? 'bg-emerald-600' : 'bg-amber-600'}`}
+                aria-hidden="true"
+              />
+              <span>
+                {statusLabel === 'Community Sustained'
+                  ? 'Sustained'
+                  : statusLabel === 'Verified Outcome'
+                    ? 'Verified'
+                    : statusLabel}
+              </span>
+            </span>
+          </div>
+
+          <h2 className="font-serif text-sm font-semibold text-[var(--color-slate-navy-ink)] leading-snug line-clamp-2">
+            <button
+              type="button"
+              onClick={() => onOpenAlbumReport(album)}
+              className="text-left hover:text-[var(--color-slate-navy)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-muted-crimson)] rounded-xs"
+            >
+              {album.title}
+            </button>
+          </h2>
+
+          <div className="text-[11px] text-[var(--color-slate-navy-muted)] space-y-0.5">
+            <div className="flex items-center gap-1.5 tabular-nums truncate">
+              <Calendar className="w-3 h-3 shrink-0 text-[var(--color-slate-navy)]/60" aria-hidden="true" />
+              <span className="truncate">{formatReadableDate(album.eventDate)}</span>
+              {(album.beneficiariesCount > 0 || (album.returningParticipants ?? 0) > 0) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-[var(--color-slate-navy)] shrink-0">
+                    {formatEventReachLabel(album)}
+                  </span>
+                </>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <MapPin className="w-3 h-3 shrink-0 text-[var(--color-slate-navy)]/60" aria-hidden="true" />
+              <span className="truncate">{album.place}</span>
+            </div>
+          </div>
+
+          {album.outcomeObserved?.trim() && (
+            <p className="mt-0.5 pt-1.5 border-t border-[var(--color-ivory-border)] text-[11px] leading-snug text-[var(--color-slate-navy-ink)] line-clamp-2">
+              {album.outcomeObserved}
+            </p>
+          )}
+        </div>
+
+        {/* Compact Footer */}
+        <div className="mt-auto px-3 py-2 bg-white/55 backdrop-blur-md border-t border-white/75 flex items-center justify-between gap-2 text-[11px]">
+          <span className="text-[var(--color-slate-navy-muted)] font-medium tabular-nums truncate">
+            {orderedPhotos.length} {orderedPhotos.length === 1 ? 'photo' : 'photos'}
+          </span>
+          <button
+            type="button"
+            onClick={() => onOpenAlbumReport(album)}
+            className="font-bold text-[var(--color-rose-tint)] hover:text-[var(--color-muted-crimson-dark)] hover:translate-x-0.5 transition-all duration-200 shrink-0 cursor-pointer"
+          >
+            View Album →
+          </button>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article

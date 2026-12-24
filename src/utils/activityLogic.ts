@@ -394,7 +394,10 @@ export function formatActivityDateTime(iso: string): string {
 }
 
 function escapeCsvCell(value: string | number): string {
-  const str = String(value ?? '');
+  let str = String(value ?? '');
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   return `"${str.replace(/"/g, '""')}"`;
 }
 

@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Upload, X } from 'lucide-react';
 import type { NgoPage } from '../types';
-import { getPageCoverImageUrls, MAX_COVER_IMAGES, normalizeCoverImageUrls } from '../utils/reportLogic';
+import {
+  getPageCoverImageUrls,
+  isSafeUploadImageFile,
+  MAX_COVER_IMAGES,
+  normalizeCoverImageUrls,
+} from '../utils/reportLogic';
 import { ResilientPhoto } from './ResilientPhoto';
 
 interface EditPageModalProps {
@@ -92,9 +97,12 @@ export function EditPageModal({
   const handleCoverFileChange = (fileList: FileList | null) => {
     const selected = Array.from(fileList ?? []);
     if (selected.length === 0) return;
-    if (selected.some((file) => !file.type.startsWith('image/'))) {
-      setError('Please select image files only for the cover slideshow.');
-      return;
+    for (const file of selected) {
+      const check = isSafeUploadImageFile(file, 15 * 1024 * 1024);
+      if (!check.ok) {
+        setError(check.reason || 'Please select JPG, PNG, or WebP image files for the cover slideshow.');
+        return;
+      }
     }
     const currentUrls = normalizeCoverImageUrls(
       coverUrlsText.split(/\r?\n/),
@@ -140,8 +148,9 @@ export function EditPageModal({
   const handleLogoFileChange = (fileList: FileList | null) => {
     const file = fileList?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('Please pick a JPG, PNG, or WebP image for the organization logo.');
+    const logoCheck = isSafeUploadImageFile(file, 15 * 1024 * 1024);
+    if (!logoCheck.ok) {
+      setError(logoCheck.reason || 'Please pick a JPG, PNG, or WebP image for the organization logo.');
       return;
     }
     setError(null);

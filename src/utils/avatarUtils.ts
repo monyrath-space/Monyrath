@@ -1,4 +1,4 @@
-import { MAX_PROFILE_PHOTO_DATA_URL_LENGTH } from './reportLogic';
+import { isSafeUploadImageFile, MAX_PROFILE_PHOTO_DATA_URL_LENGTH } from './reportLogic';
 
 const MAX_TARGET_DATA_URL_LENGTH = 36000;
 
@@ -7,11 +7,9 @@ export async function compressAvatarToDataUrl(
   maxSize = 192,
   initialQuality = 0.78
 ): Promise<string> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('Please choose a JPG, PNG, or WebP image file.');
-  }
-  if (file.size > 15 * 1024 * 1024) {
-    throw new Error('Image is too large. Please select an image under 15 MB.');
+  const validation = isSafeUploadImageFile(file, 15 * 1024 * 1024);
+  if (!validation.ok) {
+    throw new Error(validation.reason || 'Please choose a JPG, PNG, or WebP image file.');
   }
 
   const objectUrl = URL.createObjectURL(file);

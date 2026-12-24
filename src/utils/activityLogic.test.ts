@@ -145,10 +145,20 @@ test('computeActivityAnalytics computes views, downloads, prints, unique, and re
   assert.equal(filteredDownloads[0].id, 'ev2');
 });
 
-test('buildActivityCsv serializes header and escapes values cleanly', () => {
+test('buildActivityCsv serializes header, escapes values, and neutralizes formula prefixes', () => {
   const csv = buildActivityCsv(sampleEvents.slice(0, 1));
   assert.match(csv, /"Timestamp \(ISO\)","Action","Content Type"/);
   assert.match(csv, /"alice@gmail\.com"/);
+
+  const injected = buildActivityCsv([
+    {
+      ...sampleEvents[0],
+      targetTitle: '=HYPERLINK("https://evil.example","Click")',
+      actorName: '+1+1',
+    },
+  ]);
+  assert.match(injected, /"'=HYPERLINK\(""https:\/\/evil\.example"",""Click""\)"/);
+  assert.match(injected, /"'\+1\+1"/);
 });
 
 test('canViewActivityDashboard grants access strictly to the signed-in owner email', () => {
