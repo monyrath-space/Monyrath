@@ -231,6 +231,8 @@ export function AlbumReportView({
                   accessToken={accessToken}
                   fallbackTitle={page.name}
                   className="w-full h-full object-cover object-center"
+                  disableWatermark
+                  maxPreviewWidth={320}
                 />
               </div>
             )}

@@ -242,6 +242,7 @@ export function EditPageModal({
                 alt="First cover preview"
                 accessToken={coverPreviewUrls.length > 0 ? null : accessToken}
                 className="w-full h-full object-cover"
+                disableWatermark
               />
               <label className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-white/95 hover:bg-white rounded-lg shadow-sm cursor-pointer">
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
@@ -274,6 +275,7 @@ export function EditPageModal({
                         alt={`Current cover ${index + 1}`}
                         accessToken={accessToken}
                         className="h-full w-full object-cover"
+                        disableWatermark
                       />
                       <span className="absolute bottom-1 left-1 rounded bg-[var(--color-slate-navy-deep)]/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                         {index === 0 ? 'Starts' : index + 1}
@@ -348,6 +350,7 @@ export function EditPageModal({
                     alt="Organization logo preview"
                     accessToken={logoPreviewUrl ? null : accessToken}
                     className="w-full h-full object-cover"
+                    disableWatermark
                   />
                 ) : (
                   <span className="text-xs font-semibold text-white">Default</span>

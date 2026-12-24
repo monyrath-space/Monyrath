@@ -146,6 +146,8 @@ export function PageProfileHeader({
                     accessToken={accessToken}
                     className="w-full h-full rounded-xl object-cover"
                     fallbackTitle={page.name}
+                    disableWatermark
+                    maxPreviewWidth={320}
                   />
                 ) : (
                   <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#1c3043] via-[#1b7a8c] to-[#2a9d74] flex items-center justify-center text-[#f6d27a] shadow-inner">

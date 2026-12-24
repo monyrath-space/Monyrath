@@ -170,7 +170,7 @@ export function PhotoLightboxModal({
               type="button"
               onClick={() => setIndex((i) => (i - 1 + photos.length) % photos.length)}
               aria-label="Previous photo"
-              className="absolute left-4 top-1/2 -translate-y-1/2 p-2.5 text-white/90 hover:text-white bg-black/50 hover:bg-black/75 rounded-full transition-colors"
+              className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-2.5 text-white/90 hover:text-white bg-black/50 hover:bg-black/75 rounded-full transition-colors"
             >
               <ChevronLeft className="w-6 h-6" aria-hidden="true" />
             </button>
@@ -178,7 +178,7 @@ export function PhotoLightboxModal({
               type="button"
               onClick={() => setIndex((i) => (i + 1) % photos.length)}
               aria-label="Next photo"
-              className="absolute right-4 top-1/2 -translate-y-1/2 p-2.5 text-white/90 hover:text-white bg-black/50 hover:bg-black/75 rounded-full transition-colors"
+              className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-2.5 text-white/90 hover:text-white bg-black/50 hover:bg-black/75 rounded-full transition-colors"
             >
               <ChevronRight className="w-6 h-6" aria-hidden="true" />
             </button>
@@ -193,6 +193,7 @@ export function PhotoLightboxModal({
             accessToken={accessToken}
             fallbackTitle={photo.fileName}
             className="max-w-full max-h-[85vh] object-contain rounded-lg"
+            maxPreviewWidth={1100}
           />
         </div>
       </div>

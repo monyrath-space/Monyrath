@@ -651,3 +651,19 @@
     box-shadow: none !important;
   }
 }
+
+/* Deter casual long-press saving, selection, and dragging of protected archive photos */
+.photo-protect-wrap,
+.photo-protect-img,
+.photo-protect-shield {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.photo-protect-img {
+  pointer-events: none;
+}
+

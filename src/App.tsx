@@ -150,6 +150,8 @@ import { AboutArchivePage } from './components/AboutArchivePage';
 import { AnnualSummaryView } from './components/AnnualSummaryView';
 import { SheetDataWorkspace } from './components/SheetDataWorkspace';
 import { ActivityDashboard, type SystemHealthIssue } from './components/ActivityDashboard';
+import { PhotoProtectionProvider } from './components/PhotoProtectionContext';
+import { buildWatermarkLabel } from './utils/photoProtection';
 import type { VerifiedBackupResult } from './utils/backupCrypto';
 import { PhotoLightboxModal } from './components/PhotoLightboxModal';
 import { EventAlbumModal } from './components/EventAlbumModal';
@@ -3426,6 +3428,11 @@ export default function App() {
   }
 
   return (
+    <PhotoProtectionProvider
+      watermarkLabel={buildWatermarkLabel(page.name, isViewOnly)}
+      maxPreviewWidth={900}
+      enableWatermark
+    >
     <div id="top" className="relative min-h-screen overflow-x-clip text-[var(--color-slate-navy-ink)] flex flex-col">
       <div className="ambient-backdrop no-print" aria-hidden="true">
         <div className="ambient-orb ambient-orb-emerald" />
@@ -5299,5 +5306,6 @@ export default function App() {
         onCancel={() => setPendingConfirm(null)}
       />
     </div>
+    </PhotoProtectionProvider>
   );
 }
