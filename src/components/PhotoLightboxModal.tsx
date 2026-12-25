@@ -1,11 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   Calendar,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   ExternalLink,
   Image as ImageIcon,
+  Layers,
   MapPin,
   Pencil,
   RefreshCw,
@@ -62,7 +66,10 @@ export function PhotoLightboxModal({
   onTrackActivity,
 }: PhotoLightboxModalProps) {
   const lastTrackedPhotoIdRef = useRef<string | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const [index, setIndex] = useState(initialIndex);
+  const [isClosing, setIsClosing] = useState(false);
+  const [isMobileSheetExpanded, setIsMobileSheetExpanded] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [captionDraft, setCaptionDraft] = useState('');
   const [placeDraft, setPlaceDraft] = useState('');
@@ -72,12 +79,43 @@ export function PhotoLightboxModal({
   const [isSaving, setIsSaving] = useState(false);
   const [isReplacing, setIsReplacing] = useState(false);
 
+  const requestClose = useCallback(() => {
+    if (isClosing) return;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
+      onClose();
+      return;
+    }
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      onClose();
+    }, 170);
+  }, [isClosing, onClose]);
+
   useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setIsClosing(false);
     setIndex(initialIndex);
     setIsEditing(false);
+    setIsMobileSheetExpanded(false);
   }, [initialIndex, album?.id]);
 
-  const photo = photos[index] ?? null;
+  const safeIndex = photos.length > 0 ? Math.min(Math.max(index, 0), photos.length - 1) : 0;
+  const photo = photos[safeIndex] ?? null;
 
   useEffect(() => {
     if (!photo) return;
@@ -106,17 +144,36 @@ export function PhotoLightboxModal({
   useEffect(() => {
     if (!album || photos.length === 0) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') setIndex((i) => (i + 1) % photos.length);
-      if (e.key === 'ArrowLeft') setIndex((i) => (i - 1 + photos.length) % photos.length);
+      const targetTag = (e.target as HTMLElement | null)?.tagName;
+      const isFormField =
+        targetTag === 'INPUT' || targetTag === 'TEXTAREA' || targetTag === 'SELECT';
+
+      if (e.key === 'Escape') {
+        requestClose();
+        return;
+      }
+      if (isFormField) return;
+      if (e.key === 'ArrowRight' && photos.length > 1) {
+        setIndex((i) => (i + 1) % photos.length);
+      }
+      if (e.key === 'ArrowLeft' && photos.length > 1) {
+        setIndex((i) => (i - 1 + photos.length) % photos.length);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [album, photos.length, onClose]);
+  }, [album, photos.length, requestClose]);
 
   if (!album || !photo) return null;
 
   const isCurrentCover = album.coverPhotoUrl === photo.imageUrl && Boolean(photo.imageUrl);
+  const driveLink = sanitizeExternalUrl(photo.driveWebViewLink);
+  const activityLabel = album.followUpStatus || 'Activity Completed';
+  const trimmedCaption = photo.caption?.trim() || '';
+  const showAlbumDescription =
+    Boolean(album.description?.trim()) && album.description.trim() !== trimmedCaption;
+  const hasFooterActions = Boolean(driveLink) || !isViewOnly;
+  const sheetOpen = isMobileSheetExpanded || isEditing;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,15 +208,17 @@ export function PhotoLightboxModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Photo viewer for ${album.title}`}
-      className="no-print fixed inset-0 z-50 bg-[#08121d]/95 backdrop-blur-xl flex flex-col lg:flex-row animate-fade-in"
+      className={`no-print fixed inset-0 z-50 lightbox-backdrop flex flex-col lg:flex-row overflow-hidden animate-fade-in ${
+        isClosing ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
     >
-      {/* Left: Media Canvas */}
-      <div className="relative flex-1 flex items-center justify-center p-4 sm:p-8 min-h-[50vh]">
+      {/* Left / Main Stage: Centered High-Res Protected Photograph */}
+      <div className="relative flex-1 min-w-0 min-h-0 flex items-center justify-center px-3 pt-16 pb-24 sm:px-6 sm:pt-16 sm:pb-24 md:px-8 md:pt-16 md:pb-6 lg:p-8">
         <button
           type="button"
-          onClick={onClose}
+          onClick={requestClose}
           aria-label="Close photo viewer"
-          className="absolute top-4 left-4 z-10 p-2.5 text-white/90 hover:text-white bg-black/55 backdrop-blur-md border border-white/15 hover:bg-black/75 rounded-full transition-all"
+          className="lightbox-glass-control absolute top-3.5 left-3.5 sm:top-5 sm:left-5 z-20 inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
         >
           <X className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -170,259 +229,379 @@ export function PhotoLightboxModal({
               type="button"
               onClick={() => setIndex((i) => (i - 1 + photos.length) % photos.length)}
               aria-label="Previous photo"
-              className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-2.5 text-white/90 hover:text-white bg-black/55 backdrop-blur-md border border-white/15 hover:bg-black/75 rounded-full transition-all"
+              className="lightbox-glass-control absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
             >
-              <ChevronLeft className="w-6 h-6" aria-hidden="true" />
+              <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setIndex((i) => (i + 1) % photos.length)}
               aria-label="Next photo"
-              className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-2.5 text-white/90 hover:text-white bg-black/55 backdrop-blur-md border border-white/15 hover:bg-black/75 rounded-full transition-all"
+              className="lightbox-glass-control absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
             >
-              <ChevronRight className="w-6 h-6" aria-hidden="true" />
+              <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
             </button>
           </>
         )}
 
-        <div className="max-w-6xl max-h-[88vh] w-full h-full flex items-center justify-center">
-          <ResilientPhoto
-            src={photo.localPreviewUrl || photo.imageUrl}
-            alt={photo.caption || album.title}
-            driveFileId={photo.driveFileId}
-            accessToken={accessToken}
-            fallbackTitle={photo.fileName}
-            className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl"
-            maxPreviewWidth={1100}
-          />
+        <div
+          key={photo.id}
+          className="animate-lightbox-photo w-full h-full flex items-center justify-center"
+        >
+          <div className="inline-flex max-w-full max-h-full items-center justify-center rounded-xl shadow-[0_28px_72px_-16px_rgba(0,0,0,0.88)]">
+            <ResilientPhoto
+              src={photo.localPreviewUrl || photo.imageUrl}
+              alt={trimmedCaption || album.title}
+              driveFileId={photo.driveFileId}
+              accessToken={accessToken}
+              fallbackTitle={photo.fileName}
+              eager
+              className="max-w-full max-h-[calc(100vh-11.5rem)] md:max-h-[calc(100vh-22rem)] lg:max-h-[90vh] w-auto h-auto object-contain rounded-xl ring-1 ring-white/12"
+              maxPreviewWidth={1100}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Right: Album & Photo Metadata Rail */}
-      <aside className="w-full lg:w-[390px] glass-card-strong border-t lg:border-t-0 lg:border-l border-white/20 p-6 flex flex-col justify-between overflow-y-auto">
-        <div>
-          <div className="flex items-center justify-between text-xs text-[var(--color-slate-navy-muted)] font-medium tabular-nums">
-            <span className="font-semibold text-[var(--color-slate-navy)]">
-              Photo {index + 1} of {photos.length}
+      {/* Frosted Dark Glass Panel: Bottom Sheet on Mobile, Wide Tablet Dock on md, Floating Right Rail on lg+ */}
+      <aside
+        aria-label="Photo details and actions"
+        className={`lightbox-glass-panel fixed inset-x-2.5 bottom-2.5 z-30 rounded-2xl flex flex-col justify-between transition-[max-height] duration-200 md:static md:w-auto md:mx-4 md:mb-4 md:mt-0 md:rounded-2xl md:max-h-[38vh] lg:w-[376px] xl:w-[404px] lg:shrink-0 lg:mx-0 lg:my-4 lg:mr-4 lg:max-h-[calc(100vh-2rem)] ${
+          sheetOpen ? 'max-h-[78vh]' : 'max-h-[82px] md:max-h-[38vh] lg:max-h-[calc(100vh-2rem)]'
+        }`}
+      >
+        {/* Mobile Expandable Grabber Header */}
+        <div className="md:hidden px-4 pt-2 pb-2 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              if (!isEditing) setIsMobileSheetExpanded((prev) => !prev);
+            }}
+            aria-expanded={sheetOpen}
+            aria-label={sheetOpen ? 'Hide photo details' : 'Show photo details'}
+            className="flex-1 min-w-0 text-left py-1 flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 rounded-lg"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 text-[11px] text-slate-300/85 tabular-nums">
+                <span className="font-semibold text-white">
+                  Photo {safeIndex + 1} of {photos.length}
+                </span>
+                <span aria-hidden="true" className="text-white/35">
+                  ·
+                </span>
+                <span className="truncate font-medium text-emerald-300">{album.program}</span>
+              </div>
+              <p className="mt-0.5 truncate font-serif text-sm font-semibold text-white">
+                {trimmedCaption || album.title}
+              </p>
+            </div>
+            <span className="lightbox-glass-button shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">
+              <span>{sheetOpen ? 'Hide' : 'Details'}</span>
+              {sheetOpen ? (
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
             </span>
-            <span className="font-bold uppercase tracking-wider text-[var(--color-muted-crimson)]">{album.program}</span>
-          </div>
-
-          <h2 className="mt-2 font-serif text-xl font-semibold text-[var(--color-slate-navy-ink)]">
-            {album.title}
-          </h2>
-          {onOpenAlbumReport && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenAlbumReport(album);
-              }}
-              className="mt-2 text-xs font-bold text-[var(--color-muted-crimson)] hover:underline"
-            >
-              Open Full Album Report View →
-            </button>
-          )}
-
-          <div className="mt-3 space-y-1.5 text-xs text-[var(--color-slate-navy-muted)]">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-3.5 h-3.5 text-[var(--color-slate-navy)] shrink-0" aria-hidden="true" />
-              <span>{formatReadableDate(photo.takenDate || album.eventDate)}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <MapPin className="w-3.5 h-3.5 text-[var(--color-slate-navy)] shrink-0" aria-hidden="true" />
-              <span>{photo.place || album.place}</span>
-            </div>
-          </div>
-
-          <hr className="my-4 border-[var(--color-ivory-border)]" />
-
-          {isEditing && !isViewOnly ? (
-            <form onSubmit={handleSave} className="space-y-3">
-              <div>
-                <label htmlFor="edit-photo-caption" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
-                  Caption
-                </label>
-                <textarea
-                  id="edit-photo-caption"
-                  rows={3}
-                  value={captionDraft}
-                  onChange={(e) => setCaptionDraft(e.target.value)}
-                  className="glass-input w-full px-3 py-2 text-sm rounded-xl focus:outline-none"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label htmlFor="edit-photo-date" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
-                    Date
-                  </label>
-                  <input
-                    id="edit-photo-date"
-                    type="date"
-                    value={takenDateDraft}
-                    onChange={(e) => setTakenDateDraft(e.target.value)}
-                    className="glass-input w-full px-2.5 py-2 text-xs rounded-xl focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="edit-photo-place" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
-                    Place
-                  </label>
-                  <input
-                    id="edit-photo-place"
-                    type="text"
-                    value={placeDraft}
-                    onChange={(e) => setPlaceDraft(e.target.value)}
-                    className="glass-input w-full px-2.5 py-2 text-xs rounded-xl focus:outline-none"
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="edit-photo-filename" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
-                  File Name
-                </label>
-                <input
-                  id="edit-photo-filename"
-                  type="text"
-                  value={fileNameDraft}
-                  onChange={(e) => setFileNameDraft(e.target.value)}
-                  maxLength={240}
-                  className="glass-input w-full px-3 py-2 text-xs font-mono rounded-xl focus:outline-none"
-                />
-              </div>
-              <div>
-                <label htmlFor="move-photo-album" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
-                  Organize under Event Album
-                </label>
-                <select
-                  id="move-photo-album"
-                  value={albumIdDraft}
-                  onChange={(e) => setAlbumIdDraft(e.target.value)}
-                  className="glass-input w-full px-3 py-2 text-sm rounded-xl focus:outline-none"
-                >
-                  {allAlbums.map((alb) => (
-                    <option key={alb.id} value={alb.id}>
-                      {alb.eventDate} — {alb.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="btn-gradient-primary px-3.5 py-2 text-xs font-semibold text-white rounded-xl disabled:opacity-50"
-                >
-                  {isSaving ? 'Saving...' : 'Save'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(false)}
-                  className="btn-glass px-3.5 py-2 text-xs font-medium text-[var(--color-slate-navy)] rounded-xl"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          ) : (
-            <div>
-              <p className="text-sm leading-relaxed text-[var(--color-slate-navy-ink)]">
-                {photo.caption || 'No caption added for this photograph.'}
-              </p>
-              <p className="mt-3 text-xs text-[var(--color-slate-navy-muted)] leading-relaxed">
-                {album.description}
-              </p>
-            </div>
-          )}
+          </button>
         </div>
 
-        <div className="pt-5 mt-6 border-t border-[var(--color-ivory-border)] space-y-3">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            {sanitizeExternalUrl(photo.driveWebViewLink) ? (
-              <a
-                href={sanitizeExternalUrl(photo.driveWebViewLink)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => {
-                  onTrackActivity?.({
-                    action: 'download',
-                    targetType: 'photo',
-                    targetId: photo.id,
-                    targetTitle: photo.caption?.trim() || photo.fileName || album.title,
-                  });
-                }}
-                className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-slate-navy)] hover:underline"
-              >
-                <ExternalLink className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
-                <span>Open in Google Drive</span>
-              </a>
-            ) : (
-              <span className="text-[var(--color-slate-navy-muted)] font-mono truncate">{photo.fileName}</span>
-            )}
-
-            {!isViewOnly && (
+        {/* Scrollable Content Region */}
+        <div
+          className={`${
+            sheetOpen ? 'flex' : 'hidden md:flex'
+          } flex-col justify-between overflow-y-auto px-5 pb-5 pt-2 md:p-5 lg:p-6 flex-1 min-h-0`}
+        >
+          <div>
+            {/* Desktop / Tablet Panel Header */}
+            <div className="hidden md:flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0 text-xs tabular-nums">
+                <span className="font-semibold text-white whitespace-nowrap">
+                  Photo {safeIndex + 1} of {photos.length}
+                </span>
+                <span aria-hidden="true" className="text-white/30">
+                  ·
+                </span>
+                <span className="truncate font-semibold text-emerald-300">{album.program}</span>
+              </div>
               <button
                 type="button"
-                disabled={isCurrentCover}
-                onClick={() => {
-                  void onSetAlbumCover(album, photo);
-                }}
-                className={`inline-flex items-center gap-1 font-semibold transition-colors ${
-                  isCurrentCover
-                    ? 'text-[var(--color-muted-crimson)]'
-                    : 'text-[var(--color-slate-navy)] hover:text-[var(--color-muted-crimson)]'
-                }`}
+                onClick={requestClose}
+                aria-label="Dismiss preview panel"
+                className="lightbox-glass-button shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
               >
-                {isCurrentCover ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Album Cover</span>
-                  </>
-                ) : (
-                  <>
-                    <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Set as Cover</span>
-                  </>
-                )}
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
-            )}
+            </div>
+
+            {/* Photo Information (Two-column balance on Tablet md, stacked column on Mobile & Desktop lg) */}
+            <div className="md:mt-3 lg:mt-4 md:grid md:grid-cols-12 md:gap-5 lg:block">
+              <div className="md:col-span-6 lg:col-span-12">
+                <h2 className="font-serif text-lg md:text-xl leading-snug font-semibold text-white text-balance">
+                  {album.title}
+                </h2>
+
+                {onOpenAlbumReport && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenAlbumReport(album);
+                    }}
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 hover:text-emerald-200 hover:underline transition-colors cursor-pointer"
+                  >
+                    <span>Open Full Album Report View</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+
+                <dl className="mt-3.5 space-y-2 text-xs text-slate-300/90">
+                  <div className="flex items-center gap-2.5">
+                    <dt className="sr-only">Upload date</dt>
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                    <dd>{formatReadableDate(photo.takenDate || album.eventDate)}</dd>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <dt className="sr-only">Location</dt>
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                    <dd className="min-w-0 break-words">{photo.place || album.place}</dd>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <dt className="sr-only">Category and activity</dt>
+                    <Layers className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                    <dd className="min-w-0">
+                      <span>{album.program}</span>
+                      <span aria-hidden="true" className="mx-1.5 text-white/35">
+                        ·
+                      </span>
+                      <span className="text-slate-300/80">{activityLabel}</span>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="mt-4 pt-4 border-t border-white/10 md:mt-0 md:pt-0 md:border-t-0 md:col-span-6 lg:col-span-12 lg:mt-4 lg:pt-4 lg:border-t lg:border-white/10">
+                {isEditing && !isViewOnly ? (
+                  <form onSubmit={handleSave} className="space-y-3">
+                    <div>
+                      <label
+                        htmlFor="edit-photo-caption"
+                        className="block text-xs font-semibold text-slate-200 mb-1"
+                      >
+                        Caption
+                      </label>
+                      <textarea
+                        id="edit-photo-caption"
+                        rows={3}
+                        value={captionDraft}
+                        onChange={(e) => setCaptionDraft(e.target.value)}
+                        className="lightbox-glass-input w-full px-3 py-2 text-sm rounded-xl focus:outline-none"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label
+                          htmlFor="edit-photo-date"
+                          className="block text-xs font-semibold text-slate-200 mb-1"
+                        >
+                          Date
+                        </label>
+                        <input
+                          id="edit-photo-date"
+                          type="date"
+                          value={takenDateDraft}
+                          onChange={(e) => setTakenDateDraft(e.target.value)}
+                          className="lightbox-glass-input w-full px-2.5 py-2 text-xs rounded-xl focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="edit-photo-place"
+                          className="block text-xs font-semibold text-slate-200 mb-1"
+                        >
+                          Place
+                        </label>
+                        <input
+                          id="edit-photo-place"
+                          type="text"
+                          value={placeDraft}
+                          onChange={(e) => setPlaceDraft(e.target.value)}
+                          className="lightbox-glass-input w-full px-2.5 py-2 text-xs rounded-xl focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-photo-filename"
+                        className="block text-xs font-semibold text-slate-200 mb-1"
+                      >
+                        File Name
+                      </label>
+                      <input
+                        id="edit-photo-filename"
+                        type="text"
+                        value={fileNameDraft}
+                        onChange={(e) => setFileNameDraft(e.target.value)}
+                        maxLength={240}
+                        className="lightbox-glass-input w-full px-3 py-2 text-xs font-mono rounded-xl focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="move-photo-album"
+                        className="block text-xs font-semibold text-slate-200 mb-1"
+                      >
+                        Organize under Event Album
+                      </label>
+                      <select
+                        id="move-photo-album"
+                        value={albumIdDraft}
+                        onChange={(e) => setAlbumIdDraft(e.target.value)}
+                        className="lightbox-glass-input w-full px-3 py-2 text-sm rounded-xl focus:outline-none"
+                      >
+                        {allAlbums.map((alb) => (
+                          <option key={alb.id} value={alb.id}>
+                            {alb.eventDate} — {alb.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="submit"
+                        disabled={isSaving}
+                        className="btn-gradient-primary min-h-[40px] px-4 py-2 text-xs font-semibold text-white rounded-xl disabled:opacity-50 cursor-pointer"
+                      >
+                        {isSaving ? 'Saving...' : 'Save'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditing(false)}
+                        className="lightbox-glass-button min-h-[40px] px-4 py-2 text-xs font-medium rounded-xl cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="space-y-2.5">
+                    {trimmedCaption ? (
+                      <p className="text-[13px] md:text-sm leading-relaxed text-slate-100/95">
+                        {trimmedCaption}
+                      </p>
+                    ) : (
+                      <p className="text-[13px] md:text-sm leading-relaxed text-slate-400">
+                        No caption added for this photograph.
+                      </p>
+                    )}
+
+                    {showAlbumDescription && (
+                      <p className="text-xs text-slate-300/80 leading-relaxed">{album.description}</p>
+                    )}
+
+                    {photo.fileName && (
+                      <p
+                        className="text-[11px] font-mono text-slate-400/80 truncate pt-0.5"
+                        title={photo.fileName}
+                      >
+                        {photo.fileName}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
-          {!isViewOnly && !isEditing && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setIsEditing(true)}
-                className="btn-glass inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl"
-              >
-                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Edit / Move</span>
-              </button>
-              <label
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-xl hover:bg-[var(--color-crimson-soft-hover)] cursor-pointer transition-colors ${
-                  isReplacing ? 'opacity-50 pointer-events-none' : ''
-                }`}
-              >
-                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isReplacing ? 'Replacing...' : 'Replace File'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    void handleReplaceFileInput(e.target.files);
-                    e.target.value = '';
-                  }}
-                  className="sr-only"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => onRequestDeletePhoto(photo)}
-                className="btn-glass inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border-red-200 dark:border-red-400/30 rounded-xl hover:bg-red-50/90 dark:hover:bg-red-950/50"
-              >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Delete</span>
-              </button>
+          {/* Action Area (Rendered cleanly only when actions exist) */}
+          {hasFooterActions && (
+            <div className="pt-4 mt-5 border-t border-white/10 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                {driveLink ? (
+                  <a
+                    href={driveLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      onTrackActivity?.({
+                        action: 'download',
+                        targetType: 'photo',
+                        targetId: photo.id,
+                        targetTitle: photo.caption?.trim() || photo.fileName || album.title,
+                      });
+                    }}
+                    className="lightbox-glass-button inline-flex items-center gap-1.5 min-h-[38px] md:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-medium text-slate-100"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                    <span>Open in Google Drive</span>
+                  </a>
+                ) : null}
+
+                {!isViewOnly && (
+                  <button
+                    type="button"
+                    disabled={isCurrentCover}
+                    onClick={() => {
+                      void onSetAlbumCover(album, photo);
+                    }}
+                    className={`inline-flex items-center gap-1.5 min-h-[38px] md:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                      isCurrentCover
+                        ? 'bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 cursor-default'
+                        : 'lightbox-glass-button cursor-pointer'
+                    }`}
+                  >
+                    {isCurrentCover ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Album Cover</span>
+                      </>
+                    ) : (
+                      <>
+                        <ImageIcon className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
+                        <span>Set as Cover</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+
+              {!isViewOnly && !isEditing && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(true)}
+                    className="lightbox-glass-button inline-flex items-center gap-1.5 min-h-[40px] md:min-h-[34px] px-3 py-1.5 text-xs font-medium rounded-xl cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
+                    <span>Edit / Move</span>
+                  </button>
+                  <label
+                    className={`lightbox-glass-button inline-flex items-center gap-1.5 min-h-[40px] md:min-h-[34px] px-3 py-1.5 text-xs font-medium rounded-xl cursor-pointer ${
+                      isReplacing ? 'opacity-50 pointer-events-none' : ''
+                    }`}
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
+                    <span>{isReplacing ? 'Replacing...' : 'Replace File'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        void handleReplaceFileInput(e.target.files);
+                        e.target.value = '';
+                      }}
+                      className="sr-only"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => onRequestDeletePhoto(photo)}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] md:min-h-[34px] px-3 py-1.5 text-xs font-medium text-rose-200 bg-rose-500/12 border border-rose-400/25 rounded-xl hover:bg-rose-500/22 hover:border-rose-400/45 transition-colors cursor-pointer lg:ml-auto"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -102,13 +102,15 @@ export function ResilientPhoto({
     );
   }
 
-  const isFillLayout = className.includes('w-full') && className.includes('h-full');
-  const isAbsoluteLayout = className.includes('absolute');
+  const tokens = className.trim().split(/\s+/);
+  const isFillLayout = tokens.includes('w-full') && tokens.includes('h-full');
+  const isAbsoluteLayout = tokens.includes('absolute');
+  const roundedClass = tokens.includes('rounded-xl') ? ' rounded-xl' : '';
   const wrapperClassName = isAbsoluteLayout
-    ? 'absolute inset-0 isolate w-full h-full overflow-hidden photo-protect-wrap'
+    ? `absolute inset-0 isolate w-full h-full overflow-hidden photo-protect-wrap${roundedClass}`
     : isFillLayout
-      ? 'relative isolate w-full h-full overflow-hidden photo-protect-wrap'
-      : 'relative isolate inline-flex max-w-full max-h-full items-center justify-center overflow-hidden photo-protect-wrap';
+      ? `relative isolate w-full h-full overflow-hidden photo-protect-wrap${roundedClass}`
+      : `relative isolate inline-flex max-w-full max-h-full items-center justify-center overflow-hidden photo-protect-wrap${roundedClass}`;
 
   return (
     <div
@@ -120,7 +122,7 @@ export function ResilientPhoto({
         src={resolvedSrc}
         alt={alt}
         loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
+        decoding={eager ? 'sync' : 'async'}
         draggable={false}
         referrerPolicy="no-referrer"
         onContextMenu={preventImageAction}

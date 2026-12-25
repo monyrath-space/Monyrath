@@ -228,6 +228,39 @@
   }
 }
 
+@keyframes lightbox-photo-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes lightbox-panel-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes lightbox-sheet-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 /* Fixed decorative translucent color orbs behind frosted glass surfaces */
 .ambient-backdrop {
   position: fixed;
@@ -719,6 +752,107 @@
   animation: bar-grow 580ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Gallery Lightbox Frosted-Glass Theme (independent dark gallery canvas) */
+.lightbox-backdrop {
+  background:
+    radial-gradient(circle at 34% 46%, rgba(25, 58, 76, 0.38) 0%, transparent 56%),
+    radial-gradient(circle at 82% 20%, rgba(24, 68, 56, 0.24) 0%, transparent 48%),
+    linear-gradient(180deg, rgba(6, 11, 19, 0.96) 0%, rgba(9, 15, 25, 0.98) 100%);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lightbox-glass-panel {
+  background: linear-gradient(
+    160deg,
+    rgba(16, 26, 40, 0.84) 0%,
+    rgba(11, 19, 31, 0.78) 58%,
+    rgba(14, 24, 37, 0.82) 100%
+  );
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 24px 64px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  animation: lightbox-sheet-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (min-width: 768px) {
+  .lightbox-glass-panel {
+    animation-name: lightbox-panel-enter;
+  }
+}
+
+.lightbox-glass-control {
+  background: rgba(8, 14, 24, 0.68);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease;
+}
+
+.lightbox-glass-control:hover:not(:disabled) {
+  background: rgba(20, 34, 52, 0.8);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+  transform: scale(1.04);
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.lightbox-glass-control:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lightbox-glass-button {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(244, 248, 252, 0.94);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lightbox-glass-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.lightbox-glass-input {
+  background: rgba(8, 15, 25, 0.65);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.lightbox-glass-input::placeholder {
+  color: rgba(203, 213, 225, 0.55);
+}
+
+.lightbox-glass-input:focus {
+  background: rgba(11, 22, 36, 0.88);
+  border-color: rgba(94, 214, 184, 0.65);
+  box-shadow: 0 0 0 3px rgba(61, 182, 203, 0.22);
+}
+
+.lightbox-glass-input option {
+  background-color: #0d1828;
+  color: #f8fafc;
+}
+
+.animate-lightbox-photo {
+  animation: lightbox-photo-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .accent-stripe-top {
   height: 3px;
   background: linear-gradient(90deg, #2a9d74 0%, #1b7a8c 35%, #d99130 70%, #c95264 100%);
@@ -738,9 +872,10 @@
   .glass-card,
   .glass-card-strong,
   .glass-modal-panel,
-  .glass-nav-sticky {
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
+  .glass-nav-sticky,
+  .lightbox-glass-panel {
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
   }
 }
 
@@ -762,8 +897,9 @@
   .dark .glass-subcard,
   .dark .glass-modal-panel,
   .dark .glass-dropdown,
-  .dark .glass-nav-sticky {
-    background: rgba(14, 27, 42, 0.96);
+  .dark .glass-nav-sticky,
+  .lightbox-glass-panel {
+    background: rgba(14, 24, 38, 0.96);
   }
 }
 
@@ -779,9 +915,11 @@
   .animate-cover-reveal,
   .animate-modal-pop,
   .animate-bar-grow,
+  .animate-lightbox-photo,
   .glass-modal-backdrop,
   .glass-modal-panel,
-  .glass-dropdown {
+  .glass-dropdown,
+  .lightbox-glass-panel {
     animation: none !important;
   }
 
@@ -789,7 +927,10 @@
   .img-hover-zoom,
   .btn-gradient-primary,
   .btn-gradient-navy,
-  .btn-glass {
+  .btn-glass,
+  .lightbox-glass-control,
+  .lightbox-glass-button,
+  .lightbox-backdrop {
     transition: none !important;
   }
 
