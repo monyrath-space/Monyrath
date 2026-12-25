@@ -239,23 +239,23 @@ export function AboutArchivePage({
         )}
       </section>
 
-      <section aria-labelledby="about-people-title" className="rounded-2xl border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)] p-5 sm:p-7">
+      <section aria-labelledby="about-people-title" className="glass-surface rounded-3xl p-5 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-muted-crimson)]">The people behind the work</p>
             <h2 id="about-people-title" className="mt-1 font-serif text-2xl font-semibold text-[var(--color-slate-navy)]">Team &amp; community focal people</h2>
             <p className="mt-1 text-sm text-[var(--color-slate-navy-muted)]">The people coordinating field work and supporting local communities.</p>
           </div>
-          {hasPeople && <button type="button" onClick={onOpenTeams} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-muted-crimson)] hover:text-[var(--color-muted-crimson-dark)] hover:underline">View team details <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /></button>}
+          {hasPeople && <button type="button" onClick={onOpenTeams} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-muted-crimson)] hover:text-[var(--color-muted-crimson-dark)] hover:underline cursor-pointer">View team details <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /></button>}
         </div>
         {hasPeople ? (
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
-            <PeopleGroup title="Project coordinators" icon={<UserCheck className="h-4 w-4" aria-hidden="true" />} people={people.coordinators} accessToken={accessToken} />
-            <PeopleGroup title="Team members" icon={<Users className="h-4 w-4" aria-hidden="true" />} people={people.teamMembers} accessToken={accessToken} />
-            <PeopleGroup title="Community focal people" icon={<MapPin className="h-4 w-4" aria-hidden="true" />} people={people.focalPeople} accessToken={accessToken} />
+            <PeopleGroup title="Project coordinators" icon={<UserCheck className="h-4 w-4 text-[var(--color-emerald-glow)]" aria-hidden="true" />} people={people.coordinators} accessToken={accessToken} />
+            <PeopleGroup title="Team members" icon={<Users className="h-4 w-4 text-[var(--color-teal-mist)]" aria-hidden="true" />} people={people.teamMembers} accessToken={accessToken} />
+            <PeopleGroup title="Community focal people" icon={<MapPin className="h-4 w-4 text-[var(--color-rose-tint)]" aria-hidden="true" />} people={people.focalPeople} accessToken={accessToken} />
           </div>
         ) : (
-          <p className="mt-5 rounded-lg border border-dashed border-[var(--color-forest-border)] bg-white p-4 text-sm text-[var(--color-slate-navy-muted)]">Team profiles will appear here as they are added to the archive.</p>
+          <p className="glass-subcard mt-5 rounded-xl border border-dashed border-[var(--color-forest-border)] p-4 text-sm text-[var(--color-slate-navy-muted)]">Team profiles will appear here as they are added to the archive.</p>
         )}
       </section>
     </div>
@@ -274,7 +274,7 @@ function PeopleGroup({
   accessToken?: string | null;
 }) {
   return (
-    <div className="rounded-xl border border-[var(--color-ivory-border)] bg-white p-4">
+    <div className="glass-card card-lift rounded-2xl p-4 sm:p-5">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--color-slate-navy)]">{icon}{title} <span className="text-xs font-medium text-[var(--color-slate-navy-muted)]">({people.length})</span></h3>
       {people.length > 0 ? (
         <ul className="mt-3 divide-y divide-[var(--color-ivory-border)]">

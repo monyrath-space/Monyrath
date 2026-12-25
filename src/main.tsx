@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { LegalPage } from './components/LegalPage.tsx';
+import { applyThemeToDocument, resolveInitialTheme } from './utils/theme.ts';
 import './index.css';
+
+applyThemeToDocument(resolveInitialTheme());
 
 const legalPage = new URLSearchParams(window.location.search).get('legal');
 const appContent =

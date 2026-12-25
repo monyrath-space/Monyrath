@@ -301,7 +301,7 @@ export function ProjectModal({
           {error && (
             <div
               role="alert"
-              className="p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg"
+              className="p-3 text-sm text-red-800 dark:text-red-200 bg-red-50/90 dark:bg-red-950/50 border border-red-200 dark:border-red-400/30 rounded-xl"
             >
               {error}
             </div>
@@ -309,7 +309,7 @@ export function ProjectModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
-              <label htmlFor="project-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="project-name" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                 Project Name *
               </label>
               <input
@@ -319,11 +319,11 @@ export function ProjectModal({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Solar Micro-Grid Phase II"
                 maxLength={120}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="project-code" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="project-code" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                 Project Code
               </label>
               <input
@@ -333,7 +333,7 @@ export function ProjectModal({
                 onChange={(e) => setCode(e.target.value)}
                 placeholder="e.g., SMG-26"
                 maxLength={32}
-                className="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm font-mono rounded-xl focus:outline-none"
               />
             </div>
           </div>
@@ -341,7 +341,7 @@ export function ProjectModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <label htmlFor="project-lead" className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="project-lead" className="block text-xs font-semibold text-[var(--color-slate-navy)]">
                   Project Coordinator
                 </label>
                 {onOpenCoordinatorHub && (lead.trim() || editingProject) && (
@@ -365,11 +365,11 @@ export function ProjectModal({
                 onChange={(e) => setLead(e.target.value)}
                 placeholder="e.g., Mr. Monyrath"
                 maxLength={120}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="project-location" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="project-location" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                 Target Location / Region
               </label>
               <input
@@ -379,21 +379,21 @@ export function ProjectModal({
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g., Rural communities, Cambodia"
                 maxLength={180}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="project-status" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="project-status" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                 Status
               </label>
               <select
                 id="project-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -403,7 +403,7 @@ export function ProjectModal({
               </select>
             </div>
             <div>
-              <label htmlFor="project-target" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="project-target" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                 Target People Reached
               </label>
               <input
@@ -412,13 +412,13 @@ export function ProjectModal({
                 min={0}
                 value={targetBeneficiaries}
                 onChange={(e) => setTargetBeneficiaries(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl tabular-nums focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="project-description" className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label htmlFor="project-description" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
               Project Summary
             </label>
             <textarea
@@ -428,12 +428,12 @@ export function ProjectModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Scope, donor partner notes, and expected outcomes..."
               maxLength={1000}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+              className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
             />
           </div>
 
           {/* Coordinator Team Members & Community Focal People Section */}
-          <div className="border border-[var(--color-forest-border)] rounded-xl bg-[var(--color-ivory-soft)] p-4 space-y-3">
+          <div className="glass-subcard rounded-2xl p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
@@ -456,7 +456,7 @@ export function ProjectModal({
                   onClick={() => {
                     void handleOpenHubClick();
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft)] transition-colors whitespace-nowrap"
+                  className="btn-glass inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl whitespace-nowrap"
                 >
                   <span>Open Full Team Hub</span>
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -497,7 +497,7 @@ export function ProjectModal({
                       onChange={(e) => setCoordinatorRole(e.target.value)}
                       placeholder="e.g., Senior WASH Coordinator"
                       maxLength={120}
-                      className="w-full px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
+                      className="glass-input w-full px-3 py-2 text-xs rounded-xl"
                     />
                   </div>
                   <div>
@@ -514,7 +514,7 @@ export function ProjectModal({
                       onChange={(e) => setCoordinatorNote(e.target.value)}
                       placeholder="How they lead partner outreach & teams"
                       maxLength={500}
-                      className="w-full px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
+                      className="glass-input w-full px-3 py-2 text-xs rounded-xl"
                     />
                   </div>
                 </div>
@@ -533,7 +533,7 @@ export function ProjectModal({
                     onChange={(e) => setFocalRaisingApproach(e.target.value)}
                     maxLength={1500}
                     placeholder="Describe how the coordinator & team select, train, and mentor local focal people in the community..."
-                    className="w-full px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white"
+                    className="glass-input w-full px-3 py-2 text-xs rounded-xl"
                   />
                 </div>
 
@@ -546,7 +546,7 @@ export function ProjectModal({
                         editingMemberId === m.id && editMemberDraft ? (
                           <div
                             key={m.id}
-                            className="p-3 bg-white border border-[var(--color-slate-navy)]/30 rounded-lg space-y-2"
+                            className="glass-subcard p-3 rounded-xl space-y-2"
                           >
                             <ProfilePhotoPicker
                               value={editMemberDraft.photoUrl ?? ''}
@@ -572,7 +572,7 @@ export function ProjectModal({
                                   )
                                 }
                                 placeholder="Member name"
-                                className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                                className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                               />
                               <input
                                 type="text"
@@ -583,7 +583,7 @@ export function ProjectModal({
                                   )
                                 }
                                 placeholder="Role"
-                                className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                                className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                               />
                               <input
                                 type="text"
@@ -594,7 +594,7 @@ export function ProjectModal({
                                   )
                                 }
                                 placeholder="Area / District"
-                                className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                                className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                               />
                             </div>
                             <div className="flex items-center gap-2">
@@ -607,7 +607,7 @@ export function ProjectModal({
                                   )
                                 }
                                 placeholder="Focus note (optional)"
-                                className="flex-1 px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                                className="glass-input flex-1 px-2.5 py-1.5 text-xs rounded-lg"
                               />
                               <button
                                 type="button"
@@ -622,7 +622,7 @@ export function ProjectModal({
                               <button
                                 type="button"
                                 onClick={handleSaveEditedMember}
-                                className="px-2.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded hover:bg-[var(--color-slate-navy-deep)]"
+                                className="btn-gradient-navy px-2.5 py-1.5 text-xs font-semibold text-white rounded-lg"
                               >
                                 Update
                               </button>
@@ -631,7 +631,7 @@ export function ProjectModal({
                         ) : (
                           <div
                             key={m.id}
-                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white border border-[var(--color-ivory-border)] rounded-lg text-xs"
+                            className="glass-subcard flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-xs"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <ProfileAvatar
@@ -641,7 +641,7 @@ export function ProjectModal({
                                 size="sm"
                                 tone="navy"
                               />
-                              <span className="truncate">
+                              <span className="truncate text-[var(--color-slate-navy-muted)]">
                                 <strong className="text-[var(--color-slate-navy-ink)]">{m.name}</strong>
                                 {m.role ? ` · ${m.role}` : ''}
                                 {m.area ? ` (${m.area})` : ''}
@@ -665,7 +665,7 @@ export function ProjectModal({
                                   setTeamMembers((prev) => prev.filter((item) => item.id !== m.id))
                                 }
                                 aria-label={`Remove team member ${m.name}`}
-                                className="p-1 text-[var(--color-slate-navy-muted)] hover:text-red-700"
+                                className="p-1 text-[var(--color-slate-navy-muted)] hover:text-red-700 dark:hover:text-red-300"
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -675,7 +675,7 @@ export function ProjectModal({
                       )}
                     </div>
                   )}
-                  <div className="p-3 bg-white border border-dashed border-[var(--color-forest-border)] rounded-lg space-y-2">
+                  <div className="glass-subcard p-3 border-dashed border-[var(--color-forest-border)] rounded-xl space-y-2">
                     <ProfilePhotoPicker
                       value={newMemberPhotoUrl}
                       name={newMemberName || 'Member'}
@@ -692,21 +692,21 @@ export function ProjectModal({
                         value={newMemberName}
                         onChange={(e) => setNewMemberName(e.target.value)}
                         placeholder="Member name"
-                        className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                        className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                       />
                       <input
                         type="text"
                         value={newMemberRole}
                         onChange={(e) => setNewMemberRole(e.target.value)}
                         placeholder="Role"
-                        className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                        className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                       />
                       <input
                         type="text"
                         value={newMemberArea}
                         onChange={(e) => setNewMemberArea(e.target.value)}
                         placeholder="Area / District"
-                        className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                        className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                       />
                     </div>
                     <div className="flex items-center gap-2">
@@ -715,12 +715,12 @@ export function ProjectModal({
                         value={newMemberFocus}
                         onChange={(e) => setNewMemberFocus(e.target.value)}
                         placeholder="Focus note (optional)"
-                        className="flex-1 px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                        className="glass-input flex-1 px-2.5 py-1.5 text-xs rounded-lg"
                       />
                       <button
                         type="button"
                         onClick={handleAddTeamMember}
-                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded hover:bg-[var(--color-forest-soft-hover)] whitespace-nowrap"
+                        className="btn-glass inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] rounded-lg whitespace-nowrap"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Add</span>
@@ -740,7 +740,7 @@ export function ProjectModal({
                         editingFocalId === f.id && editFocalDraft ? (
                           <div
                             key={f.id}
-                            className="p-3 bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg space-y-2"
+                            className="p-3 bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-xl space-y-2"
                           >
                             <ProfilePhotoPicker
                               value={editFocalDraft.photoUrl ?? ''}
@@ -766,7 +766,7 @@ export function ProjectModal({
                                   )
                                 }
                                 placeholder="Focal person name"
-                                className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                                className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                               />
                               <input
                                 type="text"
@@ -777,7 +777,7 @@ export function ProjectModal({
                                   )
                                 }
                                 placeholder="Community role"
-                                className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                                className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                               />
                               <input
                                 type="text"
@@ -788,7 +788,7 @@ export function ProjectModal({
                                   )
                                 }
                                 placeholder="Village / Community site"
-                                className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                                className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                               />
                               <select
                                 aria-label="Edit focal status"
@@ -800,7 +800,7 @@ export function ProjectModal({
                                       : prev
                                   )
                                 }
-                                className="px-2 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                                className="glass-input px-2 py-1.5 text-xs rounded-lg"
                               >
                                 {FOCAL_STATUS_OPTIONS.map((opt) => (
                                   <option key={opt} value={opt}>
@@ -819,7 +819,7 @@ export function ProjectModal({
                                   )
                                 }
                                 placeholder="Mentorship focus"
-                                className="flex-1 px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                                className="glass-input flex-1 px-2.5 py-1.5 text-xs rounded-lg"
                               />
                               <button
                                 type="button"
@@ -834,7 +834,7 @@ export function ProjectModal({
                               <button
                                 type="button"
                                 onClick={handleSaveEditedFocal}
-                                className="px-2.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded hover:bg-[var(--color-muted-crimson-dark)]"
+                                className="btn-gradient-primary px-2.5 py-1.5 text-xs font-semibold text-white rounded-lg"
                               >
                                 Update
                               </button>
@@ -843,7 +843,7 @@ export function ProjectModal({
                         ) : (
                           <div
                             key={f.id}
-                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white border border-[var(--color-ivory-border)] rounded-lg text-xs"
+                            className="glass-subcard flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-xs"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <ProfileAvatar
@@ -853,7 +853,7 @@ export function ProjectModal({
                                 size="sm"
                                 tone="amber"
                               />
-                              <span className="truncate">
+                              <span className="truncate text-[var(--color-slate-navy-muted)]">
                                 <strong className="text-[var(--color-slate-navy-ink)]">{f.name}</strong>
                                 {f.role ? ` · ${f.role}` : ''}
                                 {f.community ? ` · ${f.community}` : ''} — {f.status}
@@ -879,7 +879,7 @@ export function ProjectModal({
                                   )
                                 }
                                 aria-label={`Remove community focal leader ${f.name}`}
-                                className="p-1 text-[var(--color-slate-navy-muted)] hover:text-red-700"
+                                className="p-1 text-[var(--color-slate-navy-muted)] hover:text-red-700 dark:hover:text-red-300"
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -889,7 +889,7 @@ export function ProjectModal({
                       )}
                     </div>
                   )}
-                  <div className="p-3 bg-white border border-dashed border-[var(--color-crimson-border)] rounded-lg space-y-2">
+                  <div className="glass-subcard p-3 border-dashed border-[var(--color-crimson-border)] rounded-xl space-y-2">
                     <ProfilePhotoPicker
                       value={newFocalPhotoUrl}
                       name={newFocalName || 'Focal Leader'}
@@ -906,28 +906,28 @@ export function ProjectModal({
                         value={newFocalName}
                         onChange={(e) => setNewFocalName(e.target.value)}
                         placeholder="Focal person name"
-                        className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                        className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                       />
                       <input
                         type="text"
                         value={newFocalRole}
                         onChange={(e) => setNewFocalRole(e.target.value)}
                         placeholder="Community role (e.g. Water Committee Chair)"
-                        className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                        className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                       />
                       <input
                         type="text"
                         value={newFocalCommunity}
                         onChange={(e) => setNewFocalCommunity(e.target.value)}
                         placeholder="Village / Community site"
-                        className="px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                        className="glass-input px-2.5 py-1.5 text-xs rounded-lg"
                       />
                       <div className="flex items-center gap-1.5">
                         <select
                           aria-label="Focal status"
                           value={newFocalStatus}
                           onChange={(e) => setNewFocalStatus(e.target.value as FocalPersonStatus)}
-                          className="flex-1 px-2 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                          className="glass-input flex-1 px-2 py-1.5 text-xs rounded-lg"
                         >
                           {FOCAL_STATUS_OPTIONS.map((opt) => (
                             <option key={opt} value={opt}>
@@ -938,7 +938,7 @@ export function ProjectModal({
                         <button
                           type="button"
                           onClick={handleAddFocalPerson}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded hover:bg-[var(--color-crimson-soft-hover)] whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] whitespace-nowrap"
                         >
                           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Add</span>
@@ -950,7 +950,7 @@ export function ProjectModal({
                       value={newFocalFocus}
                       onChange={(e) => setNewFocalFocus(e.target.value)}
                       placeholder="Mentorship focus (optional — e.g. solar pump maintenance & hygiene outreach)"
-                      className="w-full px-2.5 py-1.5 text-xs border border-[var(--color-forest-border)] rounded bg-white"
+                      className="glass-input w-full px-2.5 py-1.5 text-xs rounded-lg"
                     />
                   </div>
                 </div>
@@ -958,7 +958,7 @@ export function ProjectModal({
             )}
           </div>
 
-          <div className="pt-2 flex items-center justify-between gap-3 border-t border-slate-100">
+          <div className="pt-2 flex items-center justify-between gap-3 border-t border-[var(--color-ivory-border)]">
             <div>
               {editingProject && onDelete && (
                 <button
@@ -967,7 +967,7 @@ export function ProjectModal({
                     onClose();
                     onDelete(editingProject);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-700 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
+                  className="btn-glass inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-700 dark:text-red-300 border-red-200 dark:border-red-400/30 rounded-xl hover:bg-red-50/90 dark:hover:bg-red-950/50"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Delete Project</span>
@@ -979,14 +979,14 @@ export function ProjectModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSaving}
-                className="px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
+                className="btn-glass px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] rounded-xl"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-5 py-2 text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors disabled:opacity-50"
+                className="btn-gradient-primary px-5 py-2 text-sm font-semibold text-white rounded-xl disabled:opacity-50"
               >
                 {isSaving ? 'Saving...' : editingProject ? 'Save Project' : 'Add Project'}
               </button>

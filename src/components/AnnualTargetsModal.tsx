@@ -116,7 +116,7 @@ export function AnnualTargetsModal({
       aria-labelledby="annual-targets-title"
     >
       <section className="glass-modal-panel max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl sm:rounded-2xl">
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-white/70 bg-white/80 backdrop-blur-md px-5 py-4 sm:px-7">
+        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[var(--color-ivory-border)] bg-white/85 dark:bg-[#0d1928]/88 backdrop-blur-md px-5 py-4 sm:px-7">
           <div>
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-muted-crimson)]">
               <Target className="h-4 w-4" aria-hidden="true" /> Annual planning
@@ -132,14 +132,14 @@ export function AnnualTargetsModal({
             type="button"
             onClick={onClose}
             aria-label="Close annual targets"
-            className="rounded-lg p-2 text-[var(--color-slate-navy-muted)] hover:bg-[var(--color-forest-soft)] hover:text-[var(--color-slate-navy)]"
+            className="rounded-xl p-2 text-[var(--color-slate-navy-muted)] hover:bg-[var(--color-forest-soft)] hover:text-[var(--color-slate-navy)] transition-colors"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </header>
 
         <div className="space-y-5 p-5 sm:p-7">
-          <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] p-4">
+          <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl glass-tint-emerald p-4">
             <div>
               <label htmlFor="annual-target-year" className="block text-xs font-semibold text-[var(--color-slate-navy)]">
                 Reporting year / ឆ្នាំរបាយការណ៍
@@ -151,7 +151,7 @@ export function AnnualTargetsModal({
                 max="2199"
                 value={year}
                 onChange={(event) => setYear(event.target.value.slice(0, 4))}
-                className="mt-1.5 w-36 rounded-lg border border-[var(--color-forest-border)] bg-white px-3 py-2 text-sm font-semibold tabular-nums text-[var(--color-slate-navy)] outline-none focus:border-[var(--color-forest-green)] focus:ring-2 focus:ring-[color:rgb(45_106_79_/_0.16)]"
+                className="glass-input mt-1.5 w-36 rounded-xl px-3 py-2 text-sm font-semibold tabular-nums outline-none"
               />
             </div>
             <p className="max-w-lg text-xs leading-relaxed text-[var(--color-slate-navy-muted)]">
@@ -160,7 +160,7 @@ export function AnnualTargetsModal({
           </div>
 
           {error && (
-            <p role="alert" className="rounded-lg border border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)] px-4 py-3 text-sm text-[var(--color-muted-crimson-dark)]">
+            <p role="alert" className="rounded-xl border border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)] px-4 py-3 text-sm text-[var(--color-muted-crimson-dark)]">
               {error}
             </p>
           )}
@@ -171,7 +171,7 @@ export function AnnualTargetsModal({
               const draft = drafts[project.id] ?? draftFor(project, current);
               const isSavingThis = isSaving || savingProjectId === project.id;
               return (
-                <article key={project.id} className="rounded-xl border border-[var(--color-ivory-border)] bg-white p-4 sm:p-5">
+                <article key={project.id} className="glass-subcard rounded-2xl p-4 sm:p-5">
                   <div className="grid gap-4 lg:grid-cols-[minmax(180px,0.8fr)_minmax(130px,0.35fr)_minmax(160px,0.36fr)_minmax(0,1fr)_auto] lg:items-end">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--color-muted-crimson)]">{project.code || project.status}</p>
@@ -194,7 +194,7 @@ export function AnnualTargetsModal({
                           }))
                         }
                         placeholder="e.g. 1200"
-                        className="mt-1.5 w-full rounded-lg border border-[var(--color-ivory-border)] bg-[var(--color-paper)] px-3 py-2 text-sm tabular-nums text-[var(--color-slate-navy)] outline-none focus:border-[var(--color-forest-green)]"
+                        className="glass-input mt-1.5 w-full rounded-xl px-3 py-2 text-sm tabular-nums outline-none"
                       />
                     </label>
                     <label className="block text-xs font-semibold text-[var(--color-slate-navy)]">
@@ -207,7 +207,7 @@ export function AnnualTargetsModal({
                             [project.id]: { ...draft, status: event.target.value as AnnualTargetStatus },
                           }))
                         }
-                        className="mt-1.5 w-full rounded-lg border border-[var(--color-ivory-border)] bg-[var(--color-paper)] px-3 py-2 text-sm text-[var(--color-slate-navy)] outline-none focus:border-[var(--color-forest-green)]"
+                        className="glass-input mt-1.5 w-full rounded-xl px-3 py-2 text-sm outline-none"
                       >
                         <option value="Approved">Approved</option>
                         <option value="Draft">Draft</option>
@@ -226,14 +226,14 @@ export function AnnualTargetsModal({
                           }))
                         }
                         placeholder="Why this year's target changed"
-                        className="mt-1.5 w-full rounded-lg border border-[var(--color-ivory-border)] bg-[var(--color-paper)] px-3 py-2 text-sm text-[var(--color-slate-navy)] outline-none focus:border-[var(--color-forest-green)]"
+                        className="glass-input mt-1.5 w-full rounded-xl px-3 py-2 text-sm outline-none"
                       />
                     </label>
                     <button
                       type="button"
                       disabled={isSavingThis}
                       onClick={() => void saveProject(project)}
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[var(--color-muted-crimson)] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-muted-crimson-dark)] disabled:cursor-wait disabled:opacity-60"
+                      className="btn-gradient-primary inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60"
                     >
                       <Check className="h-4 w-4" aria-hidden="true" />
                       {isSavingThis ? 'Saving…' : current ? 'Update' : 'Set target'}
@@ -244,7 +244,7 @@ export function AnnualTargetsModal({
             })}
           </div>
 
-          <p className="rounded-lg border border-dashed border-[var(--color-ivory-border)] bg-[var(--color-paper)] px-4 py-3 text-xs leading-relaxed text-[var(--color-slate-navy-muted)]">
+          <p className="glass-subcard rounded-xl border-dashed px-4 py-3 text-xs leading-relaxed text-[var(--color-slate-navy-muted)]">
             For safety, this screen revises a target but does not delete historical target rows. The same records synchronize to the <strong>Annual_Targets</strong> Google Sheet tab for AppSheet.
           </p>
         </div>

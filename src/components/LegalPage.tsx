@@ -1,3 +1,13 @@
+import { useEffect, useState } from 'react';
+import { ThemeToggleButton } from './ThemeToggleButton';
+import {
+  applyThemeToDocument,
+  persistThemeMode,
+  resolveInitialTheme,
+  toggleThemeMode,
+  type ThemeMode,
+} from '../utils/theme';
+
 type LegalPageKind = 'privacy' | 'terms';
 
 interface LegalPageProps {
@@ -9,37 +19,64 @@ const privacyUrl = `${window.location.pathname}?legal=privacy`;
 const termsUrl = `${window.location.pathname}?legal=terms`;
 
 function LegalLayout({ title, children }: { title: string; children: React.ReactNode }) {
+  const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
+
+  useEffect(() => {
+    applyThemeToDocument(theme);
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => {
+      const next = toggleThemeMode(prev);
+      persistThemeMode(next);
+      return next;
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-[var(--color-warm-ivory)] text-[var(--color-slate-navy-ink)]">
-      <header className="border-b border-[var(--color-forest-border)] bg-white">
-        <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
+    <div className="relative min-h-screen overflow-hidden flex flex-col text-[var(--color-slate-navy-ink)]">
+      <div className="ambient-backdrop no-print" aria-hidden="true">
+        <div className="ambient-orb ambient-orb-emerald" />
+        <div className="ambient-orb ambient-orb-gold" />
+        <div className="ambient-orb ambient-orb-rose" />
+        <div className="ambient-orb ambient-orb-teal" />
+      </div>
+
+      <header className="relative z-10 glass-surface border-b border-white/70 dark:border-white/12">
+        <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <a href={archiveUrl} className="font-display text-lg font-semibold text-[var(--color-slate-navy)]">
             Rath&apos;s Apps
           </a>
-          <a
-            href={archiveUrl}
-            className="rounded-lg border border-[var(--color-forest-border)] px-3 py-2 text-sm font-semibold text-[var(--color-slate-navy)] transition-colors hover:bg-[var(--color-forest-soft)]"
-          >
-            Back to archive
-          </a>
+          <div className="flex items-center gap-2.5">
+            <ThemeToggleButton theme={theme} onToggle={handleToggleTheme} />
+            <a
+              href={archiveUrl}
+              className="btn-glass rounded-xl px-3.5 py-2 text-sm font-semibold text-[var(--color-slate-navy)]"
+            >
+              Back to archive
+            </a>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
-        <article className="rounded-2xl border border-[var(--color-ivory-border)] bg-white p-6 shadow-sm sm:p-10">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-[var(--color-muted-crimson)]">
-            Rath&apos;s Apps
-          </p>
-          <h1 className="font-display text-4xl font-semibold tracking-tight text-[var(--color-slate-navy)]">{title}</h1>
-          <p className="mt-3 text-sm text-[var(--color-slate-navy-muted)]">Last updated: December 16, 2026</p>
-          <div className="mt-9 space-y-8 text-[15px] leading-7 text-[var(--color-slate-navy)]">{children}</div>
+      <main className="relative z-10 flex-1 mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+        <article className="glass-card-strong animate-enter overflow-hidden rounded-3xl">
+          <div className="accent-stripe-top w-full" aria-hidden="true" />
+          <div className="p-6 sm:p-10">
+            <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-[var(--color-muted-crimson)]">
+              Rath&apos;s Apps
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--color-slate-navy)]">{title}</h1>
+            <p className="mt-3 text-sm text-[var(--color-slate-navy-muted)]">Last updated: December 16, 2026</p>
+            <div className="mt-9 space-y-8 text-[15px] leading-7 text-[var(--color-slate-navy)]">{children}</div>
+          </div>
         </article>
       </main>
 
-      <footer className="border-t border-[var(--color-slate-navy-deep)] bg-[var(--color-slate-navy)] py-5 text-sm text-white/80">
+      <footer className="relative z-10 glass-footer border-t border-white/15 py-5 text-sm text-white/85">
         <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-5 gap-y-2 px-5 sm:px-8">
-          <a href={privacyUrl} className="hover:text-[var(--color-champagne-gold)]">Privacy Policy</a>
-          <a href={termsUrl} className="hover:text-[var(--color-champagne-gold)]">Terms of Service</a>
+          <a href={privacyUrl} className="hover:text-[var(--color-champagne-gold)] transition-colors">Privacy Policy</a>
+          <a href={termsUrl} className="hover:text-[var(--color-champagne-gold)] transition-colors">Terms of Service</a>
         </div>
       </footer>
     </div>

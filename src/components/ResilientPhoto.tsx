@@ -90,12 +90,12 @@ export function ResilientPhoto({
       <div
         className={
           className.includes('absolute')
-            ? 'absolute inset-0 w-full h-full bg-slate-100 flex flex-col items-center justify-center p-4 text-center'
-            : 'w-full h-full min-h-[160px] bg-slate-100 flex flex-col items-center justify-center p-4 text-center border border-slate-200'
+            ? 'absolute inset-0 w-full h-full bg-[var(--color-ivory-soft)] flex flex-col items-center justify-center p-4 text-center'
+            : 'w-full h-full min-h-[160px] bg-[var(--color-ivory-soft)] flex flex-col items-center justify-center p-4 text-center border border-[var(--color-ivory-border)]'
         }
       >
-        <ImageIcon className="w-6 h-6 text-slate-400 mb-2" aria-hidden="true" />
-        <span className="text-xs font-medium text-slate-600 line-clamp-2">
+        <ImageIcon className="w-6 h-6 text-[var(--color-slate-navy-muted)] opacity-70 mb-2" aria-hidden="true" />
+        <span className="text-xs font-medium text-[var(--color-slate-navy-muted)] line-clamp-2">
           {fallbackTitle || alt}
         </span>
       </div>

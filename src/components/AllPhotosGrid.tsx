@@ -111,7 +111,7 @@ export function AllPhotosGrid({
                 id="photos-album-filter"
                 value={selectedAlbumId}
                 onChange={(e) => setSelectedAlbumId(e.target.value)}
-                className="px-3 py-2 text-xs sm:text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)] max-w-[240px]"
+                className="glass-input px-3 py-2 text-xs sm:text-sm rounded-xl focus:outline-none max-w-[240px]"
               >
                 <option value="all">All Event Albums ({albums.length})</option>
                 {albums.map((alb) => (
@@ -158,7 +158,7 @@ export function AllPhotosGrid({
                     id="photos-year-filter"
                     value={yearFilter}
                     onChange={(e) => onChangeYear(e.target.value)}
-                    className="px-2.5 py-1 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    className="glass-input px-2.5 py-1 text-xs rounded-lg focus:outline-none"
                   >
                     <option value="all">All Years</option>
                     {availableYears.map((yr) => (
@@ -179,7 +179,7 @@ export function AllPhotosGrid({
                     id="photos-program-filter"
                     value={programFilter}
                     onChange={(e) => onChangeProgram(e.target.value)}
-                    className="px-2.5 py-1 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    className="glass-input px-2.5 py-1 text-xs rounded-lg focus:outline-none"
                   >
                     <option value="all">All Projects</option>
                     {projectNames.map((prog) => (
@@ -273,11 +273,11 @@ export function AllPhotosGrid({
                 </button>
 
                 {!isViewOnly && (
-                  <div className="px-3.5 py-2.5 bg-white/55 backdrop-blur-md border-t border-white/75 flex items-center justify-between gap-2 text-xs">
+                  <div className="px-3.5 py-2.5 bg-white/55 dark:bg-[#0c1a2a]/60 backdrop-blur-md border-t border-white/75 dark:border-white/12 flex items-center justify-between gap-2 text-xs">
                     <button
                       type="button"
                       onClick={() => onOpenPhoto(album, idxInAlbum)}
-                      className="inline-flex items-center gap-1 font-semibold text-[var(--color-slate-navy)] hover:underline"
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--color-slate-navy)] hover:underline cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Edit Caption</span>
@@ -306,7 +306,7 @@ export function AllPhotosGrid({
                         type="button"
                         onClick={() => onRequestDeletePhoto(photo)}
                         aria-label={`Delete ${photo.fileName}`}
-                        className="p-1 text-[var(--color-slate-navy-muted)] hover:text-red-700 rounded"
+                        className="p-1 text-[var(--color-slate-navy-muted)] hover:text-red-700 dark:hover:text-red-400 rounded cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -328,14 +328,14 @@ export function AllPhotosGrid({
             <button
               type="button"
               onClick={() => setVisibleLimit((prev) => prev + 40)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] transition-colors"
+              className="btn-gradient-navy px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
             >
               Load More Photos ({Math.min(40, visiblePhotos.length - visibleLimit)})
             </button>
             <button
               type="button"
               onClick={() => setVisibleLimit(visiblePhotos.length)}
-              className="px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
+              className="btn-glass px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] rounded-lg cursor-pointer"
             >
               Show All
             </button>

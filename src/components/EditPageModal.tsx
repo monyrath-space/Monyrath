@@ -226,17 +226,17 @@ export function EditPageModal({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
           {error && (
-            <div className="p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg">
+            <div className="p-3 text-sm text-red-800 dark:text-red-200 bg-red-50/90 dark:bg-red-950/50 border border-red-200 dark:border-red-400/30 rounded-xl">
               {error}
             </div>
           )}
 
           {/* Cover Slideshow */}
           <div>
-            <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <span className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
               Cover Slideshow
             </span>
-            <div className="relative h-28 w-full rounded-lg overflow-hidden bg-slate-100 border border-slate-200 mb-2">
+            <div className="relative h-28 w-full rounded-xl overflow-hidden bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)] mb-2">
               <ResilientPhoto
                 src={displayedCoverUrl}
                 alt="First cover preview"
@@ -244,7 +244,7 @@ export function EditPageModal({
                 className="w-full h-full object-cover"
                 disableWatermark
               />
-              <label className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-white/95 hover:bg-white rounded-lg shadow-sm cursor-pointer">
+              <label className="btn-glass absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy-ink)] rounded-xl shadow-sm cursor-pointer">
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add Cover Photos</span>
                 <input
@@ -259,7 +259,7 @@ export function EditPageModal({
                 />
               </label>
             </div>
-            <p className="mb-1.5 text-[11px] leading-relaxed text-slate-500">
+            <p className="mb-1.5 text-[11px] leading-relaxed text-[var(--color-slate-navy-muted)]">
               Add up to {MAX_COVER_IMAGES} images. They change automatically every 6 seconds; the first item starts the slideshow.
             </p>
             {listedCoverUrls.length > 0 && (
@@ -269,7 +269,7 @@ export function EditPageModal({
                 </p>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {listedCoverUrls.map((url, index) => (
-                    <div key={url} className="relative overflow-hidden rounded-md border border-[var(--color-forest-border)] bg-slate-100 aspect-[16/9]">
+                    <div key={url} className="relative overflow-hidden rounded-lg border border-[var(--color-forest-border)] bg-[var(--color-ivory-soft)] aspect-[16/9]">
                       <ResilientPhoto
                         src={url}
                         alt={`Current cover ${index + 1}`}
@@ -277,7 +277,7 @@ export function EditPageModal({
                         className="h-full w-full object-cover"
                         disableWatermark
                       />
-                      <span className="absolute bottom-1 left-1 rounded bg-[var(--color-slate-navy-deep)]/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="absolute bottom-1 left-1 rounded bg-[var(--color-navy-solid)]/85 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                         {index === 0 ? 'Starts' : index + 1}
                       </span>
                       <button
@@ -285,7 +285,7 @@ export function EditPageModal({
                         onClick={() => removeSavedCover(index)}
                         aria-label={`Remove cover ${index + 1}`}
                         title="Remove from slideshow"
-                        className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm hover:bg-red-50 hover:text-red-700"
+                        className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/95 dark:bg-[#0e1c2c]/90 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-red-50 dark:hover:bg-red-950/80 hover:text-red-700 dark:hover:text-red-300"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -305,9 +305,9 @@ export function EditPageModal({
               onChange={(e) => setCoverUrlsText(e.target.value)}
               placeholder="Optional: paste additional cover image URLs, one per line..."
               maxLength={MAX_COVER_IMAGES * 1001}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+              className="glass-input w-full px-3 py-2 text-xs rounded-xl focus:outline-none"
             />
-            <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+            <p className="mt-1 text-[10px] leading-relaxed text-[var(--color-slate-navy-muted)]">
               To replace a cover, add the new photo first, remove the old one, then save. Removing a cover only removes it from this slideshow; it does not delete the original photo from Google Drive or an event album.
             </p>
             {coverFiles.length > 0 && (
@@ -319,14 +319,14 @@ export function EditPageModal({
                   {coverFiles.map((file, index) => (
                     <div
                       key={`${file.name}_${index}`}
-                      className="flex max-w-full items-center gap-1.5 px-2 py-1 text-[11px] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-md"
+                      className="flex max-w-full items-center gap-1.5 px-2.5 py-1 text-[11px] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg text-[var(--color-slate-navy-ink)]"
                     >
                       <span className="truncate max-w-44" title={file.name}>{file.name}</span>
                       <button
                         type="button"
                         onClick={() => removePendingCoverFile(index)}
                         aria-label={`Remove ${file.name} from new cover photos`}
-                        className="text-[var(--color-slate-navy-muted)] hover:text-red-700 font-bold"
+                        className="text-[var(--color-slate-navy-muted)] hover:text-red-700 dark:hover:text-red-300 font-bold"
                       >
                         ×
                       </button>
@@ -339,11 +339,11 @@ export function EditPageModal({
 
           {/* Organization Logo / Avatar Preview + Replace */}
           <div>
-            <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <span className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
               Organization Logo / Avatar
             </span>
             <div className="flex items-center gap-3">
-              <div className="w-16 h-16 rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-slate-navy)] overflow-hidden flex items-center justify-center shrink-0">
+              <div className="w-16 h-16 rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-navy-solid)] overflow-hidden flex items-center justify-center shrink-0">
                 {displayedLogo ? (
                   <ResilientPhoto
                     src={displayedLogo}
@@ -358,7 +358,7 @@ export function EditPageModal({
               </div>
               <div className="flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                  <label className="btn-glass inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl cursor-pointer">
                     <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{logoFile ? logoFile.name : 'Upload / Replace Logo'}</span>
                     <input
@@ -377,7 +377,7 @@ export function EditPageModal({
                         if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
                         setLogoPreviewUrl(null);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-300 rounded-lg"
+                      className="btn-glass inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] rounded-xl"
                     >
                       <RotateCcw className="w-3 h-3" aria-hidden="true" />
                       <span>Reset Emblem</span>
@@ -392,7 +392,7 @@ export function EditPageModal({
                   onChange={(e) => setLogoUrl(e.target.value)}
                   placeholder="Or paste logo image URL..."
                   maxLength={1000}
-                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3 py-1.5 text-xs rounded-xl focus:outline-none"
                 />
               </div>
             </div>
@@ -406,7 +406,7 @@ export function EditPageModal({
           </div>
 
           <div>
-            <label htmlFor="ngo-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label htmlFor="ngo-name" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
               Organization / Page Name *
             </label>
             <input
@@ -415,11 +415,11 @@ export function EditPageModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={120}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+              className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="ngo-tagline" className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label htmlFor="ngo-tagline" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
               One-Line Tagline
             </label>
             <input
@@ -428,11 +428,11 @@ export function EditPageModal({
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
               maxLength={220}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+              className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="ngo-hq" className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label htmlFor="ngo-hq" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
               Region / Headquarters
             </label>
             <input
@@ -441,11 +441,11 @@ export function EditPageModal({
               value={headquarters}
               onChange={(e) => setHeadquarters(e.target.value)}
               maxLength={160}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+              className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="ngo-mission" className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label htmlFor="ngo-mission" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
               Mission &amp; Annual Report Overview
             </label>
             <textarea
@@ -454,16 +454,16 @@ export function EditPageModal({
               value={mission}
               onChange={(e) => setMission(e.target.value)}
               maxLength={1200}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+              className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
             />
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-[11px] text-[var(--color-slate-navy-muted)]">
               Keep this focused on your mission statement — live reach totals update automatically from your Events.
             </p>
           </div>
           <div>
             <label
               htmlFor="ngo-reporting-note"
-              className="block text-xs font-semibold text-slate-700 mb-1.5"
+              className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5"
             >
               Reporting Note (Optional)
             </label>
@@ -474,7 +474,7 @@ export function EditPageModal({
               onChange={(e) => setReportingNote(e.target.value)}
               placeholder="Leave blank to automatically generate a live methodology note from your archived events."
               maxLength={600}
-              className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+              className="glass-input w-full px-3.5 py-2 text-xs rounded-xl focus:outline-none"
             />
           </div>
 
@@ -482,14 +482,14 @@ export function EditPageModal({
             <button
               type="button"
               onClick={handleClose}
-              className="px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)]"
+              className="btn-glass px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] rounded-xl"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
+              className="btn-gradient-primary px-5 py-2 text-sm font-semibold text-white rounded-xl disabled:opacity-50"
             >
               {isSaving ? 'Saving...' : 'Save Page Info'}
             </button>

@@ -163,7 +163,7 @@ export function EventAlbumModal({
           {error && (
             <div
               role="alert"
-              className="p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg"
+              className="p-3 text-sm text-red-800 dark:text-red-200 bg-red-50/90 dark:bg-red-950/50 border border-red-200 dark:border-red-400/30 rounded-xl"
             >
               {error}
             </div>
@@ -175,11 +175,11 @@ export function EventAlbumModal({
               <h3 className="text-sm font-semibold text-[var(--color-slate-navy-ink)]">
                 01. Event Basics &amp; Location
               </h3>
-              <span className="text-xs text-slate-500">Required on event day</span>
+              <span className="text-xs text-[var(--color-slate-navy-muted)]">Required on event day</span>
             </div>
 
             <div>
-              <label htmlFor="event-title" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="event-title" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                 Event Title *
               </label>
               <input
@@ -189,13 +189,13 @@ export function EventAlbumModal({
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Community Solar Water Tapstand Handover"
                 maxLength={160}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="event-date" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="event-date" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                   Event Date *
                 </label>
                 <input
@@ -203,13 +203,13 @@ export function EventAlbumModal({
                   type="date"
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="event-program" className="text-xs font-semibold text-slate-700">
+                  <label htmlFor="event-program" className="text-xs font-semibold text-[var(--color-slate-navy)]">
                     Project *
                   </label>
                   <button
@@ -229,14 +229,14 @@ export function EventAlbumModal({
                     onChange={(e) => setNewProjectName(e.target.value)}
                     placeholder="Enter new project name..."
                     maxLength={120}
-                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
                   />
                 ) : (
                   <select
                     id="event-program"
                     value={program}
                     onChange={(e) => setProgram(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
                   >
                     {availableOptions.map((opt) => (
                       <option key={opt} value={opt}>
@@ -249,7 +249,7 @@ export function EventAlbumModal({
             </div>
 
             <div>
-              <label htmlFor="event-place" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="event-place" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                 Place / Location * (Point, Village, District, Province, Country)
               </label>
               <input
@@ -260,9 +260,9 @@ export function EventAlbumModal({
                 aria-describedby="event-place-hint"
                 placeholder="e.g., Community Hall, Village 4, Kumi District, Eastern Province, Uganda"
                 maxLength={180}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
               />
-              <p id="event-place-hint" className="mt-1 text-xs text-slate-500">
+              <p id="event-place-hint" className="mt-1 text-xs text-[var(--color-slate-navy-muted)]">
                 Separate from smallest to largest with commas: Site / Village / District / Province / Country.
               </p>
             </div>
@@ -283,7 +283,7 @@ export function EventAlbumModal({
               <div>
                 <label
                   htmlFor="event-beneficiaries"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5"
                 >
                   New / Unique People Reached
                 </label>
@@ -294,9 +294,9 @@ export function EventAlbumModal({
                   value={beneficiariesCount}
                   onChange={(e) => setBeneficiariesCount(e.target.value)}
                   aria-describedby="event-beneficiaries-hint"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl tabular-nums focus:outline-none"
                 />
-                <p id="event-beneficiaries-hint" className="mt-1 text-xs text-slate-500">
+                <p id="event-beneficiaries-hint" className="mt-1 text-xs text-[var(--color-slate-navy-muted)]">
                   First-time participants reached by this project (counts toward annual target).
                 </p>
               </div>
@@ -304,7 +304,7 @@ export function EventAlbumModal({
               <div>
                 <label
                   htmlFor="event-returning"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5"
                 >
                   Returning Participants
                 </label>
@@ -315,9 +315,9 @@ export function EventAlbumModal({
                   value={returningParticipants}
                   onChange={(e) => setReturningParticipants(e.target.value)}
                   aria-describedby="event-returning-hint"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl tabular-nums focus:outline-none"
                 />
-                <p id="event-returning-hint" className="mt-1 text-xs text-slate-500">
+                <p id="event-returning-hint" className="mt-1 text-xs text-[var(--color-slate-navy-muted)]">
                   People joining again from earlier events (set New = 0 for a follow-up visit with no new attendees).
                 </p>
               </div>
@@ -330,13 +330,13 @@ export function EventAlbumModal({
               <h3 className="text-sm font-semibold text-[var(--color-slate-navy-ink)]">
                 03. Event-Day Activity Summary
               </h3>
-              <span className="text-xs text-slate-500">What happened on site</span>
+              <span className="text-xs text-[var(--color-slate-navy-muted)]">What happened on site</span>
             </div>
 
             <div>
               <label
                 htmlFor="event-description"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5"
               >
                 Field Report Description *
               </label>
@@ -348,9 +348,9 @@ export function EventAlbumModal({
                 aria-describedby="event-description-hint"
                 placeholder="Summarize what your team delivered today (trainings, installations, checkups, supplies)..."
                 maxLength={2500}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
               />
-              <p id="event-description-hint" className="mt-1 text-xs text-slate-500">
+              <p id="event-description-hint" className="mt-1 text-xs text-[var(--color-slate-navy-muted)]">
                 Record the activity delivered on event day—even if long-term impact will be checked later.
               </p>
             </div>
@@ -377,7 +377,7 @@ export function EventAlbumModal({
             </div>
 
             {showAllStages && (
-              <div className="rounded-xl border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/70 p-3.5 space-y-2.5 text-xs">
+              <div className="glass-subcard rounded-xl p-3.5 space-y-2.5 text-xs">
                 <p className="font-semibold text-[var(--color-slate-navy-ink)]">
                   How each stage separates work completed from proven results:
                 </p>
@@ -388,17 +388,17 @@ export function EventAlbumModal({
                     return (
                       <li
                         key={status}
-                        className={`flex flex-col gap-0.5 rounded-lg px-2.5 py-2 border ${
+                        className={`flex flex-col gap-0.5 rounded-xl px-3 py-2 border transition-colors ${
                           isCurrent
-                            ? 'bg-white border-[var(--color-slate-navy)]/40 text-[var(--color-slate-navy-ink)]'
-                            : 'bg-white/60 border-[var(--color-ivory-border)] text-slate-600'
+                            ? 'glass-tint-emerald border-[var(--color-forest-border)] text-[var(--color-slate-navy-ink)]'
+                            : 'bg-white/55 dark:bg-white/5 border-[var(--color-ivory-border)] text-[var(--color-slate-navy-muted)]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-[var(--color-slate-navy-ink)]">
                             {guide.stageNumber}. {status}
                           </span>
-                          <span className="text-[11px] text-slate-500">{guide.timing}</span>
+                          <span className="text-[11px] text-[var(--color-slate-navy-muted)]">{guide.timing}</span>
                         </div>
                         <p className="leading-relaxed">{guide.whenToUse}</p>
                       </li>
@@ -411,7 +411,7 @@ export function EventAlbumModal({
             <div>
               <label
                 htmlFor="event-followup-status"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5"
               >
                 Follow-Up Status
               </label>
@@ -420,7 +420,7 @@ export function EventAlbumModal({
                 value={followUpStatus}
                 onChange={(e) => setFollowUpStatus(e.target.value as FollowUpStatus)}
                 aria-describedby="event-followup-guide"
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
               >
                 {FOLLOW_UP_STATUS_OPTIONS.map((status) => (
                   <option key={status} value={status}>
@@ -431,12 +431,12 @@ export function EventAlbumModal({
 
               <div
                 id="event-followup-guide"
-                className="mt-2 rounded-lg border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/70 px-3.5 py-2.5 text-xs space-y-1"
+                className="mt-2 glass-subcard rounded-xl px-3.5 py-2.5 text-xs space-y-1"
               >
                 <p className="font-semibold text-[var(--color-slate-navy-ink)]">
                   {stageGuide.shortLabel} ({stageGuide.timing})
                 </p>
-                <p className="text-slate-600 leading-relaxed">{stageGuide.whenToUse}</p>
+                <p className="text-[var(--color-slate-navy-muted)] leading-relaxed">{stageGuide.whenToUse}</p>
                 <p className="text-[var(--color-slate-navy)] font-medium leading-relaxed">
                   {stageGuide.whatToRecord}
                 </p>
@@ -447,14 +447,14 @@ export function EventAlbumModal({
               <div className="flex items-baseline justify-between gap-2 mb-1.5">
                 <label
                   htmlFor="event-outcome-observed"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-xs font-semibold text-[var(--color-slate-navy)]"
                 >
                   Outcome / Change Observed{' '}
                   {stageGuide.requiresOutcomeNote
                     ? '(Required for this follow-up stage *)'
                     : '(Optional on event day)'}
                 </label>
-                <span className="text-[11px] text-slate-500 tabular-nums">
+                <span className="text-[11px] text-[var(--color-slate-navy-muted)] tabular-nums">
                   {outcomeObserved.trim().length} / 1,500
                 </span>
               </div>
@@ -466,14 +466,14 @@ export function EventAlbumModal({
                 required={stageGuide.requiresOutcomeNote}
                 placeholder={stageGuide.exampleNote}
                 maxLength={1500}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
               />
             </div>
 
             {completenessHints.length > 0 && (
               <div
                 role="status"
-                className="rounded-lg border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900 space-y-1"
+                className="rounded-xl border border-amber-200 dark:border-amber-400/30 bg-amber-50/85 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 space-y-1"
               >
                 <p className="font-semibold">Before saving, double-check:</p>
                 <ul className="list-disc pl-4 space-y-0.5">
@@ -490,14 +490,14 @@ export function EventAlbumModal({
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
+              className="btn-glass px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] rounded-xl"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors disabled:opacity-50"
+              className="btn-gradient-primary px-5 py-2 text-sm font-semibold text-white rounded-xl disabled:opacity-50"
             >
               {isSaving ? 'Saving...' : editingAlbum ? 'Save Changes' : 'Create Event Album'}
             </button>

@@ -117,10 +117,10 @@ export function AlbumReportView({
               type="button"
               onClick={() => setLayoutMode('editorial')}
               aria-pressed={layoutMode === 'editorial'}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 layoutMode === 'editorial'
-                  ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
-                  : 'text-[var(--color-slate-navy)] hover:bg-white/70'
+                  ? 'btn-gradient-navy shadow-xs'
+                  : 'text-[var(--color-slate-navy)] hover:bg-white/70 dark:hover:bg-white/10'
               }`}
             >
               <Rows2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -130,10 +130,10 @@ export function AlbumReportView({
               type="button"
               onClick={() => setLayoutMode('grid-3')}
               aria-pressed={layoutMode === 'grid-3'}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 layoutMode === 'grid-3'
-                  ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
-                  : 'text-[var(--color-slate-navy)] hover:bg-white/70'
+                  ? 'btn-gradient-navy shadow-xs'
+                  : 'text-[var(--color-slate-navy)] hover:bg-white/70 dark:hover:bg-white/10'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -143,10 +143,10 @@ export function AlbumReportView({
               type="button"
               onClick={() => setLayoutMode('grid-4')}
               aria-pressed={layoutMode === 'grid-4'}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 layoutMode === 'grid-4'
-                  ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
-                  : 'text-[var(--color-slate-navy)] hover:bg-white/70'
+                  ? 'btn-gradient-navy shadow-xs'
+                  : 'text-[var(--color-slate-navy)] hover:bg-white/70 dark:hover:bg-white/10'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -161,7 +161,7 @@ export function AlbumReportView({
               <button
                 type="button"
                 onClick={() => onAddPhotos(album)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap shrink-0"
+                className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ImagePlus className="w-4 h-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                 <span>Add Photos</span>
@@ -169,7 +169,7 @@ export function AlbumReportView({
               <button
                 type="button"
                 onClick={() => onEditAlbum(album)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap shrink-0"
+                className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Pencil className="w-4 h-4" aria-hidden="true" />
                 <span>Edit Event</span>
@@ -187,7 +187,7 @@ export function AlbumReportView({
               });
               window.print();
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap shrink-0"
+            className="btn-gradient-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Printer className="w-4 h-4" aria-hidden="true" />
             <span>Print Report</span>
@@ -198,7 +198,7 @@ export function AlbumReportView({
               void handleDownloadPdf();
             }}
             disabled={isExportingPdf}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="btn-gradient-navy inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
             <span>{isExportingPdf ? 'Generating PDF...' : 'Download PDF'}</span>
@@ -261,18 +261,18 @@ export function AlbumReportView({
             <span
               className={`inline-flex items-center gap-1.5 font-semibold ${
                 isProvenOutcomeStatus(album.followUpStatus)
-                  ? 'text-emerald-800'
+                  ? 'text-emerald-800 dark:text-emerald-300'
                   : normalizeFollowUpStatus(album.followUpStatus) === 'Early Change Seen'
-                    ? 'text-amber-800'
+                    ? 'text-amber-800 dark:text-amber-300'
                     : 'text-[var(--color-slate-navy)]'
               }`}
             >
               <span
                 className={`w-1.5 h-1.5 rounded-xs ${
                   isProvenOutcomeStatus(album.followUpStatus)
-                    ? 'bg-emerald-600'
+                    ? 'bg-emerald-500'
                     : normalizeFollowUpStatus(album.followUpStatus) === 'Early Change Seen'
-                      ? 'bg-amber-600'
+                      ? 'bg-amber-500'
                       : 'bg-[var(--color-slate-navy-muted)]'
                 }`}
                 aria-hidden="true"
@@ -355,18 +355,18 @@ export function AlbumReportView({
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
                   isProvenOutcomeStatus(album.followUpStatus)
-                    ? 'text-emerald-800'
+                    ? 'text-emerald-800 dark:text-emerald-300'
                     : normalizeFollowUpStatus(album.followUpStatus) === 'Early Change Seen'
-                      ? 'text-amber-800'
+                      ? 'text-amber-800 dark:text-amber-300'
                       : 'text-[var(--color-slate-navy-muted)]'
                 }`}
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-xs ${
                     isProvenOutcomeStatus(album.followUpStatus)
-                      ? 'bg-emerald-600'
+                      ? 'bg-emerald-500'
                       : normalizeFollowUpStatus(album.followUpStatus) === 'Early Change Seen'
-                        ? 'bg-amber-600'
+                        ? 'bg-amber-500'
                         : 'bg-[var(--color-slate-navy-muted)]'
                   }`}
                   aria-hidden="true"
@@ -409,7 +409,7 @@ export function AlbumReportView({
                 <button
                   type="button"
                   onClick={() => onAddPhotos(album)}
-                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
+                  className="btn-gradient-primary mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
                 >
                   <ImagePlus className="w-4 h-4" aria-hidden="true" />
                   <span>Upload Event Photos</span>

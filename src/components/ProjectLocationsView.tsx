@@ -272,9 +272,9 @@ export function ProjectLocationsView({
   return (
     <section className="space-y-6 animate-enter" aria-label="Event Locations Directory">
       {/* Top Banner with Colorful Frosted Glass */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[var(--color-slate-navy)] via-[#1f3830] to-[var(--color-slate-navy-deep)] text-white p-6 sm:p-8 shadow-xl border border-white/10">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[var(--color-navy-solid)] via-[#1f3830] to-[var(--color-navy-solid-deep)] text-white p-6 sm:p-8 shadow-xl border border-white/15">
         <div className="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-[var(--color-champagne-gold)]/15 blur-3xl pointer-events-none" />
-        <div className="absolute right-1/3 -bottom-16 w-72 h-72 rounded-full bg-[var(--color-muted-crimson)]/20 blur-3xl pointer-events-none" />
+        <div className="absolute right-1/3 -bottom-16 w-72 h-72 rounded-full bg-[var(--color-crimson-solid)]/20 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
@@ -304,7 +304,7 @@ export function ProjectLocationsView({
               <button
                 type="button"
                 onClick={onOpenAnnualReport}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--color-muted-crimson)] hover:bg-[var(--color-muted-crimson-dark)] text-white font-semibold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
+                className="btn-gradient-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm cursor-pointer"
               >
                 <span>Annual Report</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -483,7 +483,7 @@ export function ProjectLocationsView({
       </div>
 
       {/* Filter, View Mode (Swap / Expand) and Search Bar */}
-      <div className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4 border border-[var(--color-forest-border)] bg-white/80 backdrop-blur-md shadow-sm">
+      <div className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             {onChangeYear && (
@@ -498,7 +498,7 @@ export function ProjectLocationsView({
                     setSwapIndex(0);
                     onChangeYear(e.target.value);
                   }}
-                  className="px-3 py-1.5 bg-white border border-[var(--color-forest-border)] rounded-xl text-xs font-semibold text-[var(--color-slate-navy)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input px-3 py-1.5 rounded-xl text-xs font-semibold focus:outline-none"
                 >
                   <option value="all">All Years</option>
                   {availableYears.map((yr) => (
@@ -522,7 +522,7 @@ export function ProjectLocationsView({
                     setSwapIndex(0);
                     onChangeProgram(e.target.value);
                   }}
-                  className="px-3 py-1.5 bg-white border border-[var(--color-forest-border)] rounded-xl text-xs font-semibold text-[var(--color-slate-navy)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input px-3 py-1.5 rounded-xl text-xs font-semibold focus:outline-none"
                 >
                   <option value="all">All Projects</option>
                   {projectNames.map((prog) => (
@@ -551,7 +551,7 @@ export function ProjectLocationsView({
                       setActiveGeoFilter({ tier: 'province', name: e.target.value });
                     }
                   }}
-                  className="px-3 py-1.5 bg-white border border-[var(--color-forest-border)] rounded-xl text-xs font-semibold text-[var(--color-slate-navy)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input px-3 py-1.5 rounded-xl text-xs font-semibold focus:outline-none"
                 >
                   <option value="all">All Provinces ({geoBreakdown.provincesCount})</option>
                   {geoBreakdown.provinces.map((prov) => (
@@ -584,7 +584,7 @@ export function ProjectLocationsView({
             <div
               role="group"
               aria-label="Locations view mode"
-              className="inline-flex items-center p-1 rounded-xl bg-[var(--color-ivory-soft)] border border-[var(--color-forest-border)]"
+              className="inline-flex items-center p-1 rounded-xl bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)]"
             >
               <button
                 type="button"
@@ -592,7 +592,7 @@ export function ProjectLocationsView({
                 aria-pressed={viewMode === 'expand'}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   viewMode === 'expand'
-                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
+                    ? 'btn-gradient-navy'
                     : 'text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)]'
                 }`}
               >
@@ -605,7 +605,7 @@ export function ProjectLocationsView({
                 aria-pressed={viewMode === 'swap'}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   viewMode === 'swap'
-                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
+                    ? 'btn-gradient-navy'
                     : 'text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)]'
                 }`}
               >
@@ -618,7 +618,7 @@ export function ProjectLocationsView({
               <button
                 type="button"
                 onClick={handleToggleExpandAll}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] text-xs font-semibold text-[var(--color-slate-navy)] transition-colors cursor-pointer"
+                className="btn-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[var(--color-slate-navy)] cursor-pointer"
               >
                 <ChevronsUpDown className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                 <span>{allExpanded ? 'Collapse All' : 'Expand All'}</span>
@@ -627,7 +627,7 @@ export function ProjectLocationsView({
 
             <div className="w-full sm:w-64">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 w-4 h-4 text-[var(--color-slate-navy-muted)]" aria-hidden="true" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -636,7 +636,7 @@ export function ProjectLocationsView({
                     setSearchQuery(e.target.value);
                   }}
                   placeholder="Search village, district, province..."
-                  className="w-full pl-9 pr-3 py-1.5 bg-white border border-[var(--color-forest-border)] rounded-xl text-xs text-[var(--color-slate-navy)] placeholder:text-slate-400 focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full pl-9 pr-3 py-1.5 rounded-xl text-xs focus:outline-none"
                 />
               </div>
             </div>
@@ -645,9 +645,9 @@ export function ProjectLocationsView({
 
         {/* Active Geographic Drill-Down Filter Banner */}
         {activeGeoFilter && (
-          <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 animate-fade-in">
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-400/35 text-xs text-amber-950 dark:text-amber-100 animate-fade-in">
             <div className="flex items-center gap-2">
-              <Filter className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+              <Filter className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
               <span>
                 Filtered by <strong className="capitalize">{activeGeoFilter.tier}</strong>:{' '}
                 <strong className="underline">{activeGeoFilter.name}</strong> ({filteredLocations.length} locations matching)
@@ -656,7 +656,7 @@ export function ProjectLocationsView({
             <button
               type="button"
               onClick={() => setActiveGeoFilter(null)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold text-[11px] transition-colors cursor-pointer"
+              className="btn-glass inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-amber-900 dark:text-amber-200 font-semibold text-[11px] cursor-pointer"
             >
               <X className="w-3 h-3" aria-hidden="true" />
               <span>Clear Filter</span>
@@ -667,7 +667,7 @@ export function ProjectLocationsView({
 
       {/* Empty State */}
       {filteredLocations.length === 0 ? (
-        <div className="glass-card rounded-2xl p-12 text-center bg-white/80 backdrop-blur-md border border-[var(--color-forest-border)]">
+        <div className="glass-card rounded-2xl p-12 text-center">
           <MapPin className="w-12 h-12 text-[var(--color-muted-crimson)] mx-auto mb-3 opacity-75" aria-hidden="true" />
           <h3 className="font-serif text-lg font-bold text-[var(--color-slate-navy)]">
             No event locations found
@@ -679,7 +679,7 @@ export function ProjectLocationsView({
             <button
               type="button"
               onClick={() => setActiveGeoFilter(null)}
-              className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--color-slate-navy)] text-white text-xs font-semibold cursor-pointer"
+              className="btn-gradient-navy mt-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
             >
               <span>Clear {activeGeoFilter.tier} filter</span>
             </button>
@@ -703,14 +703,14 @@ export function ProjectLocationsView({
           }}
         >
           {/* Swap Controls Bar */}
-          <div className="glass-card rounded-2xl px-4 py-3 bg-white/85 backdrop-blur-md border border-[var(--color-forest-border)] flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={filteredLocations.length <= 1}
                 onClick={() => handleStepSwap(-1)}
                 aria-label="Previous location"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] text-xs font-semibold text-[var(--color-slate-navy)] disabled:opacity-40 transition-colors cursor-pointer"
+                className="btn-glass inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-[var(--color-slate-navy)] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 <span>Previous</span>
@@ -720,7 +720,7 @@ export function ProjectLocationsView({
                 disabled={filteredLocations.length <= 1}
                 onClick={() => handleStepSwap(1)}
                 aria-label="Next location"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--color-slate-navy)] hover:bg-[var(--color-slate-navy-deep)] text-white text-xs font-semibold disabled:opacity-40 transition-colors cursor-pointer"
+                className="btn-gradient-navy inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-40 cursor-pointer"
               >
                 <span>Next</span>
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -735,7 +735,7 @@ export function ProjectLocationsView({
                 aria-label="Jump directly to a location"
                 value={safeSwapIndex}
                 onChange={(e) => setSwapIndex(Number(e.target.value))}
-                className="max-w-[220px] sm:max-w-[280px] px-2.5 py-1 bg-white border border-[var(--color-forest-border)] rounded-xl text-xs font-semibold text-[var(--color-slate-navy)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input max-w-[220px] sm:max-w-[280px] px-2.5 py-1 rounded-xl text-xs font-semibold focus:outline-none"
               >
                 {filteredLocations.map((loc, idx) => (
                   <option key={loc.key} value={idx}>
@@ -749,7 +749,7 @@ export function ProjectLocationsView({
           {/* Spotlight Location Card */}
           <div
             key={currentSwapLocation.key}
-            className="glass-card animate-enter rounded-3xl p-6 sm:p-8 bg-white/90 backdrop-blur-md border border-[var(--color-forest-border)] shadow-lg space-y-5"
+            className="glass-card-strong animate-enter rounded-3xl p-6 sm:p-8 space-y-5"
           >
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[var(--color-ivory-border)]">
               <div className="flex items-start gap-3.5 min-w-0">
@@ -773,11 +773,11 @@ export function ProjectLocationsView({
                       <button
                         type="button"
                         onClick={() => handleApplyGeoFilter('province', currentSwapLocation.parsed.province!)}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-blue-50/90 dark:bg-blue-950/55 hover:bg-blue-100 dark:hover:bg-blue-900/65 text-blue-900 dark:text-blue-200 border border-blue-200/80 dark:border-blue-400/35 text-[11px] font-semibold transition-colors cursor-pointer"
                         title="Filter by this province"
                       >
-                        <Landmark className="w-3 h-3 text-blue-600" aria-hidden="true" />
-                        <span className="text-[10px] text-blue-600 uppercase font-bold">Province:</span>
+                        <Landmark className="w-3 h-3 text-blue-600 dark:text-blue-300" aria-hidden="true" />
+                        <span className="text-[10px] text-blue-600 dark:text-blue-300 uppercase font-bold">Province:</span>
                         <span>{currentSwapLocation.parsed.province}</span>
                       </button>
                     )}
@@ -785,11 +785,11 @@ export function ProjectLocationsView({
                       <button
                         type="button"
                         onClick={() => handleApplyGeoFilter('district', currentSwapLocation.parsed.district!)}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-indigo-50/90 dark:bg-indigo-950/55 hover:bg-indigo-100 dark:hover:bg-indigo-900/65 text-indigo-900 dark:text-indigo-200 border border-indigo-200/80 dark:border-indigo-400/35 text-[11px] font-semibold transition-colors cursor-pointer"
                         title="Filter by this district"
                       >
-                        <Building2 className="w-3 h-3 text-indigo-600" aria-hidden="true" />
-                        <span className="text-[10px] text-indigo-600 uppercase font-bold">District:</span>
+                        <Building2 className="w-3 h-3 text-indigo-600 dark:text-indigo-300" aria-hidden="true" />
+                        <span className="text-[10px] text-indigo-600 dark:text-indigo-300 uppercase font-bold">District:</span>
                         <span>{currentSwapLocation.parsed.district}</span>
                       </button>
                     )}
@@ -797,11 +797,11 @@ export function ProjectLocationsView({
                       <button
                         type="button"
                         onClick={() => handleApplyGeoFilter('commune', currentSwapLocation.parsed.commune!)}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50/90 dark:bg-emerald-950/55 hover:bg-emerald-100 dark:hover:bg-emerald-900/65 text-emerald-900 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-400/35 text-[11px] font-semibold transition-colors cursor-pointer"
                         title="Filter by this commune"
                       >
-                        <Compass className="w-3 h-3 text-emerald-600" aria-hidden="true" />
-                        <span className="text-[10px] text-emerald-600 uppercase font-bold">Commune:</span>
+                        <Compass className="w-3 h-3 text-emerald-600 dark:text-emerald-300" aria-hidden="true" />
+                        <span className="text-[10px] text-emerald-600 dark:text-emerald-300 uppercase font-bold">Commune:</span>
                         <span>{currentSwapLocation.parsed.commune}</span>
                       </button>
                     )}
@@ -809,18 +809,18 @@ export function ProjectLocationsView({
                       <button
                         type="button"
                         onClick={() => handleApplyGeoFilter('village', currentSwapLocation.parsed.village!)}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-50/90 dark:bg-amber-950/55 hover:bg-amber-100 dark:hover:bg-amber-900/65 text-amber-900 dark:text-amber-200 border border-amber-200/80 dark:border-amber-400/35 text-[11px] font-semibold transition-colors cursor-pointer"
                         title="Filter by this village"
                       >
-                        <Home className="w-3 h-3 text-amber-700" aria-hidden="true" />
-                        <span className="text-[10px] text-amber-700 uppercase font-bold">Village:</span>
+                        <Home className="w-3 h-3 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                        <span className="text-[10px] text-amber-700 dark:text-amber-300 uppercase font-bold">Village:</span>
                         <span>{currentSwapLocation.parsed.village}</span>
                       </button>
                     )}
                     {currentSwapLocation.parsed.point && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-900 border border-rose-200/80 text-[11px] font-semibold">
-                        <MapPin className="w-3 h-3 text-rose-600" aria-hidden="true" />
-                        <span className="text-[10px] text-rose-600 uppercase font-bold">Point:</span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-rose-50/90 dark:bg-rose-950/55 text-rose-900 dark:text-rose-200 border border-rose-200/80 dark:border-rose-400/35 text-[11px] font-semibold">
+                        <MapPin className="w-3 h-3 text-rose-600 dark:text-rose-300" aria-hidden="true" />
+                        <span className="text-[10px] text-rose-600 dark:text-rose-300 uppercase font-bold">Point:</span>
                         <span>{currentSwapLocation.parsed.point}</span>
                       </span>
                     )}
@@ -839,7 +839,7 @@ export function ProjectLocationsView({
                 </div>
               </div>
 
-              <div className="flex items-center gap-4 bg-[var(--color-ivory-soft)]/80 px-5 py-3 rounded-2xl border border-[var(--color-ivory-border)] shrink-0">
+              <div className="glass-subcard flex items-center gap-4 px-5 py-3 rounded-2xl shrink-0">
                 <div>
                   <p className="text-[10px] font-semibold text-[var(--color-slate-navy-muted)] uppercase tracking-wider">
                     Beneficiaries Reached
@@ -847,7 +847,7 @@ export function ProjectLocationsView({
                   <p className="font-serif text-xl font-bold text-[var(--color-slate-navy)] tabular-nums">
                     {currentSwapLocation.totalBeneficiaries.toLocaleString()}
                     {currentSwapLocation.totalReturning > 0 && (
-                      <span className="text-xs font-normal text-slate-500 ml-1.5">
+                      <span className="text-xs font-normal text-[var(--color-slate-navy-muted)] ml-1.5">
                         (+{currentSwapLocation.totalReturning.toLocaleString()} returning)
                       </span>
                     )}
@@ -866,13 +866,13 @@ export function ProjectLocationsView({
                     key={album.id}
                     type="button"
                     onClick={() => onOpenAlbumReport(album)}
-                    className="flex items-center justify-between p-3.5 rounded-xl bg-white hover:bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] text-left transition-all group/item cursor-pointer shadow-2xs"
+                    className="glass-subcard card-lift flex items-center justify-between p-3.5 rounded-xl hover:bg-[var(--color-forest-soft)] text-left group/item cursor-pointer"
                   >
                     <div className="min-w-0 pr-3">
                       <p className="text-sm font-semibold text-[var(--color-slate-navy)] truncate group-hover/item:text-[var(--color-muted-crimson)]">
                         {album.title}
                       </p>
-                      <p className="text-[11px] text-slate-500 flex items-center gap-2 mt-1">
+                      <p className="text-[11px] text-[var(--color-slate-navy-muted)] flex items-center gap-2 mt-1">
                         <span>{formatReadableDate(album.eventDate)}</span>
                         <span>·</span>
                         <span className="font-semibold text-[var(--color-muted-crimson)]">
@@ -881,7 +881,7 @@ export function ProjectLocationsView({
                       </p>
                     </div>
                     <ArrowRight
-                      className="w-4 h-4 text-slate-400 group-hover/item:text-[var(--color-muted-crimson)] shrink-0"
+                      className="w-4 h-4 text-[var(--color-slate-navy-muted)] group-hover/item:text-[var(--color-muted-crimson)] shrink-0"
                       aria-hidden="true"
                     />
                   </button>
@@ -928,10 +928,10 @@ export function ProjectLocationsView({
             return (
               <div
                 key={group.key}
-                className={`glass-card rounded-2xl bg-white/90 backdrop-blur-md border transition-all duration-200 overflow-hidden ${
+                className={`glass-card card-lift rounded-2xl overflow-hidden ${
                   isExpanded
-                    ? 'border-[var(--color-slate-navy)]/35 shadow-md'
-                    : 'border-[var(--color-forest-border)] shadow-sm hover:shadow-md'
+                    ? 'border-[var(--color-slate-navy)]/35'
+                    : ''
                 }`}
               >
                 {/* Clickable Summary Header Row */}
@@ -958,32 +958,32 @@ export function ProjectLocationsView({
                       {/* 5-Level Administrative Breadcrumb Badges */}
                       <div className="flex flex-wrap items-center gap-1.5">
                         {group.parsed.province && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-900 border border-blue-200/80 text-[10px] font-semibold">
-                            <span className="text-[9px] uppercase font-bold text-blue-600">Province:</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50/90 dark:bg-blue-950/55 text-blue-900 dark:text-blue-200 border border-blue-200/80 dark:border-blue-400/35 text-[10px] font-semibold">
+                            <span className="text-[9px] uppercase font-bold text-blue-600 dark:text-blue-300">Province:</span>
                             {group.parsed.province}
                           </span>
                         )}
                         {group.parsed.district && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-900 border border-indigo-200/80 text-[10px] font-semibold">
-                            <span className="text-[9px] uppercase font-bold text-indigo-600">District:</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50/90 dark:bg-indigo-950/55 text-indigo-900 dark:text-indigo-200 border border-indigo-200/80 dark:border-indigo-400/35 text-[10px] font-semibold">
+                            <span className="text-[9px] uppercase font-bold text-indigo-600 dark:text-indigo-300">District:</span>
                             {group.parsed.district}
                           </span>
                         )}
                         {group.parsed.commune && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-900 border border-emerald-200/80 text-[10px] font-semibold">
-                            <span className="text-[9px] uppercase font-bold text-emerald-600">Commune:</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50/90 dark:bg-emerald-950/55 text-emerald-900 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-400/35 text-[10px] font-semibold">
+                            <span className="text-[9px] uppercase font-bold text-emerald-600 dark:text-emerald-300">Commune:</span>
                             {group.parsed.commune}
                           </span>
                         )}
                         {group.parsed.village && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-semibold">
-                            <span className="text-[9px] uppercase font-bold text-amber-700">Village:</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50/90 dark:bg-amber-950/55 text-amber-900 dark:text-amber-200 border border-amber-200/80 dark:border-amber-400/35 text-[10px] font-semibold">
+                            <span className="text-[9px] uppercase font-bold text-amber-700 dark:text-amber-300">Village:</span>
                             {group.parsed.village}
                           </span>
                         )}
                         {group.parsed.point && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-900 border border-rose-200/80 text-[10px] font-semibold">
-                            <span className="text-[9px] uppercase font-bold text-rose-600">Point:</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50/90 dark:bg-rose-950/55 text-rose-900 dark:text-rose-200 border border-rose-200/80 dark:border-rose-400/35 text-[10px] font-semibold">
+                            <span className="text-[9px] uppercase font-bold text-rose-600 dark:text-rose-300">Point:</span>
                             {group.parsed.point}
                           </span>
                         )}
@@ -1003,21 +1003,21 @@ export function ProjectLocationsView({
                   </div>
 
                   <div className="flex items-center justify-between md:justify-end gap-3 shrink-0">
-                    <div className="bg-[var(--color-ivory-soft)]/70 px-3.5 py-2 rounded-xl border border-[var(--color-ivory-border)]">
+                    <div className="glass-subcard px-3.5 py-2 rounded-xl">
                       <p className="text-[10px] font-medium text-[var(--color-slate-navy-muted)] uppercase">
                         Beneficiaries
                       </p>
                       <p className="font-serif text-sm sm:text-base font-bold text-[var(--color-slate-navy)] tabular-nums">
                         {group.totalBeneficiaries.toLocaleString()}
                         {group.totalReturning > 0 && (
-                          <span className="text-[11px] font-normal text-slate-500 ml-1">
+                          <span className="text-[11px] font-normal text-[var(--color-slate-navy-muted)] ml-1">
                             (+{group.totalReturning.toLocaleString()} returning)
                           </span>
                         )}
                       </p>
                     </div>
 
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[var(--color-forest-border)] text-xs font-semibold text-[var(--color-slate-navy)]">
+                    <span className="btn-glass inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[var(--color-slate-navy)]">
                       <span>{isExpanded ? 'Hide' : 'Expand'}</span>
                       {isExpanded ? (
                         <ChevronUp className="w-4 h-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
@@ -1030,7 +1030,7 @@ export function ProjectLocationsView({
 
                 {/* Expandable Events Details */}
                 {isExpanded && (
-                  <div className="px-4 sm:px-5 pb-5 pt-3 border-t border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/25 space-y-2.5 animate-fade-in">
+                  <div className="px-4 sm:px-5 pb-5 pt-3 border-t border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/35 space-y-2.5 animate-fade-in">
                     <p className="text-xs font-bold text-[var(--color-slate-navy)] uppercase tracking-wider">
                       Events Held at this Location ({group.albums.length})
                     </p>
@@ -1040,13 +1040,13 @@ export function ProjectLocationsView({
                           key={album.id}
                           type="button"
                           onClick={() => onOpenAlbumReport(album)}
-                          className="flex items-center justify-between p-3 rounded-xl bg-white hover:bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] text-left transition-colors group/item cursor-pointer"
+                          className="glass-subcard card-lift flex items-center justify-between p-3 rounded-xl hover:bg-[var(--color-forest-soft)] text-left group/item cursor-pointer"
                         >
                           <div className="min-w-0 pr-3">
                             <p className="text-xs font-semibold text-[var(--color-slate-navy)] truncate group-hover/item:text-[var(--color-muted-crimson)]">
                               {album.title}
                             </p>
-                            <p className="text-[10px] text-slate-500 flex items-center gap-2 mt-0.5">
+                            <p className="text-[10px] text-[var(--color-slate-navy-muted)] flex items-center gap-2 mt-0.5">
                               <span>{formatReadableDate(album.eventDate)}</span>
                               <span>·</span>
                               <span className="font-medium text-[var(--color-muted-crimson)]">
@@ -1055,7 +1055,7 @@ export function ProjectLocationsView({
                             </p>
                           </div>
                           <ArrowRight
-                            className="w-4 h-4 text-slate-400 group-hover/item:text-[var(--color-muted-crimson)] shrink-0"
+                            className="w-4 h-4 text-[var(--color-slate-navy-muted)] group-hover/item:text-[var(--color-muted-crimson)] shrink-0"
                             aria-hidden="true"
                           />
                         </button>
@@ -1075,11 +1075,11 @@ export function ProjectLocationsView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="hierarchy-modal-title"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
+          className="glass-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
         >
-          <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-[var(--color-forest-border)] overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="glass-modal-panel w-full max-w-4xl rounded-3xl overflow-hidden flex flex-col max-h-[90vh]">
             {/* Modal Header */}
-            <div className="p-5 sm:p-6 bg-gradient-to-r from-[var(--color-slate-navy)] via-[#1f3830] to-[var(--color-slate-navy-deep)] text-white flex items-start justify-between gap-4">
+            <div className="p-5 sm:p-6 bg-gradient-to-r from-[var(--color-navy-solid)] via-[#1f3830] to-[var(--color-navy-solid-deep)] text-white flex items-start justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Layers className="w-5 h-5 text-[#f6d27a]" aria-hidden="true" />
@@ -1097,7 +1097,7 @@ export function ProjectLocationsView({
               <button
                 type="button"
                 onClick={() => setShowHierarchyModal(false)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 aria-label="Close hierarchy breakdown"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -1105,19 +1105,19 @@ export function ProjectLocationsView({
             </div>
 
             {/* Explanatory Guide Box */}
-            <div className="p-4 sm:p-5 bg-amber-50/80 border-b border-amber-200/70 text-xs text-amber-950 space-y-2">
-              <div className="flex items-center gap-2 font-bold text-amber-900">
-                <Info className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
+            <div className="p-4 sm:p-5 bg-amber-50/85 dark:bg-amber-950/45 border-b border-amber-200/70 dark:border-amber-400/25 text-xs text-amber-950 dark:text-amber-100 space-y-2">
+              <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-200">
+                <Info className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" aria-hidden="true" />
                 <span>How to Format Field Locations for 100% Donor &amp; Government Clarity</span>
               </div>
-              <p className="text-[12px] leading-relaxed text-amber-900/90">
+              <p className="text-[12px] leading-relaxed text-amber-900/90 dark:text-amber-100/85">
                 Donors and government ministries regularly request specific counts of <em>villages</em>, <em>communes</em>, and <em>districts</em> reached.
                 To ensure all 5 administrative levels parse automatically, enter the <strong>Location / Place</strong> in the event form as:
               </p>
-              <div className="p-2.5 rounded-xl bg-white border border-amber-200 font-mono text-[11px] text-[var(--color-slate-navy)] shadow-2xs">
+              <div className="glass-subcard p-2.5 rounded-xl font-mono text-[11px] text-[var(--color-slate-navy)]">
                 <code>Point / Facility, Village (Phum), Commune (Khum/Sangkat), District (Srok/Khan), Province (Khaet)</code>
               </div>
-              <p className="text-[11px] text-amber-800">
+              <p className="text-[11px] text-amber-800 dark:text-amber-200/85">
                 <strong>Example:</strong> <em>Riverbank Primary School, Phum Svay, Khum Svay, Srok Kampong Siem, Kampong Cham</em>.
                 Cambodian province names and keywords (e.g. <em>Phum, Khum, Sangkat, Srok, Khan, Khaet, School, Clinic, Tapstand</em>) are recognized even if some tiers are omitted.
               </p>
@@ -1133,8 +1133,8 @@ export function ProjectLocationsView({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   modalActiveTab === 'provinces'
-                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
-                    : 'bg-white hover:bg-slate-100 text-[var(--color-slate-navy)] border border-[var(--color-forest-border)]'
+                    ? 'btn-gradient-navy'
+                    : 'btn-glass text-[var(--color-slate-navy)]'
                 }`}
               >
                 <Landmark className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1149,8 +1149,8 @@ export function ProjectLocationsView({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   modalActiveTab === 'districts'
-                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
-                    : 'bg-white hover:bg-slate-100 text-[var(--color-slate-navy)] border border-[var(--color-forest-border)]'
+                    ? 'btn-gradient-navy'
+                    : 'btn-glass text-[var(--color-slate-navy)]'
                 }`}
               >
                 <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1165,8 +1165,8 @@ export function ProjectLocationsView({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   modalActiveTab === 'communes'
-                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
-                    : 'bg-white hover:bg-slate-100 text-[var(--color-slate-navy)] border border-[var(--color-forest-border)]'
+                    ? 'btn-gradient-navy'
+                    : 'btn-glass text-[var(--color-slate-navy)]'
                 }`}
               >
                 <Compass className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1181,8 +1181,8 @@ export function ProjectLocationsView({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   modalActiveTab === 'villages'
-                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
-                    : 'bg-white hover:bg-slate-100 text-[var(--color-slate-navy)] border border-[var(--color-forest-border)]'
+                    ? 'btn-gradient-navy'
+                    : 'btn-glass text-[var(--color-slate-navy)]'
                 }`}
               >
                 <Home className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1197,8 +1197,8 @@ export function ProjectLocationsView({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   modalActiveTab === 'points'
-                    ? 'bg-[var(--color-slate-navy)] text-white shadow-xs'
-                    : 'bg-white hover:bg-slate-100 text-[var(--color-slate-navy)] border border-[var(--color-forest-border)]'
+                    ? 'btn-gradient-navy'
+                    : 'btn-glass text-[var(--color-slate-navy)]'
                 }`}
               >
                 <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1207,13 +1207,13 @@ export function ProjectLocationsView({
 
               <div className="ml-auto w-full sm:w-56">
                 <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 z-10 -translate-y-1/2 w-3.5 h-3.5 text-[var(--color-slate-navy-muted)]" aria-hidden="true" />
                   <input
                     type="text"
                     value={modalSearch}
                     onChange={(e) => setModalSearch(e.target.value)}
                     placeholder={`Filter ${modalActiveTab}...`}
-                    className="w-full pl-8 pr-3 py-1 bg-white border border-[var(--color-forest-border)] rounded-lg text-xs text-[var(--color-slate-navy)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    className="glass-input w-full pl-8 pr-3 py-1 rounded-xl text-xs focus:outline-none"
                   />
                 </div>
               </div>
@@ -1222,12 +1222,12 @@ export function ProjectLocationsView({
             {/* Modal Body / Entity Cards */}
             <div className="p-5 sm:p-6 overflow-y-auto space-y-3 flex-1 min-h-[220px]">
               {modalItems.length === 0 ? (
-                <div className="text-center py-10 text-slate-500">
-                  <HelpCircle className="w-8 h-8 mx-auto mb-2 text-slate-400 opacity-60" aria-hidden="true" />
+                <div className="text-center py-10 text-[var(--color-slate-navy-muted)]">
+                  <HelpCircle className="w-8 h-8 mx-auto mb-2 opacity-60" aria-hidden="true" />
                   <p className="text-sm font-semibold text-[var(--color-slate-navy)]">
                     No {modalActiveTab} recorded yet
                   </p>
-                  <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                  <p className="text-xs text-[var(--color-slate-navy-muted)] mt-1 max-w-md mx-auto">
                     When creating or editing event albums, include the {modalActiveTab.slice(0, -1)} in the Place field (e.g. <em>&quot;Phum Svay&quot;</em>, <em>&quot;Khum Svay&quot;</em>, or <em>&quot;Srok Kampong Siem&quot;</em>) to automatically populate this list.
                   </p>
                 </div>
@@ -1236,20 +1236,20 @@ export function ProjectLocationsView({
                   {modalItems.map((item) => (
                     <div
                       key={item.name}
-                      className="p-3.5 rounded-2xl bg-white border border-[var(--color-forest-border)] hover:border-[var(--color-slate-navy)]/40 hover:shadow-sm transition-all flex items-center justify-between gap-3"
+                      className="glass-subcard card-lift p-3.5 rounded-2xl flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          {modalActiveTab === 'provinces' && <Landmark className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />}
-                          {modalActiveTab === 'districts' && <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" aria-hidden="true" />}
-                          {modalActiveTab === 'communes' && <Compass className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />}
-                          {modalActiveTab === 'villages' && <Home className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />}
-                          {modalActiveTab === 'points' && <MapPin className="w-3.5 h-3.5 text-rose-600 shrink-0" aria-hidden="true" />}
+                          {modalActiveTab === 'provinces' && <Landmark className="w-3.5 h-3.5 text-blue-600 dark:text-blue-300 shrink-0" aria-hidden="true" />}
+                          {modalActiveTab === 'districts' && <Building2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300 shrink-0" aria-hidden="true" />}
+                          {modalActiveTab === 'communes' && <Compass className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300 shrink-0" aria-hidden="true" />}
+                          {modalActiveTab === 'villages' && <Home className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" aria-hidden="true" />}
+                          {modalActiveTab === 'points' && <MapPin className="w-3.5 h-3.5 text-rose-600 dark:text-rose-300 shrink-0" aria-hidden="true" />}
                           <p className="text-sm font-bold text-[var(--color-slate-navy)] truncate">
                             {item.name}
                           </p>
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-2">
+                        <p className="text-[11px] text-[var(--color-slate-navy-muted)] mt-1 flex items-center gap-2">
                           <span className="font-semibold text-[var(--color-slate-navy)]">
                             {item.locationCount} {item.locationCount === 1 ? 'site' : 'sites'}
                           </span>
@@ -1277,7 +1277,7 @@ export function ProjectLocationsView({
                               : 'point';
                           handleApplyGeoFilter(tier, item.name);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--color-forest-soft)] hover:bg-[var(--color-slate-navy)] text-[var(--color-slate-navy)] hover:text-white border border-[var(--color-forest-border)] text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                        className="btn-glass inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[var(--color-slate-navy)] hover:bg-[var(--color-navy-solid)] hover:text-white cursor-pointer shrink-0"
                       >
                         <Filter className="w-3 h-3" aria-hidden="true" />
                         <span>Filter</span>
@@ -1289,7 +1289,7 @@ export function ProjectLocationsView({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 sm:p-5 bg-[var(--color-ivory-soft)] border-t border-[var(--color-ivory-border)] flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 sm:p-5 bg-[var(--color-ivory-soft)]/70 border-t border-[var(--color-ivory-border)] flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-[var(--color-slate-navy-muted)]">
                 Total aggregate breakdown: <strong>{geoBreakdown.provincesCount} Provinces</strong>,{' '}
                 <strong>{geoBreakdown.districtsCount} Districts</strong>,{' '}
@@ -1300,7 +1300,7 @@ export function ProjectLocationsView({
               <button
                 type="button"
                 onClick={() => setShowHierarchyModal(false)}
-                className="px-4 py-2 rounded-xl bg-[var(--color-slate-navy)] hover:bg-[var(--color-slate-navy-deep)] text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="btn-gradient-navy px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
               >
                 Close Breakdown
               </button>

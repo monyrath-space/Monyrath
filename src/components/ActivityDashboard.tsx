@@ -390,7 +390,7 @@ export function ActivityDashboard({
               type="button"
               onClick={onRefresh}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors disabled:opacity-60 whitespace-nowrap shrink-0"
+              className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-xl disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`}
@@ -402,7 +402,7 @@ export function ActivityDashboard({
               type="button"
               onClick={handleExportCsv}
               disabled={analytics.filteredEvents.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-xl disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-4 h-4" aria-hidden="true" />
               <span>Export CSV</span>
@@ -411,7 +411,7 @@ export function ActivityDashboard({
               type="button"
               onClick={onClearHistory}
               disabled={isClearing || events.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/50 border border-red-200 dark:border-red-400/35 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/60 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Trash2 className="w-4 h-4" aria-hidden="true" />
               <span>Clear History</span>
@@ -429,7 +429,7 @@ export function ActivityDashboard({
                 id="activity-timeframe"
                 value={timeframe}
                 onChange={(e) => setTimeframe(e.target.value as ActivityTimeframe)}
-                className="px-3 py-2 text-xs sm:text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input px-3 py-2 text-xs sm:text-sm rounded-xl focus:outline-none"
               >
                 <option value="7d">Last 7 Days</option>
                 <option value="30d">Last 30 Days</option>
@@ -445,7 +445,7 @@ export function ActivityDashboard({
                 id="activity-action-filter"
                 value={actionFilter}
                 onChange={(e) => setActionFilter(e.target.value as ActivityAction | 'all')}
-                className="px-3 py-2 text-xs sm:text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input px-3 py-2 text-xs sm:text-sm rounded-xl focus:outline-none"
               >
                 <option value="all">All Actions</option>
                 <option value="view">Views Only</option>
@@ -457,7 +457,7 @@ export function ActivityDashboard({
 
           <div className="relative flex-1 min-w-0">
             <Search
-              className="w-4 h-4 text-[var(--color-slate-navy-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[var(--color-slate-navy-muted)] absolute left-3 top-1/2 z-10 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -465,7 +465,7 @@ export function ActivityDashboard({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search visitor name, email, or report title..."
-              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+              className="glass-input w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl focus:outline-none"
             />
           </div>
         </div>
@@ -574,12 +574,12 @@ export function ActivityDashboard({
               </div>
               <label className="block">
                 <span className="sr-only">Encryption passphrase (at least 8 characters)</span>
-                <input
+                  <input
                   type="password"
                   value={backupPassphrase}
                   onChange={(e) => setBackupPassphrase(e.target.value)}
                   placeholder="Passphrase (min 8 chars) for encrypted backup"
-                  className="w-full px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3 py-2 text-xs rounded-xl focus:outline-none"
                 />
               </label>
               <div className="flex flex-wrap gap-2">
@@ -587,7 +587,7 @@ export function ActivityDashboard({
                   type="button"
                   disabled={isBackupBusy || backupPassphrase.trim().length < 8}
                   onClick={() => void handleDownloadEncryptedBackup()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-slate-navy)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-slate-navy-deep)] transition-colors disabled:opacity-50"
+                  className="btn-gradient-navy inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Download Encrypted (.enc.json)</span>
@@ -596,7 +596,7 @@ export function ActivityDashboard({
                   type="button"
                   disabled={isBackupBusy}
                   onClick={() => void handleDownloadPlainBackup()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-forest-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] transition-colors disabled:opacity-50"
+                  className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] disabled:opacity-50 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Portable JSON (.json)</span>
@@ -608,7 +608,7 @@ export function ActivityDashboard({
             </div>
 
             {/* Verify & Restore Backup */}
-            <div className="rounded-xl border border-[var(--color-ivory-border)] bg-[var(--color-paper)] p-4 space-y-3">
+            <div className="glass-subcard rounded-xl p-4 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-slate-navy)]">
                 <Upload className="w-4 h-4 text-[var(--color-slate-navy)]" aria-hidden="true" />
                 <span>Verify Backup (Dry Run) &amp; Restore</span>
@@ -617,7 +617,7 @@ export function ActivityDashboard({
                 type="file"
                 accept=".json,application/json"
                 onChange={(e) => void handleBackupFileSelected(e.target.files?.[0] ?? null)}
-                className="block w-full text-xs text-[var(--color-slate-navy-muted)] file:mr-3 file:rounded-lg file:border file:border-[var(--color-forest-border)] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--color-slate-navy)] hover:file:bg-[var(--color-ivory-soft)]"
+                className="block w-full text-xs text-[var(--color-slate-navy-muted)] file:mr-3 file:rounded-xl file:border file:border-[var(--color-forest-border)] file:bg-white/80 dark:file:bg-white/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--color-slate-navy)] hover:file:bg-[var(--color-forest-soft)]"
               />
               {selectedBackupEncrypted && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -626,13 +626,13 @@ export function ActivityDashboard({
                     value={verifyPassphrase}
                     onChange={(e) => setVerifyPassphrase(e.target.value)}
                     placeholder={`Passphrase for ${selectedBackupName}`}
-                    className="flex-1 min-w-[180px] px-3 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)]"
+                    className="glass-input flex-1 min-w-[180px] px-3 py-2 text-xs rounded-xl"
                   />
                   <button
                     type="button"
                     disabled={isBackupBusy || !verifyPassphrase}
                     onClick={() => void handleVerifyBackup()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-forest-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] hover:bg-[var(--color-ivory-soft)] disabled:opacity-50"
+                    className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] disabled:opacity-50 cursor-pointer"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Unlock &amp; Verify</span>
@@ -640,7 +640,7 @@ export function ActivityDashboard({
                 </div>
               )}
               {verifiedBackup && (
-                <div className="rounded-lg border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] p-3 text-xs space-y-2">
+                <div className="rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] p-3 text-xs space-y-2">
                   <p className="font-semibold text-[var(--color-slate-navy-ink)]">
                     Checksum verified: {verifiedBackup.organizationName} ({formatCheckTime(verifiedBackup.createdAt)})
                   </p>
@@ -652,7 +652,7 @@ export function ActivityDashboard({
                       type="button"
                       disabled={isBackupBusy}
                       onClick={() => void handleConfirmRestoreBackup()}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-muted-crimson)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--color-muted-crimson-dark)] disabled:opacity-50"
+                      className="btn-gradient-primary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Restore Records into Workspace (Upsert)</span>
@@ -683,7 +683,7 @@ export function ActivityDashboard({
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#dff1f5]/75">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#dff1f5]/75 dark:from-[#12263c]/80 dark:to-[#113747]/70">
           <div className="flex items-center justify-between text-[var(--color-slate-navy-muted)] text-xs font-semibold">
             <span>Total Views</span>
             <Eye className="w-4 h-4 text-[var(--color-teal-mist)]" aria-hidden="true" />
@@ -693,7 +693,7 @@ export function ActivityDashboard({
           </p>
         </div>
 
-        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#fae8eb]/75">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#fae8eb]/75 dark:from-[#12263c]/80 dark:to-[#391c28]/70">
           <div className="flex items-center justify-between text-[var(--color-slate-navy-muted)] text-xs font-semibold">
             <span>Total Downloads</span>
             <Download className="w-4 h-4 text-[var(--color-rose-tint)]" aria-hidden="true" />
@@ -703,7 +703,7 @@ export function ActivityDashboard({
           </p>
         </div>
 
-        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#e1f4ec]/75">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#e1f4ec]/75 dark:from-[#12263c]/80 dark:to-[#14392e]/70">
           <div className="flex items-center justify-between text-[var(--color-slate-navy-muted)] text-xs font-semibold">
             <span>Total Prints</span>
             <Printer className="w-4 h-4 text-[var(--color-emerald-glow)]" aria-hidden="true" />
@@ -713,14 +713,14 @@ export function ActivityDashboard({
           </p>
         </div>
 
-        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#fbf0df]/75">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#fbf0df]/75 dark:from-[#12263c]/80 dark:to-[#392c17]/70">
           <p className="text-[var(--color-slate-navy-muted)] text-xs font-semibold">Total Interactions</p>
           <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-amber-warm)] tabular-nums">
             {analytics.totalEvents.toLocaleString()}
           </p>
         </div>
 
-        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#e8edf5]/75">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#e8edf5]/75 dark:from-[#12263c]/80 dark:to-[#182c48]/70">
           <div className="flex items-center justify-between text-[var(--color-slate-navy-muted)] text-xs font-semibold">
             <span>Unique Visitors</span>
             <Users className="w-4 h-4 text-[var(--color-slate-navy)]" aria-hidden="true" />
@@ -730,12 +730,12 @@ export function ActivityDashboard({
           </p>
         </div>
 
-        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#f1e8f5]/75">
+        <div className="glass-card card-lift rounded-2xl p-4 bg-gradient-to-br from-white/85 to-[#f1e8f5]/75 dark:from-[#12263c]/80 dark:to-[#2b1f3d]/70">
           <div className="flex items-center justify-between text-[var(--color-slate-navy-muted)] text-xs font-semibold">
             <span>Returning Visitors</span>
-            <UserCheck className="w-4 h-4 text-[var(--color-plum-soft)]" aria-hidden="true" />
+            <UserCheck className="w-4 h-4 text-[var(--color-plum-soft)] dark:text-[#c79ee0]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-plum-soft)] tabular-nums">
+          <p className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-plum-soft)] dark:text-[#c79ee0] tabular-nums">
             {analytics.returningVisitors.toLocaleString()}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)] tabular-nums">

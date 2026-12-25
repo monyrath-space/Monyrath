@@ -58,13 +58,13 @@ export function ConfirmDialog({
         </h2>
         <p className="mt-2.5 text-sm text-[var(--color-slate-navy-muted)] leading-relaxed">{message}</p>
         {isBusy && progress && (
-          <div className="mt-4 rounded-lg border border-[var(--color-forest-border)] bg-[var(--color-ivory-soft)] p-3" aria-live="polite">
+          <div className="mt-4 rounded-xl glass-subcard p-3.5" aria-live="polite">
             <p className="text-xs font-semibold text-[var(--color-slate-navy)]">{progress.label}</p>
             {typeof progress.completed === 'number' && typeof progress.total === 'number' && progress.total > 0 && (
               <>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--color-ivory-border)]">
                   <div
-                    className="h-full rounded-full bg-[var(--color-muted-crimson)] transition-all duration-200"
+                    className="h-full rounded-full progress-gradient-warm transition-all duration-200"
                     style={{ width: `${Math.round((progress.completed / progress.total) * 100)}%` }}
                   />
                 </div>
@@ -75,12 +75,12 @@ export function ConfirmDialog({
             )}
           </div>
         )}
-        <div className="mt-6 flex items-center justify-end gap-3">
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
           {isBusy && onMinimize && (
             <button
               type="button"
               onClick={onMinimize}
-              className="mr-auto px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors"
+              className="mr-auto px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] btn-glass rounded-xl"
             >
               Continue in background
             </button>
@@ -89,7 +89,7 @@ export function ConfirmDialog({
             type="button"
             disabled={isBusy}
             onClick={onCancel}
-            className="px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium text-[var(--color-slate-navy)] btn-glass rounded-xl disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -97,10 +97,10 @@ export function ConfirmDialog({
             type="button"
             disabled={isBusy}
             onClick={onConfirm}
-            className={`px-4 py-2 text-sm font-semibold text-white rounded-lg transition-colors disabled:opacity-50 ${
+            className={`px-4 py-2 text-sm font-semibold text-white rounded-xl transition-all disabled:opacity-50 ${
               tone === 'danger'
-                ? 'bg-red-700 hover:bg-red-800'
-                : 'bg-[var(--color-muted-crimson)] hover:bg-[var(--color-muted-crimson-dark)]'
+                ? 'bg-red-700 hover:bg-red-800 shadow-sm'
+                : 'btn-gradient-primary'
             }`}
           >
             {isBusy ? 'Processing...' : confirmLabel}

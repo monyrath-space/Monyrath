@@ -131,14 +131,14 @@ export function ArchiveSearchModal({
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-muted-crimson)]">Archive search</p>
             <h2 id="archive-search-title" className="mt-1 font-serif text-xl font-semibold text-[var(--color-slate-navy)]">Find anything in this archive</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close search" className="rounded-lg p-2 text-[var(--color-slate-navy-muted)] hover:bg-[var(--color-forest-soft)] hover:text-[var(--color-slate-navy)]">
+          <button type="button" onClick={onClose} aria-label="Close search" className="rounded-xl p-2 text-[var(--color-slate-navy-muted)] hover:bg-[var(--color-forest-soft)] hover:text-[var(--color-slate-navy)] transition-colors">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
         <div className="p-5 sm:p-6">
           <label htmlFor="archive-global-search" className="sr-only">Search events, photos, projects, places, or people</label>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--color-slate-navy-muted)]" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-[var(--color-slate-navy-muted)]" aria-hidden="true" />
             <input
               ref={inputRef}
               id="archive-global-search"
@@ -146,7 +146,7 @@ export function ArchiveSearchModal({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search events, photos, projects, places, or people..."
-              className="w-full rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-ivory-soft)] py-3 pl-12 pr-4 text-sm text-[var(--color-slate-navy-ink)] outline-none transition focus:border-[var(--color-slate-navy)] focus:bg-white focus:ring-2 focus:ring-[var(--color-forest-soft)]"
+              className="glass-input w-full rounded-xl py-3 pl-12 pr-4 text-sm outline-none"
             />
           </div>
           <p className="mt-2 text-xs text-[var(--color-slate-navy-muted)]">Searches titles, descriptions, locations, project details, photo captions, and team/focal people.</p>
@@ -195,14 +195,14 @@ function ResultSection({ title, icon, count, children }: { title: string; icon: 
   return (
     <section>
       <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--color-slate-navy)]">{icon}{title} <span className="font-medium text-[var(--color-slate-navy-muted)]">({count})</span></h3>
-      <div className="overflow-hidden rounded-xl border border-[var(--color-ivory-border)] bg-white">{children}</div>
+      <div className="glass-subcard overflow-hidden rounded-xl">{children}</div>
     </section>
   );
 }
 
 function ResultButton({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 border-b border-[var(--color-ivory-border)] px-4 py-3 text-left last:border-b-0 hover:bg-[var(--color-ivory-soft)]">
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 border-b border-[var(--color-ivory-border)] px-4 py-3 text-left last:border-b-0 hover:bg-[var(--color-forest-soft)]/50 transition-colors">
       <FolderKanban className="h-4 w-4 shrink-0 text-[var(--color-muted-crimson)]" aria-hidden="true" />
       <span className="min-w-0"><span className="block truncate text-sm font-semibold text-[var(--color-slate-navy)]">{title}</span>{detail && <span className="mt-0.5 block truncate text-xs text-[var(--color-slate-navy-muted)]">{detail}</span>}</span>
     </button>

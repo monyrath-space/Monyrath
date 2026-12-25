@@ -288,7 +288,7 @@ ${reportAlbums
               id="report-year-select"
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="px-3 py-1.5 text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+              className="glass-input px-3 py-1.5 text-sm rounded-xl focus:outline-none"
             >
               <option value="all">All Years</option>
               {availableYears.map((yr) => (
@@ -310,7 +310,7 @@ ${reportAlbums
               id="report-program-select"
               value={selectedProgram}
               onChange={(e) => setSelectedProgram(e.target.value)}
-              className="px-3 py-1.5 text-sm border border-[var(--color-forest-border)] rounded-lg bg-white text-[var(--color-slate-navy-ink)] focus:outline-none focus:border-[var(--color-slate-navy)]"
+              className="glass-input px-3 py-1.5 text-sm rounded-xl focus:outline-none"
             >
               <option value="all">All Programs</option>
               {(projectNames.length ? projectNames : [...PROGRAM_OPTIONS]).map((prog) => (
@@ -328,7 +328,7 @@ ${reportAlbums
                 setSelectedYear('all');
                 setSelectedProgram('all');
               }}
-              className="self-end px-3 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline"
+              className="self-end px-3 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson)] hover:underline cursor-pointer"
             >
               Reset Filters
             </button>
@@ -347,7 +347,7 @@ ${reportAlbums
               });
               window.print();
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap shrink-0"
+            className="btn-gradient-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Print Summary</span>
@@ -358,7 +358,7 @@ ${reportAlbums
               void handleDownloadPdf();
             }}
             disabled={isExportingPdf || reportAlbums.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-lg hover:bg-[var(--color-slate-navy-deep)] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="btn-gradient-navy inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{isExportingPdf ? 'Generating PDF...' : 'Download Full PDF'}</span>
@@ -367,7 +367,7 @@ ${reportAlbums
             type="button"
             onClick={handleDownloadCsv}
             disabled={reportAlbums.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="btn-glass inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
             <span>CSV</span>
@@ -376,7 +376,7 @@ ${reportAlbums
             type="button"
             onClick={handleDownloadHtml}
             disabled={reportAlbums.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="btn-glass inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" aria-hidden="true" />
             <span>HTML</span>
@@ -445,7 +445,7 @@ ${reportAlbums
               </div>
               <div className="py-2 flex items-baseline justify-between gap-3">
                 <dt className="text-[var(--color-slate-navy-muted)]">Proven Results</dt>
-                <dd className="font-semibold text-emerald-800 text-right tabular-nums">
+                <dd className="font-semibold text-emerald-800 dark:text-emerald-300 text-right tabular-nums">
                   {stats.outcomeSummary.provenResultsCount} / {stats.totalEvents} events (
                   {stats.outcomeSummary.provenResultsRatePct}%)
                 </dd>
@@ -567,29 +567,31 @@ ${reportAlbums
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                  <span className="text-xs font-semibold text-emerald-800 tabular-nums">
+                  <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 tabular-nums">
                     {stats.outcomeSummary.provenResultsRatePct}% verified or sustained
                   </span>
                   <button
                     type="button"
                     aria-pressed={showVerifiedOnly}
                     onClick={() => setShowVerifiedOnly((prev) => !prev)}
-                    className={`no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                    className={`no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                       showVerifiedOnly
-                        ? 'bg-emerald-50 border-emerald-300 text-emerald-950 shadow-xs ring-1 ring-emerald-400/40'
-                        : 'bg-white border-[var(--color-forest-border)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft)]'
+                        ? 'bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-400/40 text-emerald-950 dark:text-emerald-100 shadow-xs ring-1 ring-emerald-400/40'
+                        : 'btn-glass text-[var(--color-slate-navy)]'
                     }`}
                   >
                     <span
                       className={`w-2 h-2 rounded-xs ${
-                        showVerifiedOnly ? 'bg-emerald-600' : 'bg-slate-300'
+                        showVerifiedOnly ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-slate-500'
                       }`}
                       aria-hidden="true"
                     />
                     <span>Verified Impact Only</span>
                     <span
                       className={`tabular-nums text-[11px] font-bold ${
-                        showVerifiedOnly ? 'text-emerald-800' : 'text-slate-500'
+                        showVerifiedOnly
+                          ? 'text-emerald-800 dark:text-emerald-300'
+                          : 'text-[var(--color-slate-navy-muted)]'
                       }`}
                     >
                       {verifiedHighlights.length}
@@ -599,7 +601,7 @@ ${reportAlbums
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                <div className="rounded-xl border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)] p-4">
+                <div className="glass-subcard rounded-xl p-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-[var(--color-slate-navy-muted)]">
                       Activities Completed
@@ -617,18 +619,18 @@ ${reportAlbums
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-4">
+                <div className="rounded-xl border border-amber-200/80 dark:border-amber-400/30 bg-amber-50/75 dark:bg-amber-950/40 backdrop-blur-sm p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-amber-900">Early Change Seen</p>
-                    <span className="w-2 h-2 rounded-xs bg-amber-600" aria-hidden="true" />
+                    <p className="text-xs font-semibold text-amber-900 dark:text-amber-300">Early Change Seen</p>
+                    <span className="w-2 h-2 rounded-xs bg-amber-500" aria-hidden="true" />
                   </div>
                   <p className="mt-1.5 font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
                     {stats.outcomeSummary.earlyChangeCount}{' '}
-                    <span className="text-sm font-sans font-normal text-amber-900/80">
+                    <span className="text-sm font-sans font-normal text-amber-900/80 dark:text-amber-200/80">
                       {stats.outcomeSummary.earlyChangeCount === 1 ? 'event' : 'events'}
                     </span>
                   </p>
-                  <p className="mt-1 text-xs text-amber-900/80 tabular-nums">
+                  <p className="mt-1 text-xs text-amber-900/80 dark:text-amber-200/80 tabular-nums">
                     {stats.outcomeSummary.earlyChangeBeneficiaries.toLocaleString()} reached · early community adoption noted
                   </p>
                 </div>
@@ -637,25 +639,25 @@ ${reportAlbums
                   type="button"
                   onClick={() => setShowVerifiedOnly((prev) => !prev)}
                   aria-pressed={showVerifiedOnly}
-                  className={`w-full flex flex-col justify-start text-left rounded-xl border p-4 transition-all cursor-pointer ${
+                  className={`w-full flex flex-col justify-start text-left rounded-xl border backdrop-blur-sm p-4 transition-all cursor-pointer ${
                     showVerifiedOnly
-                      ? 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-400/35 shadow-xs'
-                      : 'border-emerald-200/80 bg-emerald-50/65 hover:border-emerald-300 hover:bg-emerald-50'
+                      ? 'border-emerald-400 dark:border-emerald-400/60 bg-emerald-50/90 dark:bg-emerald-950/60 ring-2 ring-emerald-400/35 shadow-xs'
+                      : 'border-emerald-200/80 dark:border-emerald-400/30 bg-emerald-50/70 dark:bg-emerald-950/40 hover:border-emerald-300 dark:hover:border-emerald-400/50 hover:bg-emerald-50/90 dark:hover:bg-emerald-950/55'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-emerald-900">
+                    <p className="text-xs font-semibold text-emerald-900 dark:text-emerald-300">
                       Proven Community Results
                     </p>
-                    <span className="w-2 h-2 rounded-xs bg-emerald-600" aria-hidden="true" />
+                    <span className="w-2 h-2 rounded-xs bg-emerald-500" aria-hidden="true" />
                   </div>
-                  <p className="mt-1.5 font-serif text-2xl font-semibold text-emerald-950 tabular-nums">
+                  <p className="mt-1.5 font-serif text-2xl font-semibold text-emerald-950 dark:text-emerald-100 tabular-nums">
                     {stats.outcomeSummary.provenResultsCount}{' '}
-                    <span className="text-sm font-sans font-normal text-emerald-900/85">
+                    <span className="text-sm font-sans font-normal text-emerald-900/85 dark:text-emerald-200/85">
                       {stats.outcomeSummary.provenResultsCount === 1 ? 'event' : 'events'}
                     </span>
                   </p>
-                  <p className="mt-1 text-xs text-emerald-900/85 tabular-nums">
+                  <p className="mt-1 text-xs text-emerald-900/85 dark:text-emerald-200/85 tabular-nums">
                     {stats.outcomeSummary.provenResultsBeneficiaries.toLocaleString()} reached ·{' '}
                     {stats.outcomeSummary.verifiedOutcomeCount} verified,{' '}
                     {stats.outcomeSummary.communitySustainedCount} sustained
@@ -664,7 +666,7 @@ ${reportAlbums
               </div>
 
               {showVerifiedOnly && narrative.outcomeHighlights.length > 0 && (
-                <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/50 px-3.5 py-2 text-xs text-emerald-950">
+                <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 dark:border-emerald-400/30 bg-emerald-50/65 dark:bg-emerald-950/45 px-3.5 py-2 text-xs text-emerald-950 dark:text-emerald-100">
                   <span className="tabular-nums">
                     Showing <strong>{visibleOutcomeHighlights.length}</strong> verified or sustained community{' '}
                     {visibleOutcomeHighlights.length === 1 ? 'report' : 'reports'}
@@ -675,7 +677,7 @@ ${reportAlbums
                   <button
                     type="button"
                     onClick={() => setShowVerifiedOnly(false)}
-                    className="font-semibold text-emerald-800 hover:text-emerald-950 hover:underline cursor-pointer"
+                    className="font-semibold text-emerald-800 dark:text-emerald-300 hover:underline cursor-pointer"
                   >
                     Show All Follow-Ups
                   </button>
@@ -683,7 +685,7 @@ ${reportAlbums
               )}
 
               {visibleOutcomeHighlights.length > 0 ? (
-                <div className="rounded-xl border border-[var(--color-ivory-border)] bg-white/75 divide-y divide-[var(--color-ivory-border)]">
+                <div className="glass-subcard rounded-xl divide-y divide-[var(--color-ivory-border)]">
                   {visibleOutcomeHighlights.map((item) => {
                     const matchedAlbum = reportAlbums.find((a) => a.id === item.albumId);
                     return (
@@ -696,8 +698,8 @@ ${reportAlbums
                             <span
                               className={`inline-flex items-center gap-1.5 font-semibold ${
                                 isProvenOutcomeStatus(item.followUpStatus)
-                                  ? 'text-emerald-800'
-                                  : 'text-amber-800'
+                                  ? 'text-emerald-800 dark:text-emerald-300'
+                                  : 'text-amber-800 dark:text-amber-300'
                               }`}
                             >
                               <span
@@ -1144,7 +1146,7 @@ ${reportAlbums
                             className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                           />
                           {albumPhotos.length > 0 && (
-                            <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[var(--color-slate-navy-deep)]/85 text-white text-[10px] font-semibold tabular-nums">
+                            <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[var(--color-navy-solid)]/85 backdrop-blur-xs text-white text-[10px] font-semibold tabular-nums">
                               {albumPhotos.length} {albumPhotos.length === 1 ? 'photo' : 'photos'}
                             </span>
                           )}
@@ -1178,9 +1180,9 @@ ${reportAlbums
                               <span
                                 className={`inline-flex items-center gap-1 font-semibold ${
                                   isProvenOutcomeStatus(album.followUpStatus)
-                                    ? 'text-emerald-800'
+                                    ? 'text-emerald-800 dark:text-emerald-300'
                                     : normalizeFollowUpStatus(album.followUpStatus) === 'Early Change Seen'
-                                      ? 'text-amber-800'
+                                      ? 'text-amber-800 dark:text-amber-300'
                                       : 'text-[var(--color-slate-navy-muted)]'
                                 }`}
                               >
@@ -1193,7 +1195,7 @@ ${reportAlbums
                                 <button
                                   type="button"
                                   onClick={() => onOpenAlbum(album)}
-                                  className="text-left hover:text-[var(--color-muted-crimson)] transition-colors"
+                                  className="text-left hover:text-[var(--color-muted-crimson)] transition-colors cursor-pointer"
                                 >
                                   {album.title}
                                 </button>
@@ -1208,7 +1210,7 @@ ${reportAlbums
                               <button
                                 type="button"
                                 onClick={() => onOpenAlbum(album)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] hover:bg-[var(--color-forest-soft-hover)] rounded-lg transition-colors whitespace-nowrap"
+                                className="btn-glass inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl whitespace-nowrap cursor-pointer"
                               >
                                 <span>Open Album</span>
                                 <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />

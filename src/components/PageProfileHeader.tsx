@@ -3,8 +3,10 @@ import { CircleHelp, Eye, FolderOpen, LogOut, Pencil, Printer, RefreshCw, Search
 import type { User } from 'firebase/auth';
 import type { AppTab, NgoPage } from '../types';
 import { getPageCoverImageUrls } from '../utils/reportLogic';
+import type { ThemeMode } from '../utils/theme';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { ResilientPhoto } from './ResilientPhoto';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 interface PageProfileHeaderProps {
   page: NgoPage;
@@ -18,6 +20,8 @@ interface PageProfileHeaderProps {
   hasDriveToken: boolean;
   accessToken: string | null;
   isSigningIn: boolean;
+  theme?: ThemeMode;
+  onToggleTheme?: () => void;
   onSelectTab: (tab: AppTab) => void;
   onOpenUpload: () => void;
   onOpenShare: () => void;
@@ -44,6 +48,8 @@ export function PageProfileHeader({
   hasDriveToken,
   accessToken,
   isSigningIn,
+  theme = 'light',
+  onToggleTheme,
   onSelectTab,
   onOpenUpload,
   onOpenShare,
@@ -78,8 +84,8 @@ export function PageProfileHeader({
   const tabClass = (isActive: boolean) =>
     `relative px-2.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer rounded-t-xl ${
       isActive
-        ? 'text-[var(--color-slate-navy-ink)] bg-white/55'
-        : 'text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-white/40'
+        ? 'text-[var(--color-slate-navy-ink)] bg-white/60 dark:bg-white/12'
+        : 'text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy)] hover:bg-white/40 dark:hover:bg-white/8'
     }`;
 
   const activeTabBar = (
@@ -90,10 +96,10 @@ export function PageProfileHeader({
   );
 
   return (
-    <section className="no-print relative z-10 glass-surface border-b border-white/70">
+    <section className="no-print relative z-10 glass-surface border-b border-white/70 dark:border-white/12">
       <div className="w-full max-w-none mx-auto lg:px-10">
         {/* Cover Banner */}
-        <div className="relative h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-[var(--color-slate-navy)]/15 overflow-hidden lg:rounded-b-2xl shadow-lg shadow-[var(--color-slate-navy)]/15">
+        <div className="relative h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-[var(--color-navy-solid)]/20 overflow-hidden lg:rounded-b-2xl shadow-lg shadow-black/15">
           <ResilientPhoto
             key={activeCoverUrl}
             src={activeCoverUrl}
@@ -138,7 +144,7 @@ export function PageProfileHeader({
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pt-3 sm:pt-4 relative z-10">
             <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-5 min-w-0 flex-1">
               {/* Organization Emblem Avatar (only element overlapping the cover banner) */}
-              <div className="-mt-12 sm:-mt-16 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white/85 backdrop-blur-md p-1.5 border border-white/90 shadow-xl shadow-[var(--color-slate-navy)]/20 shrink-0 relative group transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.03]">
+              <div className="-mt-12 sm:-mt-16 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white/85 dark:bg-[#0f1d2d]/90 backdrop-blur-md p-1.5 border border-white/90 dark:border-white/20 shadow-xl shadow-black/20 shrink-0 relative group transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.03]">
                 {page.logoUrl ? (
                   <ResilientPhoto
                     src={page.logoUrl}
@@ -211,6 +217,9 @@ export function PageProfileHeader({
 
             {/* Page Action Toolbar */}
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 pb-1">
+              {onToggleTheme && (
+                <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
+              )}
               <button
                 type="button"
                 onClick={onOpenSearch}
@@ -257,7 +266,7 @@ export function PageProfileHeader({
                     <span>How to View</span>
                   </button>
                   {!isPreviewingShare && user && (
-                    <div className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 bg-white/65 backdrop-blur-md border border-white/80 rounded-lg text-xs text-[var(--color-slate-navy)] whitespace-nowrap shrink-0 shadow-xs">
+                    <div className="glass-subcard inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 rounded-lg text-xs text-[var(--color-slate-navy)] whitespace-nowrap shrink-0">
                       <span className="font-medium max-w-[140px] truncate" title={user.email ?? undefined}>
                         {user.email}
                       </span>
@@ -310,7 +319,7 @@ export function PageProfileHeader({
                   </button>
 
                   {user && hasDriveToken ? (
-                    <div className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 bg-white/68 backdrop-blur-md border border-white/80 rounded-lg text-xs text-[var(--color-slate-navy)] whitespace-nowrap shrink-0 shadow-xs">
+                    <div className="glass-subcard inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-lg text-xs text-[var(--color-slate-navy)] whitespace-nowrap shrink-0">
                       <FolderOpen className="w-3.5 h-3.5 text-[var(--color-emerald-glow)]" aria-hidden="true" />
                       <span className="font-medium max-w-[140px] truncate">
                         Google: {user.email}
@@ -345,7 +354,7 @@ export function PageProfileHeader({
       </div>
 
       {/* Sticky Navigation Bar */}
-      <div className="sticky top-0 z-40 bg-white/82 backdrop-blur-xl shadow-md shadow-[var(--color-slate-navy)]/8 border-b border-white/80 px-4 sm:px-8 py-2.5 transition-all duration-300">
+      <div className="sticky top-0 z-40 glass-nav-sticky shadow-md shadow-black/8 border-b border-white/80 dark:border-white/12 px-4 sm:px-8 py-2.5 transition-all duration-300">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="font-serif text-sm sm:text-[15px] font-bold text-[var(--color-slate-navy-ink)] truncate max-w-[260px]">
@@ -431,7 +440,7 @@ export function PageProfileHeader({
         </div>
 
         {/* Mobile Grouped Jump Section Dropdown */}
-        <div className="md:hidden mt-2 pt-2 border-t border-[var(--color-slate-navy)]/10 flex items-center gap-2">
+        <div className="md:hidden mt-2 pt-2 border-t border-[var(--color-ivory-border)] flex items-center gap-2">
           <label htmlFor="mobile-section-jump" className="text-xs font-bold text-[var(--color-slate-navy)] shrink-0">
             Jump:
           </label>
@@ -439,7 +448,7 @@ export function PageProfileHeader({
             id="mobile-section-jump"
             value={activeTab}
             onChange={(e) => onSelectTab(e.target.value as AppTab)}
-            className="flex-1 px-3 py-1.5 text-xs font-semibold bg-white border border-[var(--color-forest-border)] rounded-xl text-[var(--color-slate-navy)] shadow-xs focus:outline-none focus:border-[var(--color-slate-navy)]"
+            className="glass-input flex-1 px-3 py-1.5 text-xs font-semibold rounded-xl text-[var(--color-slate-navy)] shadow-xs focus:outline-none"
           >
             <optgroup label="Content & Sites">
               <option value="albums">Event Albums</option>

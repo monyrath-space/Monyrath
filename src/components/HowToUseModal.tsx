@@ -102,7 +102,7 @@ export function HowToUseModal({
         </header>
 
         <div className="max-h-[78vh] space-y-6 overflow-y-auto p-5 sm:p-7">
-          <div className="rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] p-4 text-sm leading-relaxed text-[var(--color-slate-navy)]">
+          <div className="rounded-xl glass-tint-emerald p-4 text-sm leading-relaxed text-[var(--color-slate-navy)]">
             <strong>Quick rule / ច្បាប់សំខាន់៖</strong> Viewers use the protected website link. Field staff add their own records in AppSheet. The owner reviews sharing and keeps website sync connected.
           </div>
 
@@ -113,7 +113,7 @@ export function HowToUseModal({
             steps={viewerSteps}
           />
 
-          <section className="rounded-xl border border-[var(--color-ivory-border)] bg-white p-5 space-y-3">
+          <section className="glass-subcard rounded-2xl p-5 space-y-3">
             <div>
               <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
                 How to fill the Events form logically / របៀបបំពេញទម្រង់ព្រឹត្តិការណ៍ឱ្យបានត្រឹមត្រូវ
@@ -123,7 +123,7 @@ export function HowToUseModal({
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/70 p-3.5 text-xs space-y-1">
+              <div className="glass-subcard rounded-xl p-3.5 text-xs space-y-1">
                 <p className="font-bold text-[var(--color-slate-navy)]">On Event Day (Day 1)</p>
                 <p className="text-[var(--color-slate-navy-muted)] leading-relaxed">
                   <strong>1. Place:</strong> Enter smallest to largest with commas (Point, Village, District, Province, Country).
@@ -135,7 +135,7 @@ export function HowToUseModal({
                   <strong>3. Status:</strong> Choose <strong>Activity Completed</strong> and describe what your team delivered in Field Report Description. Outcome Observed is optional on Day 1.
                 </p>
               </div>
-              <div className="rounded-lg border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)]/70 p-3.5 text-xs space-y-1">
+              <div className="glass-subcard rounded-xl p-3.5 text-xs space-y-1">
                 <p className="font-bold text-[var(--color-slate-navy)]">On Follow-Up Visits (Weeks 1 to Months 12+)</p>
                 <p className="text-[var(--color-slate-navy-muted)] leading-relaxed">
                   <strong>Stage 2 · Early Change Seen (Wks 1–8):</strong> Early behavior change or return attendance seen.
@@ -160,12 +160,12 @@ export function HowToUseModal({
               />
 
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-xl border border-[#BFE3CF] bg-[#F0FDF4] p-4">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#166534]">
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-400/25 bg-emerald-50/85 dark:bg-emerald-950/35 p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-emerald-800 dark:text-emerald-300">
                     <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                     Privacy / ឯកជនភាព
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[#3F5C48]">
+                  <p className="mt-2 text-sm leading-relaxed text-emerald-900/90 dark:text-emerald-100/85">
                     Contributors can add and update only their own AppSheet records. The archive owner can see every record and manage access.
                     <br />
                     អ្នកចូលរួមអាចមើល និងកែប្រែតែទិន្នន័យរបស់ខ្លួនប៉ុណ្ណោះ។
@@ -176,13 +176,13 @@ export function HowToUseModal({
                     <RefreshCw className="h-5 w-5" aria-hidden="true" />
                     Sync / ការធ្វើសមកាលកម្ម
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[#6B482A]">
+                  <p className="mt-2 text-sm leading-relaxed text-[#6B482A] dark:text-[#f2d0d4]">
                     Keep “website and linked Sheet in sync” switched on. The owner must keep this website open and connected to Google Drive for background AppSheet updates.
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[var(--color-forest-border)] bg-white p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+              <div className="glass-subcard rounded-2xl p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
                 <div className="flex items-start gap-3">
                   <UsersRound className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                   <p className="text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
@@ -196,7 +196,7 @@ export function HowToUseModal({
                     onClose();
                     onOpenSheetData();
                   }}
-                  className="mt-3 inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-slate-navy)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-slate-navy-deep)] sm:mt-0"
+                  className="btn-gradient-navy mt-3 inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white sm:mt-0"
                 >
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   Open Sheet &amp; Data
@@ -206,7 +206,7 @@ export function HowToUseModal({
           )}
 
           {isViewOnly && (
-            <div className="rounded-xl border border-[var(--color-forest-border)] bg-white p-4 text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
+            <div className="glass-subcard rounded-xl p-4 text-sm leading-relaxed text-[var(--color-slate-navy-muted)]">
               <LockKeyhole className="mr-2 inline h-4 w-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
               This is a view-only archive. To contribute new events or photos, ask the owner to invite your Gmail address to AppSheet.
               <br />
@@ -218,7 +218,7 @@ export function HowToUseModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-[var(--color-forest-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--color-slate-navy)] transition-colors hover:bg-[var(--color-ivory-soft)]"
+              className="btn-glass rounded-xl px-4 py-2 text-sm font-semibold text-[var(--color-slate-navy)]"
             >
               Done / រួចរាល់
             </button>
@@ -248,8 +248,8 @@ function GuideSection({
       </div>
       <ol className="mt-3 grid gap-3 md:grid-cols-2">
         {steps.map((step, index) => (
-          <li key={step.title} className="flex gap-3 rounded-xl border border-[var(--color-ivory-border)] bg-white p-4">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-slate-navy)] text-xs font-bold text-white">
+          <li key={step.title} className="glass-subcard flex gap-3 rounded-xl p-4">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-navy-solid)] text-xs font-bold text-white">
               {index + 1}
             </span>
             <div>

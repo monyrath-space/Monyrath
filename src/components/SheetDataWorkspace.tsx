@@ -438,7 +438,7 @@ export function SheetDataWorkspace({
                     href={`https://drive.google.com/drive/folders/${page.driveRootFolderId}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
+                    className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-xl whitespace-nowrap"
                   >
                     <FolderOpen className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                     <span>Open Drive Folder</span>
@@ -450,7 +450,7 @@ export function SheetDataWorkspace({
                       void onCreateDriveFolders();
                     }}
                     disabled={isCreatingDriveFolders}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors disabled:opacity-50 whitespace-nowrap"
+                    className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer"
                   >
                     <FolderOpen className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                     <span>{isCreatingDriveFolders ? 'Creating Folder...' : 'Create Drive Folder'}</span>
@@ -463,7 +463,7 @@ export function SheetDataWorkspace({
                       void onCreateDriveFolders();
                     }}
                     disabled={isCreatingDriveFolders}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] transition-colors disabled:opacity-50 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-xl hover:bg-[var(--color-crimson-soft-hover)] transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
                   >
                     <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{isCreatingDriveFolders ? 'Creating...' : 'Create Event Subfolders'}</span>
@@ -475,7 +475,7 @@ export function SheetDataWorkspace({
                     void onCreateSpreadsheet();
                   }}
                   disabled={isSyncingSheet}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors disabled:opacity-50 whitespace-nowrap"
+                  className="btn-gradient-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   <span>{page.spreadsheetId ? 'Create Fresh Sheet' : 'Create New Google Sheet'}</span>
@@ -488,7 +488,7 @@ export function SheetDataWorkspace({
                         void onPushSpreadsheet();
                       }}
                       disabled={isSyncingSheet}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors disabled:opacity-50 whitespace-nowrap"
+                      className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{isSyncingSheet ? 'Syncing...' : 'Push to Sheet'}</span>
@@ -499,7 +499,7 @@ export function SheetDataWorkspace({
                         void onPullSpreadsheet();
                       }}
                       disabled={isSyncingSheet}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors disabled:opacity-50 whitespace-nowrap"
+                      className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Pull from Sheet</span>
@@ -510,7 +510,7 @@ export function SheetDataWorkspace({
                         void onPrepareAppSheetMobilePhotos();
                       }}
                       disabled={isSyncingSheet || isPreparingAppSheetPhotos}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors disabled:opacity-50 whitespace-nowrap"
+                      className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer"
                     >
                       <ImagePlus className="w-3.5 h-3.5 text-[var(--color-forest-green)]" aria-hidden="true" />
                       <span>{isPreparingAppSheetPhotos ? 'Preparing Mobile Photos...' : 'Prepare AppSheet Mobile Photos'}</span>
@@ -519,7 +519,7 @@ export function SheetDataWorkspace({
                       <button
                         type="button"
                         onClick={onManageAnnualTargets}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
+                        className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-xl whitespace-nowrap cursor-pointer"
                       >
                         <span>Manage Annual Targets</span>
                       </button>
@@ -528,7 +528,7 @@ export function SheetDataWorkspace({
                       href={`https://docs.google.com/spreadsheets/d/${page.spreadsheetId}/edit`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-xl hover:bg-[var(--color-crimson-soft-hover)] transition-colors whitespace-nowrap"
                     >
                       <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Open Google Sheet</span>
@@ -552,7 +552,7 @@ export function SheetDataWorkspace({
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <div className="relative flex-1">
                 <Link2
-                  className="w-4 h-4 text-[var(--color-slate-navy-muted)] absolute left-3 top-1/2 -translate-y-1/2"
+                  className="w-4 h-4 text-[var(--color-slate-navy-muted)] absolute left-3 top-1/2 z-10 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -561,7 +561,7 @@ export function SheetDataWorkspace({
                   value={sheetUrlInput}
                   onChange={(e) => setSheetUrlInput(e.target.value)}
                   placeholder="https://docs.google.com/spreadsheets/d/..."
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full pl-9 pr-3 py-2 text-sm rounded-xl focus:outline-none"
                 />
               </div>
               <button
@@ -570,7 +570,7 @@ export function SheetDataWorkspace({
                 onClick={() => {
                   void handleLinkAction('pull');
                 }}
-                className="px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] disabled:opacity-50 whitespace-nowrap"
+                className="btn-glass px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
                 Link &amp; Pull Data
               </button>
@@ -580,12 +580,12 @@ export function SheetDataWorkspace({
                 onClick={() => {
                   void handleLinkAction('push');
                 }}
-                className="px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] disabled:opacity-50 whitespace-nowrap"
+                className="btn-glass px-3.5 py-2 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
                 Link &amp; Push Current
               </button>
             </div>
-            {sheetError && <p className="mt-1.5 text-xs text-red-700">{sheetError}</p>}
+            {sheetError && <p className="mt-1.5 text-xs text-red-700 dark:text-red-300">{sheetError}</p>}
           </div>
 
           <div className="max-w-xs pb-1">
@@ -701,7 +701,7 @@ export function SheetDataWorkspace({
                             <button
                               type="button"
                               onClick={() => onOpenAlbumFromSync(alb)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft)]"
+                              className="btn-glass inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-slate-navy)] rounded-lg cursor-pointer"
                             >
                               <span>Open Album</span>
                               <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
@@ -711,7 +711,7 @@ export function SheetDataWorkspace({
                             <button
                               type="button"
                               onClick={() => onEditAlbumFromSync(alb)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)]"
+                              className="btn-glass inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-slate-navy)] rounded-lg cursor-pointer"
                             >
                               <Pencil className="w-3 h-3" aria-hidden="true" />
                               <span>Edit</span>
@@ -803,7 +803,7 @@ export function SheetDataWorkspace({
               <button
                 type="button"
                 onClick={onOpenTrash}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-white border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-ivory-soft)] transition-colors whitespace-nowrap tabular-nums"
+                className="btn-glass inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl whitespace-nowrap tabular-nums cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                 <span>Trash{trashCount > 0 ? ` (${trashCount})` : ''}</span>
@@ -813,7 +813,7 @@ export function SheetDataWorkspace({
               <button
                 type="button"
                 onClick={onOpenAnnualReport}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] rounded-lg hover:bg-[var(--color-forest-soft-hover)] transition-colors whitespace-nowrap"
+                className="btn-glass inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl whitespace-nowrap cursor-pointer"
               >
                 <span>Open Annual Report</span>
                 <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -823,7 +823,7 @@ export function SheetDataWorkspace({
               <button
                 type="button"
                 onClick={onAddProject}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap"
+                className="btn-gradient-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add Project</span>
@@ -833,7 +833,7 @@ export function SheetDataWorkspace({
               <button
                 type="button"
                 onClick={onAddEvent}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap"
+                className="btn-gradient-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add Event</span>
@@ -843,7 +843,7 @@ export function SheetDataWorkspace({
               <button
                 type="button"
                 onClick={onAddPhotos}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] transition-colors whitespace-nowrap"
+                className="btn-gradient-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl whitespace-nowrap cursor-pointer"
               >
                 <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add Photos</span>
@@ -853,7 +853,7 @@ export function SheetDataWorkspace({
         </div>
 
         {rowError && (
-          <div role="alert" className="mx-5 mt-4 p-3 text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg">
+          <div role="alert" className="mx-5 mt-4 p-3 text-xs text-red-800 dark:text-red-200 bg-red-50/90 dark:bg-red-950/60 border border-red-200 dark:border-red-400/35 rounded-xl">
             {rowError}
           </div>
         )}
@@ -868,14 +868,14 @@ export function SheetDataWorkspace({
                 <button
                   type="button"
                   onClick={onAddProject}
-                  className="mt-3 px-4 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
+                  className="btn-gradient-primary mt-3 px-4 py-2 text-xs font-semibold rounded-xl cursor-pointer"
                 >
                   Add First Project
                 </button>
               </div>
             ) : (
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-[var(--color-slate-navy)] text-white text-xs font-semibold">
+                <thead className="bg-[var(--color-navy-solid)] text-white text-xs font-semibold">
                   <tr>
                     <th className="py-3 px-4">Project Name</th>
                     <th className="py-3 px-3">Code</th>
@@ -885,7 +885,7 @@ export function SheetDataWorkspace({
                     <th className="py-3 px-3 text-right">Actual / Target</th>
                     <th className="py-3 px-3 text-right">Target People</th>
                     <th className="py-3 px-4">Description</th>
-                    <th className="sticky right-0 bg-[var(--color-slate-navy)] border-l border-[var(--color-slate-navy-deep)] py-3 px-4 text-right">Actions</th>
+                    <th className="sticky right-0 bg-[var(--color-navy-solid)] border-l border-white/15 py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--color-ivory-border)]">
@@ -893,7 +893,7 @@ export function SheetDataWorkspace({
                     const isEditing = editingProjectId === proj.id && projDraft;
                     const prog = projectProgressLookup.get(proj.name.trim().toLowerCase());
                     return (
-                      <tr key={proj.id} className="hover:bg-slate-50/70 align-top">
+                      <tr key={proj.id} className="hover:bg-[var(--color-ivory-soft)]/70 align-top transition-colors">
                         {isEditing ? (
                           <>
                             <td className="p-2.5">
@@ -902,7 +902,7 @@ export function SheetDataWorkspace({
                                 aria-label="Edit project name"
                                 value={projDraft.name}
                                 onChange={(e) => setProjDraft({ ...projDraft, name: e.target.value })}
-                                className="w-full min-w-[150px] px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[150px] px-2.5 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -911,7 +911,7 @@ export function SheetDataWorkspace({
                                 aria-label="Edit project code"
                                 value={projDraft.code}
                                 onChange={(e) => setProjDraft({ ...projDraft, code: e.target.value })}
-                                className="w-24 px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-24 px-2.5 py-1.5 text-xs font-mono rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -920,7 +920,7 @@ export function SheetDataWorkspace({
                                 aria-label="Edit project lead"
                                 value={projDraft.lead}
                                 onChange={(e) => setProjDraft({ ...projDraft, lead: e.target.value })}
-                                className="w-full min-w-[120px] px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[120px] px-2.5 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -929,7 +929,7 @@ export function SheetDataWorkspace({
                                 aria-label="Edit project location"
                                 value={projDraft.location}
                                 onChange={(e) => setProjDraft({ ...projDraft, location: e.target.value })}
-                                className="w-full min-w-[130px] px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[130px] px-2.5 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -939,14 +939,14 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setProjDraft({ ...projDraft, status: e.target.value as ProjectStatus })
                                 }
-                                className="px-2 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input px-2 py-1.5 text-xs rounded-lg focus:outline-none"
                               >
                                 <option value="Active">Active</option>
                                 <option value="Planned">Planned</option>
                                 <option value="Completed">Completed</option>
                               </select>
                             </td>
-                            <td className="p-2.5 text-right tabular-nums text-xs text-slate-500">
+                            <td className="p-2.5 text-right tabular-nums text-xs text-[var(--color-slate-navy-muted)]">
                               {(prog?.actualBeneficiaries ?? 0).toLocaleString()} reached
                             </td>
                             <td className="p-2.5">
@@ -961,7 +961,7 @@ export function SheetDataWorkspace({
                                     targetBeneficiaries: Math.max(0, Number(e.target.value || 0)),
                                   })
                                 }
-                                className="w-24 px-2.5 py-1.5 text-xs text-right tabular-nums border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-24 px-2.5 py-1.5 text-xs text-right tabular-nums rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -972,10 +972,10 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setProjDraft({ ...projDraft, description: e.target.value })
                                 }
-                                className="w-full min-w-[180px] px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[180px] px-2.5 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
-                            <td className="sticky right-0 bg-white border-l border-slate-100 p-2.5 text-right whitespace-nowrap">
+                            <td className="sticky right-0 bg-[#faf9f6]/95 dark:bg-[#0e1c2c]/95 backdrop-blur-sm border-l border-[var(--color-ivory-border)] p-2.5 text-right whitespace-nowrap">
                               <button
                                 type="button"
                                 disabled={isSavingRow}
@@ -983,7 +983,7 @@ export function SheetDataWorkspace({
                                   void commitProjectRow(proj);
                                 }}
                                 aria-label={`Save ${proj.name}`}
-                                className="p-1.5 text-white bg-[var(--color-muted-crimson)] hover:bg-[var(--color-muted-crimson-dark)] rounded mr-1"
+                                className="btn-gradient-primary p-1.5 rounded-lg mr-1 cursor-pointer"
                               >
                                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -994,7 +994,7 @@ export function SheetDataWorkspace({
                                   setProjDraft(null);
                                 }}
                                 aria-label="Cancel project edit"
-                                className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded"
+                                className="btn-glass p-1.5 text-[var(--color-slate-navy)] rounded-lg cursor-pointer"
                               >
                                 <X className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1002,23 +1002,23 @@ export function SheetDataWorkspace({
                           </>
                         ) : (
                           <>
-                            <td className="py-3 px-4 font-semibold text-slate-900">{proj.name}</td>
-                            <td className="py-3 px-3 font-mono text-xs text-slate-600">
+                            <td className="py-3 px-4 font-semibold text-[var(--color-slate-navy-ink)]">{proj.name}</td>
+                            <td className="py-3 px-3 font-mono text-xs text-[var(--color-slate-navy-muted)]">
                               {proj.code || '—'}
                             </td>
-                            <td className="py-3 px-3 text-slate-700">
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-ink)]">
                               {proj.lead ? (
                                 <div>
                                   {onOpenCoordinator ? (
                                     <button
                                       type="button"
                                       onClick={() => onOpenCoordinator(proj.lead, proj)}
-                                      className="font-semibold text-[var(--color-slate-navy)] hover:text-[var(--color-muted-crimson)] hover:underline text-left"
+                                      className="font-semibold text-[var(--color-slate-navy)] hover:text-[var(--color-muted-crimson)] hover:underline text-left cursor-pointer"
                                     >
                                       {proj.lead}
                                     </button>
                                   ) : (
-                                    <span className="font-medium text-slate-800">{proj.lead}</span>
+                                    <span className="font-medium text-[var(--color-slate-navy-ink)]">{proj.lead}</span>
                                   )}
                                   {((proj.teamMembers?.length ?? 0) > 0 ||
                                     (proj.communityFocalPeople?.length ?? 0) > 0) && (
@@ -1032,9 +1032,9 @@ export function SheetDataWorkspace({
                                 '—'
                               )}
                             </td>
-                            <td className="py-3 px-3 text-slate-700">{proj.location || '—'}</td>
-                            <td className="py-3 px-3 text-slate-700">{proj.status}</td>
-                            <td className="py-3 px-3 text-right tabular-nums text-xs text-slate-700 whitespace-nowrap">
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-ink)]">{proj.location || '—'}</td>
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-ink)]">{proj.status}</td>
+                            <td className="py-3 px-3 text-right tabular-nums text-xs text-[var(--color-slate-navy-ink)] whitespace-nowrap">
                               <span className="font-semibold text-[var(--color-slate-navy)]">
                                 {(prog?.actualBeneficiaries ?? 0).toLocaleString()}
                               </span>
@@ -1045,24 +1045,24 @@ export function SheetDataWorkspace({
                                 </span>
                               )}
                               {proj.targetBeneficiaries > 0 && prog?.progressPct !== null ? (
-                                <span className="text-slate-500">
+                                <span className="text-[var(--color-slate-navy-muted)]">
                                   {' '}
                                   ({prog?.progressPct}%)
                                 </span>
                               ) : null}
                             </td>
-                            <td className="py-3 px-3 text-right tabular-nums text-slate-700">
+                            <td className="py-3 px-3 text-right tabular-nums text-[var(--color-slate-navy-ink)]">
                               {proj.targetBeneficiaries.toLocaleString()}
                             </td>
-                            <td className="py-3 px-4 text-slate-600 max-w-xs truncate">
+                            <td className="py-3 px-4 text-[var(--color-slate-navy-muted)] max-w-xs truncate">
                               {proj.description || '—'}
                             </td>
-                            <td className="sticky right-0 bg-white border-l border-slate-100 py-3 px-4 text-right whitespace-nowrap">
+                            <td className="sticky right-0 bg-[#faf9f6]/95 dark:bg-[#0e1c2c]/95 backdrop-blur-sm border-l border-[var(--color-ivory-border)] py-3 px-4 text-right whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => startEditProject(proj)}
                                 aria-label={`Edit row ${proj.name}`}
-                                className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded mr-1"
+                                className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)] hover:bg-[var(--color-forest-soft)] rounded mr-1 transition-colors cursor-pointer"
                               >
                                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1070,7 +1070,7 @@ export function SheetDataWorkspace({
                                 type="button"
                                 onClick={() => onDeleteProject(proj)}
                                 aria-label={`Delete project ${proj.name}`}
-                                className="p-1.5 text-slate-500 hover:text-red-700 hover:bg-red-50 rounded"
+                                className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 rounded transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1095,14 +1095,14 @@ export function SheetDataWorkspace({
                 <button
                   type="button"
                   onClick={onAddEvent}
-                  className="mt-3 px-4 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
+                  className="btn-gradient-primary mt-3 px-4 py-2 text-xs font-semibold rounded-xl cursor-pointer"
                 >
                   Add First Event
                 </button>
               </div>
             ) : (
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-[var(--color-slate-navy)] text-white text-xs font-semibold">
+                <thead className="bg-[var(--color-navy-solid)] text-white text-xs font-semibold">
                   <tr>
                     <th className="py-3 px-4">Date</th>
                     <th className="py-3 px-3">Event Title</th>
@@ -1115,7 +1115,7 @@ export function SheetDataWorkspace({
                     <th className="py-3 px-3">Outcome Observed</th>
                     <th className="py-3 px-3">Description</th>
                     <th className="py-3 px-3">Cover URL</th>
-                    <th className="sticky right-0 bg-[var(--color-slate-navy)] border-l border-[var(--color-slate-navy-deep)] py-3 px-4 text-right">Actions</th>
+                    <th className="sticky right-0 bg-[var(--color-navy-solid)] border-l border-white/15 py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--color-ivory-border)]">
@@ -1123,7 +1123,7 @@ export function SheetDataWorkspace({
                     const isEditing = editingAlbumId === alb.id && albumDraft;
                     const livePhotoCount = livePhotoCountByAlbumId.get(alb.id) ?? 0;
                     return (
-                      <tr key={alb.id} className="hover:bg-slate-50/70 align-top">
+                      <tr key={alb.id} className="hover:bg-[var(--color-ivory-soft)]/70 align-top transition-colors">
                         {isEditing ? (
                           <>
                             <td className="p-2.5">
@@ -1134,7 +1134,7 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setAlbumDraft({ ...albumDraft, eventDate: e.target.value })
                                 }
-                                className="px-2 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input px-2 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -1145,7 +1145,7 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setAlbumDraft({ ...albumDraft, title: e.target.value })
                                 }
-                                className="w-full min-w-[160px] px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[160px] px-2.5 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -1155,7 +1155,7 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setAlbumDraft({ ...albumDraft, program: e.target.value })
                                 }
-                                className="px-2 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input px-2 py-1.5 text-xs rounded-lg focus:outline-none"
                               >
                                 {Array.from(new Set([...projectNames, albumDraft.program])).map((name) => (
                                   <option key={name} value={name}>
@@ -1172,7 +1172,7 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setAlbumDraft({ ...albumDraft, place: e.target.value })
                                 }
-                                className="w-full min-w-[130px] px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[130px] px-2.5 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -1187,7 +1187,7 @@ export function SheetDataWorkspace({
                                     beneficiariesCount: Math.max(0, Number(e.target.value || 0)),
                                   })
                                 }
-                                className="w-20 px-2 py-1.5 text-xs text-right tabular-nums border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-20 px-2 py-1.5 text-xs text-right tabular-nums rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -1202,10 +1202,10 @@ export function SheetDataWorkspace({
                                     returningParticipants: Math.max(0, Number(e.target.value || 0)),
                                   })
                                 }
-                                className="w-20 px-2 py-1.5 text-xs text-right tabular-nums border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-20 px-2 py-1.5 text-xs text-right tabular-nums rounded-lg focus:outline-none"
                               />
                             </td>
-                            <td className="p-2.5 text-right tabular-nums text-xs text-slate-600 whitespace-nowrap">
+                            <td className="p-2.5 text-right tabular-nums text-xs text-[var(--color-slate-navy-muted)] whitespace-nowrap">
                               {livePhotoCount}
                             </td>
                             <td className="p-2.5">
@@ -1218,7 +1218,7 @@ export function SheetDataWorkspace({
                                     followUpStatus: e.target.value as FollowUpStatus,
                                   })
                                 }
-                                className="px-2 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input px-2 py-1.5 text-xs rounded-lg focus:outline-none"
                               >
                                 {FOLLOW_UP_STATUS_OPTIONS.map((status) => (
                                   <option key={status} value={status}>
@@ -1248,7 +1248,7 @@ export function SheetDataWorkspace({
                                     : 'Optional on Day 1...'
                                 }
                                 maxLength={1500}
-                                className="w-full min-w-[170px] px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[170px] px-2.5 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -1259,7 +1259,7 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setAlbumDraft({ ...albumDraft, description: e.target.value })
                                 }
-                                className="w-full min-w-[170px] px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[170px] px-2.5 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -1270,10 +1270,10 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setAlbumDraft({ ...albumDraft, coverPhotoUrl: e.target.value })
                                 }
-                                className="w-full min-w-[140px] px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[140px] px-2.5 py-1.5 text-xs font-mono rounded-lg focus:outline-none"
                               />
                             </td>
-                            <td className="sticky right-0 bg-white border-l border-slate-100 p-2.5 text-right whitespace-nowrap">
+                            <td className="sticky right-0 bg-[#faf9f6]/95 dark:bg-[#0e1c2c]/95 backdrop-blur-sm border-l border-[var(--color-ivory-border)] p-2.5 text-right whitespace-nowrap">
                               <button
                                 type="button"
                                 disabled={isSavingRow}
@@ -1281,7 +1281,7 @@ export function SheetDataWorkspace({
                                   void commitAlbumRow(alb);
                                 }}
                                 aria-label={`Save ${alb.title}`}
-                                className="p-1.5 text-white bg-[var(--color-muted-crimson)] hover:bg-[var(--color-muted-crimson-dark)] rounded mr-1"
+                                className="btn-gradient-primary p-1.5 rounded-lg mr-1 cursor-pointer"
                               >
                                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1292,7 +1292,7 @@ export function SheetDataWorkspace({
                                   setAlbumDraft(null);
                                 }}
                                 aria-label="Cancel event edit"
-                                className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded"
+                                className="btn-glass p-1.5 text-[var(--color-slate-navy)] rounded-lg cursor-pointer"
                               >
                                 <X className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1300,49 +1300,49 @@ export function SheetDataWorkspace({
                           </>
                         ) : (
                           <>
-                            <td className="py-3 px-4 font-mono text-xs tabular-nums text-slate-600 whitespace-nowrap">
+                            <td className="py-3 px-4 font-mono text-xs tabular-nums text-[var(--color-slate-navy-muted)] whitespace-nowrap">
                               {alb.eventDate}
                             </td>
-                            <td className="py-3 px-3 font-semibold text-slate-900">{alb.title}</td>
-                            <td className="py-3 px-3 text-slate-700 whitespace-nowrap">{alb.program}</td>
-                            <td className="py-3 px-3 text-slate-700">{alb.place}</td>
-                            <td className="py-3 px-3 text-right tabular-nums text-slate-700">
+                            <td className="py-3 px-3 font-semibold text-[var(--color-slate-navy-ink)]">{alb.title}</td>
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-ink)] whitespace-nowrap">{alb.program}</td>
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-ink)]">{alb.place}</td>
+                            <td className="py-3 px-3 text-right tabular-nums text-[var(--color-slate-navy-ink)]">
                               {alb.beneficiariesCount.toLocaleString()}
                             </td>
-                            <td className="py-3 px-3 text-right tabular-nums text-slate-600">
+                            <td className="py-3 px-3 text-right tabular-nums text-[var(--color-slate-navy-muted)]">
                               {(alb.returningParticipants ?? 0).toLocaleString()}
                             </td>
-                            <td className="py-3 px-3 text-right tabular-nums text-slate-700 font-medium">
+                            <td className="py-3 px-3 text-right tabular-nums text-[var(--color-slate-navy-ink)] font-medium">
                               {livePhotoCount}
                             </td>
                             <td className="py-3 px-3 whitespace-nowrap">
                               <span
                                 className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
                                   isProvenOutcomeStatus(alb.followUpStatus)
-                                    ? 'text-emerald-800'
+                                    ? 'text-emerald-800 dark:text-emerald-300'
                                     : normalizeFollowUpStatus(alb.followUpStatus) === 'Early Change Seen'
-                                      ? 'text-amber-800'
-                                      : 'text-slate-600'
+                                      ? 'text-amber-800 dark:text-amber-300'
+                                      : 'text-[var(--color-slate-navy-muted)]'
                                 }`}
                               >
                                 {normalizeFollowUpStatus(alb.followUpStatus)}
                               </span>
                             </td>
-                            <td className="py-3 px-3 text-slate-700 max-w-xs truncate">
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-ink)] max-w-xs truncate">
                               {alb.outcomeObserved?.trim() || '—'}
                             </td>
-                            <td className="py-3 px-3 text-slate-600 max-w-xs truncate">
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-muted)] max-w-xs truncate">
                               {alb.description}
                             </td>
-                            <td className="py-3 px-3 font-mono text-[11px] text-slate-500 max-w-[140px] truncate">
+                            <td className="py-3 px-3 font-mono text-[11px] text-[var(--color-slate-navy-muted)] max-w-[140px] truncate">
                               {alb.coverPhotoUrl || '—'}
                             </td>
-                            <td className="sticky right-0 bg-white border-l border-slate-100 py-3 px-4 text-right whitespace-nowrap">
+                            <td className="sticky right-0 bg-[#faf9f6]/95 dark:bg-[#0e1c2c]/95 backdrop-blur-sm border-l border-[var(--color-ivory-border)] py-3 px-4 text-right whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => startEditAlbum(alb)}
                                 aria-label={`Edit row ${alb.title}`}
-                                className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded mr-1"
+                                className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)] hover:bg-[var(--color-forest-soft)] rounded mr-1 transition-colors cursor-pointer"
                               >
                                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1350,7 +1350,7 @@ export function SheetDataWorkspace({
                                 type="button"
                                 onClick={() => onDeleteAlbum(alb)}
                                 aria-label={`Delete event ${alb.title}`}
-                                className="p-1.5 text-slate-500 hover:text-red-700 hover:bg-red-50 rounded"
+                                className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 rounded transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1375,14 +1375,14 @@ export function SheetDataWorkspace({
                 <button
                   type="button"
                   onClick={onAddPhotos}
-                  className="mt-3 px-4 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
+                  className="btn-gradient-primary mt-3 px-4 py-2 text-xs font-semibold rounded-xl cursor-pointer"
                 >
                   Upload First Photos
                 </button>
               </div>
             ) : (
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-[var(--color-slate-navy)] text-white text-xs font-semibold">
+                <thead className="bg-[var(--color-navy-solid)] text-white text-xs font-semibold">
                   <tr>
                     <th className="py-3 px-4">File</th>
                     <th className="py-3 px-3">Date</th>
@@ -1390,7 +1390,7 @@ export function SheetDataWorkspace({
                     <th className="py-3 px-3">Place</th>
                     <th className="py-3 px-3">Caption</th>
                     <th className="py-3 px-3">Image URL</th>
-                    <th className="sticky right-0 bg-[var(--color-slate-navy)] border-l border-[var(--color-slate-navy-deep)] py-3 px-4 text-right">Actions</th>
+                    <th className="sticky right-0 bg-[var(--color-navy-solid)] border-l border-white/15 py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--color-ivory-border)]">
@@ -1398,7 +1398,7 @@ export function SheetDataWorkspace({
                     const isEditing = editingPhotoId === ph.id && photoDraft;
                     const isReplacing = replacingPhotoId === ph.id;
                     return (
-                      <tr key={ph.id} className="hover:bg-slate-50/70 align-top">
+                      <tr key={ph.id} className="hover:bg-[var(--color-ivory-soft)]/70 align-top transition-colors">
                         {isEditing ? (
                           <>
                             <td className="p-2.5">
@@ -1409,7 +1409,7 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setPhotoDraft({ ...photoDraft, fileName: e.target.value })
                                 }
-                                className="w-full min-w-[110px] px-2 py-1.5 text-xs font-mono border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[110px] px-2 py-1.5 text-xs font-mono rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -1420,7 +1420,7 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setPhotoDraft({ ...photoDraft, takenDate: e.target.value })
                                 }
-                                className="px-2 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input px-2 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -1430,7 +1430,7 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setPhotoDraft({ ...photoDraft, albumId: e.target.value })
                                 }
-                                className="max-w-[155px] px-2 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input max-w-[155px] px-2 py-1.5 text-xs rounded-lg focus:outline-none"
                               >
                                 {albums.map((a) => (
                                   <option key={a.id} value={a.id}>
@@ -1447,7 +1447,7 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setPhotoDraft({ ...photoDraft, place: e.target.value })
                                 }
-                                className="w-full min-w-[105px] px-2 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[105px] px-2 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -1458,7 +1458,7 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setPhotoDraft({ ...photoDraft, caption: e.target.value })
                                 }
-                                className="w-full min-w-[130px] px-2 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[130px] px-2 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5">
@@ -1469,10 +1469,10 @@ export function SheetDataWorkspace({
                                 onChange={(e) =>
                                   setPhotoDraft({ ...photoDraft, imageUrl: e.target.value })
                                 }
-                                className="w-full min-w-[115px] px-2 py-1.5 text-xs font-mono border border-slate-300 rounded focus:outline-none focus:border-[var(--color-slate-navy)]"
+                                className="glass-input w-full min-w-[115px] px-2 py-1.5 text-xs font-mono rounded-lg focus:outline-none"
                               />
                             </td>
-                            <td className="sticky right-0 bg-white border-l border-slate-100 p-2.5 text-right whitespace-nowrap">
+                            <td className="sticky right-0 bg-[#faf9f6]/95 dark:bg-[#0e1c2c]/95 backdrop-blur-sm border-l border-[var(--color-ivory-border)] p-2.5 text-right whitespace-nowrap">
                               <button
                                 type="button"
                                 disabled={isSavingRow}
@@ -1480,7 +1480,7 @@ export function SheetDataWorkspace({
                                   void commitPhotoRow(ph);
                                 }}
                                 aria-label={`Save ${ph.fileName}`}
-                                className="p-1.5 text-white bg-[var(--color-muted-crimson)] hover:bg-[var(--color-muted-crimson-dark)] rounded mr-1"
+                                className="btn-gradient-primary p-1.5 rounded-lg mr-1 cursor-pointer"
                               >
                                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1491,7 +1491,7 @@ export function SheetDataWorkspace({
                                   setPhotoDraft(null);
                                 }}
                                 aria-label="Cancel photo edit"
-                                className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded"
+                                className="btn-glass p-1.5 text-[var(--color-slate-navy)] rounded-lg cursor-pointer"
                               >
                                 <X className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1499,34 +1499,34 @@ export function SheetDataWorkspace({
                           </>
                         ) : (
                           <>
-                            <td className="py-3 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
+                            <td className="py-3 px-4 font-mono text-xs text-[var(--color-slate-navy-ink)] whitespace-nowrap">
                               <div className="flex items-center gap-2">
                                 <img
                                   src={ph.localPreviewUrl || ph.imageUrl}
                                   alt={ph.caption || ph.fileName}
-                                  className="w-9 h-7 object-cover rounded border border-slate-200 bg-slate-100 shrink-0"
+                                  className="w-9 h-7 object-cover rounded border border-[var(--color-ivory-border)] bg-[var(--color-ivory-soft)] shrink-0"
                                 />
                                 <span className="truncate max-w-[130px]">{ph.fileName}</span>
                               </div>
                             </td>
-                            <td className="py-3 px-3 font-mono text-xs tabular-nums text-slate-600 whitespace-nowrap">
+                            <td className="py-3 px-3 font-mono text-xs tabular-nums text-[var(--color-slate-navy-muted)] whitespace-nowrap">
                               {ph.takenDate}
                             </td>
-                            <td className="py-3 px-3 text-slate-700">
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-ink)]">
                               {albumTitleLookup.get(ph.albumId) || ph.albumId}
                             </td>
-                            <td className="py-3 px-3 text-slate-700">{ph.place || '—'}</td>
-                            <td className="py-3 px-3 text-slate-600 max-w-xs truncate">
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-ink)]">{ph.place || '—'}</td>
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-muted)] max-w-xs truncate">
                               {ph.caption || '—'}
                             </td>
-                            <td className="py-3 px-3 font-mono text-[11px] text-slate-500 max-w-[140px] truncate">
+                            <td className="py-3 px-3 font-mono text-[11px] text-[var(--color-slate-navy-muted)] max-w-[140px] truncate">
                               {ph.imageUrl}
                             </td>
-                            <td className="sticky right-0 bg-white border-l border-slate-100 py-3 px-4 text-right whitespace-nowrap">
+                            <td className="sticky right-0 bg-[#faf9f6]/95 dark:bg-[#0e1c2c]/95 backdrop-blur-sm border-l border-[var(--color-ivory-border)] py-3 px-4 text-right whitespace-nowrap">
                               <label
                                 title="Replace image file"
                                 aria-label={`Replace file for ${ph.fileName}`}
-                                className={`inline-flex p-1.5 text-[var(--color-muted-crimson)] hover:bg-[var(--color-crimson-soft)] rounded mr-1 cursor-pointer ${
+                                className={`inline-flex p-1.5 text-[var(--color-muted-crimson)] hover:bg-[var(--color-crimson-soft)] rounded mr-1 cursor-pointer transition-colors ${
                                   isReplacing ? 'opacity-50 pointer-events-none' : ''
                                 }`}
                               >
@@ -1545,7 +1545,7 @@ export function SheetDataWorkspace({
                                 type="button"
                                 onClick={() => startEditPhoto(ph)}
                                 aria-label={`Edit row ${ph.fileName}`}
-                                className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded mr-1"
+                                className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)] hover:bg-[var(--color-forest-soft)] rounded mr-1 transition-colors cursor-pointer"
                               >
                                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1553,7 +1553,7 @@ export function SheetDataWorkspace({
                                 type="button"
                                 onClick={() => onDeletePhoto(ph)}
                                 aria-label={`Delete photo ${ph.fileName}`}
-                                className="p-1.5 text-slate-500 hover:text-red-700 hover:bg-red-50 rounded"
+                                className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 rounded transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -1574,16 +1574,16 @@ export function SheetDataWorkspace({
           <form onSubmit={handleSavePageSettings} className="p-6 space-y-4 max-w-5xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <span className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                   Primary Cover Banner
                 </span>
-                <div className="relative h-24 w-full rounded-lg overflow-hidden bg-slate-100 border border-slate-200 mb-2">
+                <div className="relative h-24 w-full rounded-xl overflow-hidden bg-[var(--color-ivory-soft)] border border-[var(--color-ivory-border)] mb-2">
                   <img
                     src={coverPreviewUrl || pageCover}
                     alt="Cover preview"
                     className="w-full h-full object-cover"
                   />
-                  <label className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-900 bg-white/95 rounded-md shadow-sm cursor-pointer">
+                  <label className="btn-glass absolute bottom-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[var(--color-slate-navy-ink)] rounded-lg cursor-pointer">
                     <Upload className="w-3 h-3" aria-hidden="true" />
                     <span>{coverFile ? coverFile.name : 'Replace Cover'}</span>
                     <input
@@ -1607,19 +1607,19 @@ export function SheetDataWorkspace({
                   value={pageCover}
                   onChange={(e) => setPageCover(e.target.value)}
                   maxLength={1000}
-                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3 py-1.5 text-xs rounded-xl focus:outline-none"
                 />
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-slate-navy-muted)]">
                   This changes the first cover only. Add and arrange the rotating slideshow in Edit Page Info.
                 </p>
               </div>
 
               <div>
-                <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <span className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                   Organization Logo / Avatar
                 </span>
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-14 h-14 rounded-xl bg-[var(--color-slate-navy)] border border-[var(--color-forest-border)] overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="w-14 h-14 rounded-xl bg-[var(--color-navy-solid)] border border-[var(--color-forest-border)] overflow-hidden flex items-center justify-center shrink-0">
                     {logoPreviewUrl || pageLogo ? (
                       <img
                         src={logoPreviewUrl || pageLogo}
@@ -1631,7 +1631,7 @@ export function SheetDataWorkspace({
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <label className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                    <label className="btn-glass inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl cursor-pointer">
                       <Upload className="w-3 h-3" aria-hidden="true" />
                       <span>{logoFile ? logoFile.name : 'Replace Logo'}</span>
                       <input
@@ -1656,7 +1656,7 @@ export function SheetDataWorkspace({
                           if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
                           setLogoPreviewUrl(null);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-lg"
+                        className="btn-glass inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[var(--color-slate-navy-muted)] rounded-xl cursor-pointer"
                       >
                         <RotateCcw className="w-3 h-3" aria-hidden="true" />
                         <span>Reset</span>
@@ -1672,14 +1672,14 @@ export function SheetDataWorkspace({
                   onChange={(e) => setPageLogo(e.target.value)}
                   placeholder="Or paste logo image URL..."
                   maxLength={1000}
-                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3 py-1.5 text-xs rounded-xl focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="sheet-page-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="sheet-page-name" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                   Organization / Page Name *
                 </label>
                 <input
@@ -1688,11 +1688,11 @@ export function SheetDataWorkspace({
                   value={pageName}
                   onChange={(e) => setPageName(e.target.value)}
                   maxLength={120}
-                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3.5 py-2 text-sm rounded-xl focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="sheet-page-hq" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="sheet-page-hq" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                   Headquarters / Operating Region
                 </label>
                 <input
@@ -1701,12 +1701,12 @@ export function SheetDataWorkspace({
                   value={pageHq}
                   onChange={(e) => setPageHq(e.target.value)}
                   maxLength={160}
-                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3.5 py-2 text-sm rounded-xl focus:outline-none"
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="sheet-page-tagline" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="sheet-page-tagline" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                 Tagline
               </label>
               <input
@@ -1715,11 +1715,11 @@ export function SheetDataWorkspace({
                 value={pageTagline}
                 onChange={(e) => setPageTagline(e.target.value)}
                 maxLength={220}
-                className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2 text-sm rounded-xl focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="sheet-page-mission" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="sheet-page-mission" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5">
                 Mission Statement
               </label>
               <textarea
@@ -1728,13 +1728,13 @@ export function SheetDataWorkspace({
                 value={pageMission}
                 onChange={(e) => setPageMission(e.target.value)}
                 maxLength={1200}
-                className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2 text-sm rounded-xl focus:outline-none"
               />
             </div>
             <div>
               <label
                 htmlFor="sheet-page-reporting-note"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1.5"
               >
                 Reporting Note (Optional)
               </label>
@@ -1745,14 +1745,14 @@ export function SheetDataWorkspace({
                 onChange={(e) => setPageReportingNote(e.target.value)}
                 placeholder="Leave blank to automatically generate a live note from your Events."
                 maxLength={600}
-                className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                className="glass-input w-full px-3.5 py-2 text-xs rounded-xl focus:outline-none"
               />
             </div>
             <div className="pt-2">
               <button
                 type="submit"
                 disabled={isSavingRow}
-                className="px-5 py-2 text-sm font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)] disabled:opacity-50 transition-colors"
+                className="btn-gradient-primary px-5 py-2 text-sm font-semibold rounded-xl disabled:opacity-50 cursor-pointer"
               >
                 {isSavingRow ? 'Saving...' : 'Save Page_Info Row'}
               </button>

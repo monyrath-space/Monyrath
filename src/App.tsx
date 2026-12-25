@@ -170,6 +170,13 @@ import { ArchiveWelcomeGate } from './components/ArchiveWelcomeGate';
 import { HowToUseModal } from './components/HowToUseModal';
 import { TrashModal } from './components/TrashModal';
 import { AnnualTargetsModal } from './components/AnnualTargetsModal';
+import {
+  applyThemeToDocument,
+  persistThemeMode,
+  resolveInitialTheme,
+  toggleThemeMode,
+  type ThemeMode,
+} from './utils/theme';
 
 const LOCAL_TRASH_STORAGE_KEY = 'horizon_trash_v1';
 const LOCAL_ACTIVITY_STORAGE_KEY = 'horizon_activity_events_v1';
@@ -232,6 +239,18 @@ type PendingConfirm =
 
 export default function App() {
   const aboutRef = useRef<HTMLDivElement | null>(null);
+
+  const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
+  useEffect(() => {
+    applyThemeToDocument(theme);
+  }, [theme]);
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = toggleThemeMode(prev);
+      persistThemeMode(next);
+      return next;
+    });
+  }, []);
 
   // Auth & Workspace State
   const [user, setUser] = useState<User | null>(null);
@@ -3303,7 +3322,7 @@ export default function App() {
                 'This view-only NGO report link is either private or no longer active. Please contact the organization owner for an updated link.'}
             </p>
             {shareSlugFromUrl && (
-              <p className="mt-3 text-xs font-mono text-[var(--color-slate-navy-muted)] bg-white/65 border border-white/80 rounded-lg px-3 py-2 break-all">
+              <p className="mt-3 text-xs font-mono text-[var(--color-slate-navy-muted)] glass-subcard rounded-lg px-3 py-2 break-all">
                 Link ID: {shareSlugFromUrl}
               </p>
             )}
@@ -3348,6 +3367,8 @@ export default function App() {
         isLoading={isLoadingPage}
         requestSent={shareRequestSent}
         message={shareAccessMessage}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onSignIn={() => {
           void handleSignIn();
         }}
@@ -3371,6 +3392,8 @@ export default function App() {
         user={user}
         isSigningIn={isSigningIn}
         message={rootAccessMessage}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onViewerSignIn={() => {
           void handleVisitorSignIn();
         }}
@@ -3404,16 +3427,16 @@ export default function App() {
         <header className="relative z-10 glass-header border-b border-white/15 h-16 px-4 sm:px-6 lg:px-10 flex items-center">
           <div className="h-4 w-44 rounded bg-white/25 animate-pulse" />
         </header>
-        <div className="relative z-10 glass-surface border-b border-white/70">
+        <div className="relative z-10 glass-surface border-b border-white/70 dark:border-white/12">
           <div className="w-full max-w-none mx-auto lg:px-10">
             <div className="h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-gradient-to-tr from-[#2a9d74]/20 via-[#1b7a8c]/15 to-[#d99130]/20 lg:rounded-b-2xl animate-pulse" />
             <div className="px-4 sm:px-6 lg:px-2 py-5 flex items-center gap-4">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 -mt-12 rounded-2xl bg-white/85 border border-white p-1.5 shrink-0 shadow-lg">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 -mt-12 rounded-2xl bg-white/85 dark:bg-[#0f1d2d]/90 border border-white dark:border-white/20 p-1.5 shrink-0 shadow-lg">
                 <div className="w-full h-full rounded-xl bg-[var(--color-forest-soft)] animate-pulse" />
               </div>
               <div className="space-y-2 flex-1">
-                <div className="h-6 w-56 rounded bg-white/75 animate-pulse" />
-                <div className="h-3.5 w-80 max-w-full rounded bg-white/55 animate-pulse" />
+                <div className="h-6 w-56 rounded bg-white/75 dark:bg-white/15 animate-pulse" />
+                <div className="h-3.5 w-80 max-w-full rounded bg-white/55 dark:bg-white/10 animate-pulse" />
               </div>
             </div>
           </div>
@@ -3454,6 +3477,8 @@ export default function App() {
         hasDriveToken={Boolean(accessToken)}
         accessToken={accessToken}
         isSigningIn={isSigningIn}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onSelectTab={handleSelectTab}
         onOpenUpload={() => {
           setUploadTargetAlbumId(activeReportAlbum?.id ?? albums[0]?.id ?? null);
@@ -3497,7 +3522,7 @@ export default function App() {
             role="status"
             className={`no-print animate-enter mb-5 px-4 py-3 rounded-2xl backdrop-blur-md border text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm ${
               statusBanner.type === 'error'
-                ? 'bg-red-50/88 border-red-200/90 text-red-800'
+                ? 'bg-red-50/88 dark:bg-red-950/70 border-red-200/90 dark:border-red-500/40 text-red-800 dark:text-red-200'
                 : statusBanner.type === 'success'
                 ? 'glass-tint-emerald text-[var(--color-slate-navy)]'
                 : 'glass-card text-[var(--color-slate-navy-muted)]'
@@ -3509,7 +3534,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={statusBanner.onAction}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[var(--color-slate-navy)] rounded-md hover:bg-[var(--color-slate-navy-deep)] transition-colors whitespace-nowrap"
+                  className="btn-gradient-navy inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md whitespace-nowrap cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>{statusBanner.actionLabel}</span>
@@ -3536,7 +3561,7 @@ export default function App() {
         )}
 
         {isLoadingPage && authReady ? (
-          <div className="bg-white border border-[var(--color-ivory-border)] rounded-xl p-12 text-center">
+          <div className="glass-card rounded-2xl p-12 text-center">
             <p className="text-sm text-[var(--color-slate-navy-muted)]">Loading event albums...</p>
           </div>
         ) : activeTab === 'albums' && activeReportAlbum ? (
@@ -3803,7 +3828,7 @@ export default function App() {
                     className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-all duration-200 cursor-pointer ${
                       programFilter === 'all'
                         ? 'btn-gradient-navy'
-                        : 'text-[var(--color-slate-navy-ink)] hover:bg-white/65'
+                        : 'text-[var(--color-slate-navy-ink)] hover:bg-white/65 dark:hover:bg-white/10'
                     }`}
                   >
                     <span>All Projects</span>
@@ -3840,8 +3865,8 @@ export default function App() {
                     return (
                       <div
                         key={proj.id}
-                        className={`rounded-lg transition-colors ${
-                          isSelected ? 'bg-[var(--color-slate-navy)] text-white' : 'hover:bg-[var(--color-forest-soft)]/70'
+                        className={`rounded-xl transition-all duration-200 ${
+                          isSelected ? 'btn-gradient-navy' : 'hover:bg-[var(--color-forest-soft)]/70'
                         }`}
                       >
                         <div className="flex items-start gap-1">
@@ -3989,8 +4014,8 @@ export default function App() {
                         key={`unmapped_${row.projectName}`}
                         type="button"
                         onClick={() => setProgramFilter(row.projectName)}
-                        className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
-                          isSelected ? 'bg-[var(--color-slate-navy)] text-white' : 'hover:bg-[var(--color-forest-soft)]/70'
+                        className={`w-full text-left px-3 py-2 rounded-xl transition-all duration-200 cursor-pointer ${
+                          isSelected ? 'btn-gradient-navy' : 'hover:bg-[var(--color-forest-soft)]/70'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 text-xs font-semibold">
@@ -4033,7 +4058,7 @@ export default function App() {
                   </label>
                   <div className="relative">
                     <Search
-                      className="w-4 h-4 text-[var(--color-slate-navy-muted)] absolute left-3 top-1/2 -translate-y-1/2"
+                      className="w-4 h-4 text-[var(--color-slate-navy-muted)] absolute left-3 top-1/2 z-10 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -4042,7 +4067,7 @@ export default function App() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search place, title, or report..."
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                      className="glass-input w-full pl-9 pr-3 py-2 text-sm rounded-xl focus:outline-none"
                     />
                   </div>
                 </div>
@@ -4055,10 +4080,10 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setYearFilter('all')}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                         yearFilter === 'all'
-                          ? 'bg-[var(--color-slate-navy)] text-white'
-                          : 'bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft-hover)]'
+                          ? 'btn-gradient-navy'
+                          : 'bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft-hover)]'
                       }`}
                     >
                       All
@@ -4068,10 +4093,10 @@ export default function App() {
                         key={yr}
                         type="button"
                         onClick={() => setYearFilter(yr)}
-                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg tabular-nums transition-colors ${
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg tabular-nums transition-all cursor-pointer ${
                           yearFilter === yr
-                            ? 'bg-[var(--color-slate-navy)] text-white'
-                            : 'bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft-hover)]'
+                            ? 'btn-gradient-navy'
+                            : 'bg-[var(--color-forest-soft)] border border-[var(--color-forest-border)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft-hover)]'
                         }`}
                       >
                         {yr}
@@ -4091,7 +4116,7 @@ export default function App() {
                     id="month-filter-select"
                     value={monthFilter}
                     onChange={(e) => setMonthFilter(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-[var(--color-forest-border)] rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    className="glass-input w-full px-3 py-2 text-sm rounded-xl focus:outline-none"
                   >
                     <option value="all">All Months</option>
                     {MONTH_FILTER_OPTIONS.map((month) => (
@@ -4120,7 +4145,7 @@ export default function App() {
                         : resolveCanonicalProgramName(programFilter, projects)
                     }
                     onChange={(e) => setProgramFilter(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-[var(--color-forest-border)] rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    className="glass-input w-full px-3 py-2 text-sm rounded-xl focus:outline-none"
                   >
                     <option value="all">All Projects</option>
                     {projectNames.map((prog) => (
@@ -4139,16 +4164,16 @@ export default function App() {
                     type="button"
                     onClick={() => setProvenOnlyFilter((prev) => !prev)}
                     aria-pressed={provenOnlyFilter}
-                    className={`w-full inline-flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+                    className={`w-full inline-flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
                       provenOnlyFilter
-                        ? 'bg-emerald-50 border-emerald-300 text-emerald-950 shadow-xs ring-1 ring-emerald-400/40'
-                        : 'bg-white border-[var(--color-forest-border)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft)]'
+                        ? 'bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-500/45 text-emerald-950 dark:text-emerald-200 shadow-xs ring-1 ring-emerald-400/40'
+                        : 'glass-subcard text-[var(--color-slate-navy)] hover:border-[var(--color-emerald-glow)]/50'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
                       <span
                         className={`w-2 h-2 rounded-xs ${
-                          provenOnlyFilter ? 'bg-emerald-600' : 'bg-slate-300'
+                          provenOnlyFilter ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-slate-500'
                         }`}
                         aria-hidden="true"
                       />
@@ -4156,7 +4181,7 @@ export default function App() {
                     </span>
                     <span
                       className={`tabular-nums text-[11px] font-bold ${
-                        provenOnlyFilter ? 'text-emerald-800' : 'text-slate-500'
+                        provenOnlyFilter ? 'text-emerald-800 dark:text-emerald-300' : 'text-[var(--color-slate-navy-muted)]'
                       }`}
                     >
                       {provenCountTotal}
@@ -4307,10 +4332,10 @@ export default function App() {
                     type="button"
                     onClick={() => setShowSidebar((prev) => !prev)}
                     aria-expanded={showSidebar}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       showSidebar
-                        ? 'bg-white border-[var(--color-forest-border)] text-[var(--color-slate-navy)] hover:bg-[var(--color-forest-soft)]'
-                        : 'bg-[var(--color-slate-navy)] border-[var(--color-slate-navy)] text-white hover:bg-[var(--color-slate-navy-deep)]'
+                        ? 'btn-glass text-[var(--color-slate-navy)]'
+                        : 'btn-gradient-navy'
                     }`}
                   >
                     {showSidebar ? (
@@ -4331,28 +4356,28 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => openSidebarWithSection('about')}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/80 hover:bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border border-[var(--color-forest-border)] transition-colors cursor-pointer"
+                        className="btn-glass px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[var(--color-slate-navy)] cursor-pointer"
                       >
                         About
                       </button>
                       <button
                         type="button"
                         onClick={() => openSidebarWithSection('projects')}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/80 hover:bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border border-[var(--color-forest-border)] transition-colors cursor-pointer"
+                        className="btn-glass px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[var(--color-slate-navy)] cursor-pointer"
                       >
                         Projects ({projects.length})
                       </button>
                       <button
                         type="button"
                         onClick={() => openSidebarWithSection('filters')}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/80 hover:bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border border-[var(--color-forest-border)] transition-colors cursor-pointer"
+                        className="btn-glass px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[var(--color-slate-navy)] cursor-pointer"
                       >
                         Filters
                       </button>
                       <button
                         type="button"
                         onClick={() => openSidebarWithSection('totals')}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/80 hover:bg-[var(--color-forest-soft)] text-[var(--color-slate-navy)] border border-[var(--color-forest-border)] transition-colors cursor-pointer"
+                        className="btn-glass px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[var(--color-slate-navy)] cursor-pointer"
                       >
                         Impact
                       </button>
@@ -4362,14 +4387,14 @@ export default function App() {
 
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   {provenOnlyFilter && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-850 border border-emerald-200">
-                      <span className="w-1.5 h-1.5 rounded-xs bg-emerald-600" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50/90 dark:bg-emerald-950/65 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-500/40">
+                      <span className="w-1.5 h-1.5 rounded-xs bg-emerald-500" aria-hidden="true" />
                       <span>Proven Results</span>
                       <button
                         type="button"
                         onClick={() => setProvenOnlyFilter(false)}
                         aria-label="Remove proven results filter"
-                        className="ml-0.5 text-emerald-700 hover:text-emerald-950 font-bold cursor-pointer"
+                        className="ml-0.5 text-emerald-700 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-white font-bold cursor-pointer"
                       >
                         ×
                       </button>
@@ -4403,7 +4428,7 @@ export default function App() {
               {/* AppSheet Team Updates & Pending Drive Photos Notice (Owner Mode) */}
               {!isViewOnly &&
                 (recentTeamUpdates || unresolvedDrivePhotosCount > 0) && (
-                  <div className="bg-white border border-[var(--color-forest-border)] rounded-xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="glass-card rounded-2xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="space-y-0.5 text-xs text-[var(--color-slate-navy-ink)]">
                       {recentTeamUpdates && (
                         <p className="font-semibold text-[var(--color-slate-navy)]">
@@ -4546,7 +4571,7 @@ export default function App() {
                             setEditingAlbum(null);
                             setEventModalOpen(true);
                           }}
-                          className="px-4 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
+                          className="btn-gradient-primary px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
                         >
                           Create First Event Album
                         </button>
@@ -5214,7 +5239,7 @@ export default function App() {
             confirmProgress.total > 0 && (
               <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-[var(--color-ivory-border)]">
                 <span
-                  className="block h-full rounded-full bg-[var(--color-muted-crimson)] transition-all duration-200"
+                  className="block h-full rounded-full bg-[var(--color-crimson-solid)] transition-all duration-200"
                   style={{
                     width: `${Math.round((confirmProgress.completed / confirmProgress.total) * 100)}%`,
                   }}

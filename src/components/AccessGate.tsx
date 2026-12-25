@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Check, Copy, LockKeyhole, MailCheck, ShieldCheck } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { ThemeToggleButton } from './ThemeToggleButton';
 import { isRestrictedInAppBrowser } from '../utils/reportLogic';
+import type { ThemeMode } from '../utils/theme';
 
 interface AccessGateProps {
   authReady: boolean;
@@ -11,6 +13,8 @@ interface AccessGateProps {
   isLoading: boolean;
   requestSent: boolean;
   message?: string | null;
+  theme?: ThemeMode;
+  onToggleTheme?: () => void;
   onSignIn: () => void;
   onSignOut: () => void;
   onRequestAccess: () => void;
@@ -23,6 +27,8 @@ export function AccessGate({
   isLoading,
   requestSent,
   message,
+  theme = 'light',
+  onToggleTheme,
   onSignIn,
   onSignOut,
   onRequestAccess,
@@ -51,11 +57,17 @@ export function AccessGate({
         <div className="ambient-orb ambient-orb-teal" />
       </div>
 
+      {onToggleTheme && (
+        <div className="fixed top-4 right-4 z-20 sm:top-6 sm:right-6">
+          <ThemeToggleButton theme={theme} onToggle={onToggleTheme} showLabel />
+        </div>
+      )}
+
       <section className="relative z-10 glass-card-strong animate-enter max-w-md w-full overflow-hidden rounded-3xl text-center">
         <div className="accent-stripe-top w-full" aria-hidden="true" />
         <div className="p-8 sm:p-10">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--color-rose-tint)]">Private visitor access</p>
-          <div className="mt-4 mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2a9d74]/22 via-[#1b7a8c]/18 to-[#d99130]/22 border border-white/80 text-[var(--color-slate-navy)] flex items-center justify-center shadow-md">
+          <div className="mt-4 mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2a9d74]/22 via-[#1b7a8c]/18 to-[#d99130]/22 border border-white/80 dark:border-white/18 text-[var(--color-slate-navy)] flex items-center justify-center shadow-md">
             {requestSent ? (
               <MailCheck className="w-6 h-6 text-[var(--color-emerald-glow)]" aria-hidden="true" />
             ) : (

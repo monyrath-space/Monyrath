@@ -151,7 +151,7 @@ export function PhotoLightboxModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Photo viewer for ${album.title}`}
-      className="no-print fixed inset-0 z-50 bg-[var(--color-slate-navy-deep)]/95 flex flex-col lg:flex-row"
+      className="no-print fixed inset-0 z-50 bg-[#08121d]/95 backdrop-blur-xl flex flex-col lg:flex-row animate-fade-in"
     >
       {/* Left: Media Canvas */}
       <div className="relative flex-1 flex items-center justify-center p-4 sm:p-8 min-h-[50vh]">
@@ -159,7 +159,7 @@ export function PhotoLightboxModal({
           type="button"
           onClick={onClose}
           aria-label="Close photo viewer"
-          className="absolute top-4 left-4 z-10 p-2.5 text-white/90 hover:text-white bg-black/50 hover:bg-black/75 rounded-full transition-colors"
+          className="absolute top-4 left-4 z-10 p-2.5 text-white/90 hover:text-white bg-black/55 backdrop-blur-md border border-white/15 hover:bg-black/75 rounded-full transition-all"
         >
           <X className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -170,7 +170,7 @@ export function PhotoLightboxModal({
               type="button"
               onClick={() => setIndex((i) => (i - 1 + photos.length) % photos.length)}
               aria-label="Previous photo"
-              className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-2.5 text-white/90 hover:text-white bg-black/50 hover:bg-black/75 rounded-full transition-colors"
+              className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-2.5 text-white/90 hover:text-white bg-black/55 backdrop-blur-md border border-white/15 hover:bg-black/75 rounded-full transition-all"
             >
               <ChevronLeft className="w-6 h-6" aria-hidden="true" />
             </button>
@@ -178,7 +178,7 @@ export function PhotoLightboxModal({
               type="button"
               onClick={() => setIndex((i) => (i + 1) % photos.length)}
               aria-label="Next photo"
-              className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-2.5 text-white/90 hover:text-white bg-black/50 hover:bg-black/75 rounded-full transition-colors"
+              className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-2.5 text-white/90 hover:text-white bg-black/55 backdrop-blur-md border border-white/15 hover:bg-black/75 rounded-full transition-all"
             >
               <ChevronRight className="w-6 h-6" aria-hidden="true" />
             </button>
@@ -192,14 +192,14 @@ export function PhotoLightboxModal({
             driveFileId={photo.driveFileId}
             accessToken={accessToken}
             fallbackTitle={photo.fileName}
-            className="max-w-full max-h-[85vh] object-contain rounded-lg"
+            className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl"
             maxPreviewWidth={1100}
           />
         </div>
       </div>
 
       {/* Right: Album & Photo Metadata Rail */}
-      <aside className="w-full lg:w-[390px] bg-white border-t lg:border-t-0 lg:border-l border-[var(--color-forest-border)] p-6 flex flex-col justify-between overflow-y-auto">
+      <aside className="w-full lg:w-[390px] glass-card-strong border-t lg:border-t-0 lg:border-l border-white/20 p-6 flex flex-col justify-between overflow-y-auto">
         <div>
           <div className="flex items-center justify-between text-xs text-[var(--color-slate-navy-muted)] font-medium tabular-nums">
             <span className="font-semibold text-[var(--color-slate-navy)]">
@@ -248,7 +248,7 @@ export function PhotoLightboxModal({
                   rows={3}
                   value={captionDraft}
                   onChange={(e) => setCaptionDraft(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3 py-2 text-sm rounded-xl focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -261,7 +261,7 @@ export function PhotoLightboxModal({
                     type="date"
                     value={takenDateDraft}
                     onChange={(e) => setTakenDateDraft(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    className="glass-input w-full px-2.5 py-2 text-xs rounded-xl focus:outline-none"
                   />
                 </div>
                 <div>
@@ -273,7 +273,7 @@ export function PhotoLightboxModal({
                     type="text"
                     value={placeDraft}
                     onChange={(e) => setPlaceDraft(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                    className="glass-input w-full px-2.5 py-2 text-xs rounded-xl focus:outline-none"
                   />
                 </div>
               </div>
@@ -287,7 +287,7 @@ export function PhotoLightboxModal({
                   value={fileNameDraft}
                   onChange={(e) => setFileNameDraft(e.target.value)}
                   maxLength={240}
-                  className="w-full px-3 py-2 text-xs font-mono border border-[var(--color-forest-border)] rounded-lg focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3 py-2 text-xs font-mono rounded-xl focus:outline-none"
                 />
               </div>
               <div>
@@ -298,7 +298,7 @@ export function PhotoLightboxModal({
                   id="move-photo-album"
                   value={albumIdDraft}
                   onChange={(e) => setAlbumIdDraft(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[var(--color-forest-border)] rounded-lg bg-white focus:outline-none focus:border-[var(--color-slate-navy)]"
+                  className="glass-input w-full px-3 py-2 text-sm rounded-xl focus:outline-none"
                 >
                   {allAlbums.map((alb) => (
                     <option key={alb.id} value={alb.id}>
@@ -311,14 +311,14 @@ export function PhotoLightboxModal({
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-3.5 py-2 text-xs font-semibold text-white bg-[var(--color-muted-crimson)] rounded-lg hover:bg-[var(--color-muted-crimson-dark)]"
+                  className="btn-gradient-primary px-3.5 py-2 text-xs font-semibold text-white rounded-xl disabled:opacity-50"
                 >
                   {isSaving ? 'Saving...' : 'Save'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)]"
+                  className="btn-glass px-3.5 py-2 text-xs font-medium text-[var(--color-slate-navy)] rounded-xl"
                 >
                   Cancel
                 </button>
@@ -393,13 +393,13 @@ export function PhotoLightboxModal({
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] bg-[var(--color-forest-soft)] rounded-lg hover:bg-[var(--color-forest-soft-hover)]"
+                className="btn-glass inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-slate-navy)] rounded-xl"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Edit / Move</span>
               </button>
               <label
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-lg hover:bg-[var(--color-crimson-soft-hover)] cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[var(--color-muted-crimson-dark)] bg-[var(--color-crimson-soft)] border border-[var(--color-crimson-border)] rounded-xl hover:bg-[var(--color-crimson-soft-hover)] cursor-pointer transition-colors ${
                   isReplacing ? 'opacity-50 pointer-events-none' : ''
                 }`}
               >
@@ -418,7 +418,7 @@ export function PhotoLightboxModal({
               <button
                 type="button"
                 onClick={() => onRequestDeletePhoto(photo)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 bg-red-50 rounded-lg hover:bg-red-100"
+                className="btn-glass inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border-red-200 dark:border-red-400/30 rounded-xl hover:bg-red-50/90 dark:hover:bg-red-950/50"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Delete</span>

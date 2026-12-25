@@ -1,13 +1,17 @@
 import { Eye, HeartHandshake, LockKeyhole, ShieldCheck } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { ThemeToggleButton } from './ThemeToggleButton';
 import { isRestrictedInAppBrowser } from '../utils/reportLogic';
+import type { ThemeMode } from '../utils/theme';
 
 interface ArchiveWelcomeGateProps {
   authReady: boolean;
   user: User | null;
   isSigningIn: boolean;
   message?: string | null;
+  theme?: ThemeMode;
+  onToggleTheme?: () => void;
   onViewerSignIn: () => void;
   onOwnerSignIn: () => void;
   onSignOut: () => void;
@@ -24,6 +28,8 @@ export function ArchiveWelcomeGate({
   user,
   isSigningIn,
   message,
+  theme = 'light',
+  onToggleTheme,
   onViewerSignIn,
   onOwnerSignIn,
   onSignOut,
@@ -42,7 +48,13 @@ export function ArchiveWelcomeGate({
         <div className="ambient-orb ambient-orb-teal" />
       </div>
 
-      <section className="relative z-10 mx-auto flex min-h-[calc(100vh-2rem)] sm:min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center">
+      {onToggleTheme && (
+        <div className="relative z-20 mx-auto mb-3 flex max-w-5xl justify-end">
+          <ThemeToggleButton theme={theme} onToggle={onToggleTheme} showLabel />
+        </div>
+      )}
+
+      <section className="relative z-10 mx-auto flex min-h-[calc(100vh-5rem)] sm:min-h-[calc(100vh-7rem)] max-w-5xl items-center justify-center">
         <div className="glass-card-strong animate-enter grid w-full overflow-hidden rounded-3xl lg:grid-cols-[1.06fr_.94fr]">
           <div className="relative overflow-hidden bg-gradient-to-br from-[#1c3043]/95 via-[#1f5d52]/92 to-[#1b7a8c]/92 p-6 text-white sm:p-12">
             <div
@@ -80,9 +92,9 @@ export function ArchiveWelcomeGate({
             </div>
           </div>
 
-          <div className="flex items-center bg-white/20 p-6 sm:p-12">
+          <div className="flex items-center bg-white/20 dark:bg-[#0b1826]/45 p-6 sm:p-12">
             <div className="w-full text-center">
-              <div className="mx-auto flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2a9d74]/20 via-[#1b7a8c]/18 to-[#d99130]/22 border border-white/80 text-[var(--color-slate-navy)] shadow-md">
+              <div className="mx-auto flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2a9d74]/22 via-[#1b7a8c]/18 to-[#d99130]/22 border border-white/80 dark:border-white/18 text-[var(--color-slate-navy)] shadow-md">
                 <LockKeyhole className="h-6 w-6" aria-hidden="true" />
               </div>
               <h2 className="mt-5 font-serif text-2xl font-semibold text-[var(--color-slate-navy-ink)]">
@@ -101,13 +113,13 @@ export function ArchiveWelcomeGate({
               </p>
 
               {message && (
-                <p className="mt-5 rounded-xl border border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)]/90 px-3 py-2.5 text-left text-xs leading-relaxed text-[var(--color-muted-crimson-dark)]">
+                <p className="mt-5 rounded-xl border border-[var(--color-crimson-border)] bg-[var(--color-crimson-soft)] px-3 py-2.5 text-left text-xs leading-relaxed text-[var(--color-muted-crimson-dark)]">
                   {message}
                 </p>
               )}
 
               {!showLoading && !user && inAppBrowser && (
-                <div className="mt-5 rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)]/85 px-3 py-3 text-left text-xs leading-relaxed text-[var(--color-slate-navy)]">
+                <div className="mt-5 rounded-xl border border-[var(--color-forest-border)] bg-[var(--color-forest-soft)] px-3 py-3 text-left text-xs leading-relaxed text-[var(--color-slate-navy)]">
                   <p className="font-semibold">Open the invitation in Chrome or Safari</p>
                   <p className="mt-1 text-[var(--color-slate-navy-muted)]">
                     Some in-app browsers block Google sign-in. Copy the invitation link and open it in Chrome or Safari.
@@ -126,13 +138,13 @@ export function ArchiveWelcomeGate({
                     <button
                       type="button"
                       onClick={onExplorePreview}
-                      className="w-full py-2.5 px-4 rounded-xl border border-[var(--color-forest-border)] bg-white/80 hover:bg-white text-xs font-semibold text-[var(--color-slate-navy)] transition-colors shadow-2xs cursor-pointer flex items-center justify-center gap-2"
+                      className="btn-glass w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-[var(--color-slate-navy)] cursor-pointer flex items-center justify-center gap-2"
                     >
                       <Eye className="w-4 h-4 text-[var(--color-muted-crimson)]" aria-hidden="true" />
                       <span>Explore Starter Archive (Preview Mode)</span>
                     </button>
                   )}
-                  <div className="border-t border-[var(--color-slate-navy)]/10 pt-4">
+                  <div className="border-t border-[var(--color-ivory-border)] pt-4">
                     <p className="text-xs text-[var(--color-slate-navy-muted)]">Archive owner?</p>
                     <button
                       type="button"
