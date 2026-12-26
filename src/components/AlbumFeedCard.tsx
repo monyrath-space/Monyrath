@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Calendar, Check, FolderOpen, ImagePlus, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Calendar, Check, FolderOpen, ImagePlus, Link2, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { AlbumFormInput, AlbumPhoto, EventAlbum, FollowUpStatus } from '../types';
 import {
   extractDriveFileIdFromUrl,
@@ -27,6 +27,7 @@ interface AlbumFeedCardProps {
   onQuickSaveAlbum: (input: AlbumFormInput, existingAlbum: EventAlbum) => Promise<void>;
   onQuickAddProject?: (projectName: string) => Promise<void>;
   onRequestDeleteAlbum: (album: EventAlbum) => void;
+  onCopyAlbumLink?: (album: EventAlbum) => Promise<boolean>;
 }
 
 export function AlbumFeedCard({
@@ -42,6 +43,7 @@ export function AlbumFeedCard({
   onQuickSaveAlbum,
   onQuickAddProject,
   onRequestDeleteAlbum,
+  onCopyAlbumLink,
 }: AlbumFeedCardProps) {
   const [isEditingInline, setIsEditingInline] = useState(false);
   const [title, setTitle] = useState(album.title);
@@ -61,6 +63,30 @@ export function AlbumFeedCard({
   const [newProjectName, setNewProjectName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyLink = async () => {
+    if (!onCopyAlbumLink) return;
+    const copied = await onCopyAlbumLink(album);
+    if (!copied) return;
+    setLinkCopied(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setLinkCopied(false);
+      copyTimerRef.current = null;
+    }, 2000);
+  };
 
   useEffect(() => {
     setTitle(album.title);
@@ -249,13 +275,38 @@ export function AlbumFeedCard({
           <span className="text-[var(--color-slate-navy-muted)] font-medium tabular-nums truncate">
             {orderedPhotos.length} {orderedPhotos.length === 1 ? 'photo' : 'photos'}
           </span>
-          <button
-            type="button"
-            onClick={() => onOpenAlbumReport(album)}
-            className="font-bold text-[var(--color-rose-tint)] hover:text-[var(--color-muted-crimson-dark)] hover:translate-x-0.5 transition-all duration-200 shrink-0 cursor-pointer"
-          >
-            View Album →
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {onCopyAlbumLink && (
+              <button
+                type="button"
+                onClick={() => {
+                  void handleCopyLink();
+                }}
+                aria-label={`Copy direct link to ${album.title}`}
+                title="Copy direct link to this album"
+                className="inline-flex items-center gap-1 font-semibold text-[var(--color-teal-mist)] hover:text-[var(--color-slate-navy)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {linkCopied ? (
+                  <>
+                    <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <span className="text-emerald-700 dark:text-emerald-300">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="w-3 h-3" aria-hidden="true" />
+                    <span>Link</span>
+                  </>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onOpenAlbumReport(album)}
+              className="font-bold text-[var(--color-rose-tint)] hover:text-[var(--color-muted-crimson-dark)] hover:translate-x-0.5 transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              View Album →
+            </button>
+          </div>
         </div>
       </article>
     );
@@ -784,7 +835,7 @@ export function AlbumFeedCard({
       {/* Card Footer */}
       <div className="mt-auto px-4 sm:px-5 py-3 bg-white/55 dark:bg-[#0c1a2a]/60 backdrop-blur-md border-t border-white/75 dark:border-white/12 flex items-center justify-between gap-3 text-xs text-[var(--color-slate-navy-muted)]">
         <div className="flex items-center gap-2.5 tabular-nums min-w-0">
-          <span className="font-medium text-[var(--color-slate-navy)]">
+          <span className="font-medium text-[var(--color-slate-navy)] truncate">
             {photos.length} {photos.length === 1 ? 'photo' : 'photos'} in album
           </span>
           {album.driveFolderId && (
@@ -794,7 +845,7 @@ export function AlbumFeedCard({
                 href={`https://drive.google.com/drive/folders/${album.driveFolderId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[var(--color-teal-mist)] hover:text-[var(--color-slate-navy)] hover:underline font-semibold transition-colors"
+                className="inline-flex items-center gap-1 text-[var(--color-teal-mist)] hover:text-[var(--color-slate-navy)] hover:underline font-semibold transition-colors whitespace-nowrap shrink-0"
               >
                 <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Drive Folder</span>
@@ -803,13 +854,38 @@ export function AlbumFeedCard({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onOpenAlbumReport(album)}
-          className="font-bold text-[var(--color-rose-tint)] hover:text-[var(--color-muted-crimson-dark)] hover:translate-x-0.5 transition-all duration-200 shrink-0 cursor-pointer"
-        >
-          View Album →
-        </button>
+        <div className="flex items-center gap-3 shrink-0">
+          {onCopyAlbumLink && (
+            <button
+              type="button"
+              onClick={() => {
+                void handleCopyLink();
+              }}
+              aria-label={`Copy direct link to ${album.title}`}
+              title="Copy direct link to this album"
+              className="inline-flex items-center gap-1 font-semibold text-[var(--color-teal-mist)] hover:text-[var(--color-slate-navy)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {linkCopied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  <span className="text-emerald-700 dark:text-emerald-300">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Copy Link</span>
+                </>
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onOpenAlbumReport(album)}
+            className="font-bold text-[var(--color-rose-tint)] hover:text-[var(--color-muted-crimson-dark)] hover:translate-x-0.5 transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            View Album →
+          </button>
+        </div>
       </div>
     </article>
   );

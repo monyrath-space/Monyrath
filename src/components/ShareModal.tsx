@@ -14,6 +14,7 @@ import {
 import type { NgoPage } from '../types';
 import type { ViewerAccessRequest } from '../services/firestoreArchive';
 import { buildShareUrl } from '../utils/reportLogic';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -58,13 +59,10 @@ export function ShareModal({
   const shareUrl = buildShareUrl(window.location.origin, window.location.pathname, page.shareId);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard may be blocked by the browser.
-    }
+    const ok = await copyTextToClipboard(shareUrl);
+    if (!ok) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const handleAddViewer = async () => {
@@ -178,7 +176,7 @@ export function ShareModal({
                   </button>
                 </div>
                 <p className="mt-1.5 text-xs text-[var(--color-slate-navy-muted)] leading-relaxed">
-                  Send this exact link (including <span className="font-mono text-[var(--color-slate-navy)]">?share=...</span>) — opening the main app URL without it loads a separate workspace. On phones or tablets, viewers should open it in Chrome or Safari (not inside Facebook or Messenger).
+                  Send this exact link (including <span className="font-mono text-[var(--color-slate-navy)]">?share=...</span>) — opening the main app URL without it loads a separate workspace. You can also use <span className="font-semibold text-[var(--color-slate-navy)]">Copy Link</span> on any Event Album to jump straight to that album with the same Google sign-in protection. On phones or tablets, viewers should open it in Chrome or Safari (not inside Facebook or Messenger).
                 </p>
               </div>
 

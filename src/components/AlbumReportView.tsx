@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
+  Check,
   Download,
   ExternalLink,
   FolderOpen,
   ImagePlus,
   LayoutGrid,
+  Link2,
   MapPin,
   Pencil,
   Printer,
@@ -37,6 +39,7 @@ interface AlbumReportViewProps {
   onOpenPhoto: (album: EventAlbum, photoIndex: number) => void;
   onAddPhotos: (album: EventAlbum) => void;
   onEditAlbum: (album: EventAlbum) => void;
+  onCopyAlbumLink?: (album: EventAlbum) => Promise<boolean>;
   onTrackActivity?: (event: {
     action: ActivityAction;
     targetType: ActivityTargetType;
@@ -55,10 +58,35 @@ export function AlbumReportView({
   onOpenPhoto,
   onAddPhotos,
   onEditAlbum,
+  onCopyAlbumLink,
   onTrackActivity,
 }: AlbumReportViewProps) {
   const [layoutMode, setLayoutMode] = useState<AlbumReportLayoutMode>('editorial');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyLink = async () => {
+    if (!onCopyAlbumLink) return;
+    const copied = await onCopyAlbumLink(album);
+    if (!copied) return;
+    setLinkCopied(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setLinkCopied(false);
+      copyTimerRef.current = null;
+    }, 2000);
+  };
 
   const summary = useMemo(
     () => computeSingleAlbumReportSummary(album, photos),
@@ -175,6 +203,29 @@ export function AlbumReportView({
                 <span>Edit Event</span>
               </button>
             </>
+          )}
+          {onCopyAlbumLink && (
+            <button
+              type="button"
+              onClick={() => {
+                void handleCopyLink();
+              }}
+              aria-label={`Copy direct link to ${album.title}`}
+              title="Copy direct link to this album"
+              className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {linkCopied ? (
+                <>
+                  <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  <span className="text-emerald-700 dark:text-emerald-300">Link Copied</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-4 h-4 text-[var(--color-teal-mist)]" aria-hidden="true" />
+                  <span>Copy Link</span>
+                </>
+              )}
+            </button>
           )}
           <button
             type="button"

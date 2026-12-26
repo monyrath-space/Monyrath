@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   albumsToRows,
+  buildAlbumDirectUrl,
   buildCsvReport,
   buildShareUrl,
   computeAnnualSummaryStats,
@@ -12,6 +13,7 @@ import {
   getAvailableYears,
   getProjectNamesList,
   isRestrictedInAppBrowser,
+  parseAlbumIdFromSearch,
   parseShareIdFromSearch,
   pageToRows,
   photosToRows,
@@ -21,6 +23,7 @@ import {
   rowsToPhotos,
   rowsToProjects,
   sanitizeDriveFolderName,
+  updateAlbumQueryParam,
   validateAlbumInput,
   validateProjectInput,
 } from './reportLogic';
@@ -405,6 +408,53 @@ test('sanitizeDriveFolderName, buildCsvReport, share URLs, and dates work', () =
   );
   assert.match(formatViewerSignInError(new Error('Firebase: Error (auth/popup-blocked).')), /pop-up/i);
   assert.equal(formatReadableDate('2026-04-18'), 'April 18, 2026');
+});
+
+test('direct album link helpers build, parse, validate, and preserve share/preview params', () => {
+  assert.equal(
+    buildAlbumDirectUrl('https://ais-dev-demo.asia-east1.run.app/', '/', 'alb_clean_water_2026', {
+      shareId: 'ngo_mxm0suzf_zgz4a0jh',
+      includeShare: true,
+    }),
+    'https://ais-pre-demo.asia-east1.run.app/?share=ngo_mxm0suzf_zgz4a0jh&album=alb_clean_water_2026'
+  );
+  assert.equal(
+    buildAlbumDirectUrl('http://localhost:3000', '/', 'alb_clean_water_2026', {
+      shareId: 'horizon_2026_field',
+      includeShare: false,
+      preview: true,
+    }),
+    'http://localhost:3000/?preview=1&album=alb_clean_water_2026'
+  );
+  assert.equal(
+    buildAlbumDirectUrl('https://example.org', '/archive/', 'alb_mobile_clinic_2026'),
+    'https://example.org/archive/?album=alb_mobile_clinic_2026'
+  );
+  assert.equal(parseAlbumIdFromSearch('?album=alb_clean_water_2026'), 'alb_clean_water_2026');
+  assert.equal(
+    parseAlbumIdFromSearch('?share=ngo_m1abc_12345678&album=%20alb_clean_water_2026%20'),
+    'alb_clean_water_2026'
+  );
+  assert.equal(parseAlbumIdFromSearch('?album=a'), null);
+  assert.equal(parseAlbumIdFromSearch('?album=bad<script>'), null);
+  assert.equal(parseAlbumIdFromSearch(''), null);
+  assert.equal(
+    buildAlbumDirectUrl('https://example.org', '/', 'bad id with spaces!'),
+    'https://example.org/'
+  );
+  assert.equal(
+    updateAlbumQueryParam('?share=ngo_m1abc_12345678', 'alb_clean_water_2026'),
+    '?share=ngo_m1abc_12345678&album=alb_clean_water_2026'
+  );
+  assert.equal(
+    updateAlbumQueryParam('?share=ngo_m1abc_12345678&album=alb_clean_water_2026', null),
+    '?share=ngo_m1abc_12345678'
+  );
+  assert.equal(
+    updateAlbumQueryParam('?preview=1&album=alb_clean_water_2026', 'alb_agroforestry_2026'),
+    '?preview=1&album=alb_agroforestry_2026'
+  );
+  assert.equal(updateAlbumQueryParam('?album=alb_clean_water_2026', null), '');
 });
 
 test('computeSingleAlbumReportSummary extracts album photos, locations, and multi-day span', async () => {

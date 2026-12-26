@@ -1150,6 +1150,55 @@ export function parseShareIdFromSearch(search: string): string | null {
   return /^[a-zA-Z0-9_-]{8,64}$/.test(trimmed) ? trimmed : null;
 }
 
+export function parseAlbumIdFromSearch(search: string): string | null {
+  const params = new URLSearchParams(search);
+  const raw = params.get('album');
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  return /^[a-zA-Z0-9_-]{2,128}$/.test(trimmed) ? trimmed : null;
+}
+
+export interface BuildAlbumDirectUrlOptions {
+  shareId?: string;
+  includeShare?: boolean;
+  preview?: boolean;
+}
+
+export function buildAlbumDirectUrl(
+  origin: string,
+  pathname: string,
+  albumId: string,
+  options?: BuildAlbumDirectUrlOptions
+): string {
+  const cleanOrigin = resolvePublicShareOrigin(origin);
+  const cleanPath = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  const params = new URLSearchParams();
+  const safeShareId = options?.shareId?.trim() ?? '';
+  if (options?.includeShare && /^[a-zA-Z0-9_-]{8,64}$/.test(safeShareId)) {
+    params.set('share', safeShareId);
+  } else if (options?.preview) {
+    params.set('preview', '1');
+  }
+  const safeAlbumId = albumId.trim();
+  if (/^[a-zA-Z0-9_-]{2,128}$/.test(safeAlbumId)) {
+    params.set('album', safeAlbumId);
+  }
+  const qs = params.toString();
+  return qs ? `${cleanOrigin}${cleanPath}?${qs}` : `${cleanOrigin}${cleanPath}`;
+}
+
+export function updateAlbumQueryParam(search: string, albumId: string | null): string {
+  const params = new URLSearchParams(search);
+  const trimmed = albumId ? albumId.trim() : '';
+  if (trimmed && /^[a-zA-Z0-9_-]{2,128}$/.test(trimmed)) {
+    params.set('album', trimmed);
+  } else {
+    params.delete('album');
+  }
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
+
 export function isRestrictedInAppBrowser(userAgent: string): boolean {
   if (!userAgent) return false;
   return /\b(FBAN|FBAV|FB_IAB|Messenger|Instagram|Line|MicroMessenger|Telegram|TikTok|BytedanceWebview|GSA\/)\b|; wv\)/i.test(

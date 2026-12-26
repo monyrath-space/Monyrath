@@ -107,6 +107,7 @@ import {
   computeScopedProjectTargetBreakdown,
   appSheetImageReference,
   annualTargetId,
+  buildAlbumDirectUrl,
   diffSyncedRecords,
   hasSyncedRecordChanged,
   filterAndSortAlbums,
@@ -120,11 +121,14 @@ import {
   mergePulledAlbumsWithExisting,
   normalizeCoverImageUrls,
   normalizeFollowUpStatus,
+  parseAlbumIdFromSearch,
   parseShareIdFromSearch,
   resolveCanonicalProgramName,
   sanitizeDriveFolderName,
+  updateAlbumQueryParam,
   validateAnnualTargetInput,
 } from './utils/reportLogic';
+import { copyTextToClipboard } from './utils/clipboard';
 import {
   buildAlbumTrashItem,
   buildPhotoTrashItem,
@@ -379,6 +383,9 @@ export default function App() {
   // Navigation & Filters
   const [activeTab, setActiveTab] = useState<AppTab>('albums');
   const [reportAlbumId, setReportAlbumId] = useState<string | null>(null);
+  const [pendingAlbumIdFromUrl, setPendingAlbumIdFromUrl] = useState<string | null>(() =>
+    parseAlbumIdFromSearch(window.location.search)
+  );
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [monthFilter, setMonthFilter] = useState<string>('all');
   const [programFilter, setProgramFilter] = useState<string>('all');
@@ -3296,6 +3303,72 @@ export default function App() {
     ? albums.find((a) => a.id === reportAlbumId) ?? null
     : null;
 
+  const isArchiveReadyForDeepLink =
+    authReady &&
+    !isLoadingPage &&
+    (shareSlugFromUrl
+      ? hasShareAccess
+      : isPreviewingShare || (Boolean(user) && isArchiveOwnerEmail(user?.email) && isCloudSynced));
+
+  useEffect(() => {
+    if (!pendingAlbumIdFromUrl || !isArchiveReadyForDeepLink) return;
+    const match = albums.find((a) => a.id === pendingAlbumIdFromUrl);
+    setPendingAlbumIdFromUrl(null);
+    if (match) {
+      setActiveTab('albums');
+      setReportAlbumId(match.id);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } else {
+      setStatusBanner({
+        type: 'error',
+        text: 'The linked event album could not be found. It may have been moved or removed.',
+      });
+    }
+  }, [pendingAlbumIdFromUrl, isArchiveReadyForDeepLink, albums]);
+
+  useEffect(() => {
+    if (pendingAlbumIdFromUrl || !isArchiveReadyForDeepLink) return;
+    const nextSearch = updateAlbumQueryParam(
+      window.location.search,
+      activeTab === 'albums' ? reportAlbumId : null
+    );
+    if (nextSearch !== window.location.search) {
+      const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [pendingAlbumIdFromUrl, isArchiveReadyForDeepLink, activeTab, reportAlbumId]);
+
+  const handleCopyAlbumLink = useCallback(
+    async (album: EventAlbum): Promise<boolean> => {
+      const isStarterPreview = !shareSlugFromUrl && isPreviewingShare;
+      const effectiveShareId = shareSlugFromUrl || (page.isPublicShared ? page.shareId : '');
+      const includeShare = !isStarterPreview && Boolean(effectiveShareId);
+      const url = buildAlbumDirectUrl(window.location.origin, window.location.pathname, album.id, {
+        shareId: effectiveShareId,
+        includeShare,
+        preview: isStarterPreview,
+      });
+      const copied = await copyTextToClipboard(url);
+      if (copied) {
+        setStatusBanner({
+          type: 'success',
+          text: isStarterPreview
+            ? `Direct preview link copied for "${album.title}".`
+            : includeShare
+              ? `Direct link copied for "${album.title}". Approved team members can open it after signing in with Google.`
+              : `Direct link copied for "${album.title}" (owner-only until Protected Sharing is enabled).`,
+        });
+      } else {
+        setStatusBanner({
+          type: 'info',
+          text: `Copy this direct album link: ${url}`,
+        });
+      }
+      return copied;
+    },
+    [isPreviewingShare, page.isPublicShared, page.shareId, shareSlugFromUrl]
+  );
+
   const handleSelectTab = (tab: AppTab) => {
     if (tab === 'activity' && !canViewActivity) return;
     setActiveTab(tab);
@@ -3583,6 +3656,7 @@ export default function App() {
               setEditingAlbum(alb);
               setEventModalOpen(true);
             }}
+            onCopyAlbumLink={handleCopyAlbumLink}
             onTrackActivity={trackActivity}
           />
         ) : activeTab === 'albums' ? (
@@ -4622,6 +4696,7 @@ export default function App() {
                           onRequestDeleteAlbum={(alb) =>
                             setPendingConfirm({ kind: 'delete-album', album: alb })
                           }
+                          onCopyAlbumLink={handleCopyAlbumLink}
                         />
                       );
                     })}
