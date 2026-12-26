@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CircleHelp, Eye, FolderOpen, LogOut, Pencil, Printer, RefreshCw, Search, Share2, Upload } from 'lucide-react';
+import { CircleHelp, Download, Eye, FolderOpen, LogOut, Pencil, Printer, RefreshCw, Search, Share2, Upload, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { AppTab, NgoPage } from '../types';
 import { getPageCoverImageUrls } from '../utils/reportLogic';
+import { usePWAInstall } from '../utils/usePWAInstall';
 import type { ThemeMode } from '../utils/theme';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { ResilientPhoto } from './ResilientPhoto';
@@ -69,6 +70,8 @@ export function PageProfileHeader({
   );
   const coverKey = coverImageUrls.join('\u0001');
   const [activeCoverIndex, setActiveCoverIndex] = useState(0);
+  const [showIOSInstallHelp, setShowIOSInstallHelp] = useState(false);
+  const { isInstallable, isIOSInstallable, promptInstall } = usePWAInstall();
 
   useEffect(() => {
     setActiveCoverIndex(0);
@@ -219,6 +222,23 @@ export function PageProfileHeader({
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 pb-1">
               {onToggleTheme && (
                 <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
+              )}
+              {(isInstallable || isIOSInstallable) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isInstallable) {
+                      void promptInstall();
+                    } else {
+                      setShowIOSInstallHelp(true);
+                    }
+                  }}
+                  aria-label="Install app on your device"
+                  className="btn-glass inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[var(--color-slate-navy)] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Download className="w-4 h-4 text-[var(--color-emerald-glow)]" aria-hidden="true" />
+                  <span>Install App</span>
+                </button>
               )}
               <button
                 type="button"
@@ -477,6 +497,55 @@ export function PageProfileHeader({
           </select>
         </div>
       </div>
+      {showIOSInstallHelp && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ios-install-title"
+          className="fixed inset-0 z-50 glass-modal-backdrop flex items-center justify-center p-4"
+        >
+          <div className="glass-modal-panel rounded-2xl max-w-md w-full overflow-hidden p-5 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="ios-install-title" className="font-serif text-lg font-semibold text-[var(--color-slate-navy-ink)]">
+                  Install {page.name}
+                </h2>
+                <p className="mt-1 text-xs text-[var(--color-slate-navy-muted)]">
+                  Save this field archive to your iPhone or iPad Home Screen for quick access.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowIOSInstallHelp(false)}
+                aria-label="Close install instructions"
+                className="p-1.5 text-[var(--color-slate-navy-muted)] hover:text-[var(--color-slate-navy-ink)] rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <ol className="space-y-2 text-xs text-[var(--color-slate-navy-ink)] leading-relaxed list-decimal pl-4">
+              <li>
+                Open this page in <strong>Safari</strong>, then tap the <strong>Share</strong> icon in the toolbar.
+              </li>
+              <li>
+                Scroll down and choose <strong>Add to Home Screen</strong>.
+              </li>
+              <li>
+                Tap <strong>Add</strong> in the top-right corner to place the icon on your device.
+              </li>
+            </ol>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowIOSInstallHelp(false)}
+                className="btn-gradient-navy px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

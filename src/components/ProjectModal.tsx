@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, CheckCircle2, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
 import type {
   CommunityFocalPerson,
   FocalPersonStatus,
@@ -8,7 +8,7 @@ import type {
   ProjectStatus,
   ProjectTeamMember,
 } from '../types';
-import { generateSafeId, validateProjectInput } from '../utils/reportLogic';
+import { formatCurrencyUsd, generateSafeId, validateProjectInput } from '../utils/reportLogic';
 import { ProfileAvatar, ProfilePhotoPicker } from './ProfileAvatar';
 
 interface ProjectModalProps {
@@ -52,6 +52,9 @@ export function ProjectModal({
   const [location, setLocation] = useState('');
   const [status, setStatus] = useState<ProjectStatus>('Active');
   const [targetBeneficiaries, setTargetBeneficiaries] = useState('0');
+  const [plannedBudgetUsd, setPlannedBudgetUsd] = useState('0');
+  const [securedFundingUsd, setSecuredFundingUsd] = useState('0');
+  const [donorName, setDonorName] = useState('');
   const [description, setDescription] = useState('');
   const [focalRaisingApproach, setFocalRaisingApproach] = useState('');
   const [teamMembers, setTeamMembers] = useState<ProjectTeamMember[]>([]);
@@ -91,6 +94,9 @@ export function ProjectModal({
       setLocation(editingProject.location);
       setStatus(editingProject.status);
       setTargetBeneficiaries(String(editingProject.targetBeneficiaries ?? 0));
+      setPlannedBudgetUsd(String(editingProject.plannedBudgetUsd ?? 0));
+      setSecuredFundingUsd(String(editingProject.securedFundingUsd ?? 0));
+      setDonorName(editingProject.donorName ?? '');
       setDescription(editingProject.description);
       setFocalRaisingApproach(editingProject.focalRaisingApproach ?? '');
       setTeamMembers(editingProject.teamMembers ?? []);
@@ -114,6 +120,9 @@ export function ProjectModal({
       setLocation('');
       setStatus('Active');
       setTargetBeneficiaries('0');
+      setPlannedBudgetUsd('0');
+      setSecuredFundingUsd('0');
+      setDonorName('');
       setDescription('');
       setFocalRaisingApproach('');
       setTeamMembers([]);
@@ -142,6 +151,8 @@ export function ProjectModal({
 
   const buildInputPayload = (): ProjectFormInput => {
     const parsedTarget = Number(targetBeneficiaries || 0);
+    const parsedPlanned = Number(plannedBudgetUsd || 0);
+    const parsedSecured = Number(securedFundingUsd || 0);
     return {
       name: name.trim(),
       code: code.trim(),
@@ -152,6 +163,9 @@ export function ProjectModal({
       location: location.trim(),
       status,
       targetBeneficiaries: Number.isNaN(parsedTarget) ? -1 : parsedTarget,
+      plannedBudgetUsd: Number.isNaN(parsedPlanned) ? -1 : parsedPlanned,
+      securedFundingUsd: Number.isNaN(parsedSecured) ? -1 : parsedSecured,
+      donorName: donorName.trim(),
       description: description.trim(),
       focalRaisingApproach: focalRaisingApproach.trim(),
       teamMembers: teamMembers.filter((m) => m.name.trim().length > 0),
@@ -431,6 +445,91 @@ export function ProjectModal({
               className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
             />
           </div>
+
+          {/* Budget & Donor Allocation */}
+          {(() => {
+            const numericPlanned = Math.max(0, Number(plannedBudgetUsd || 0) || 0);
+            const numericSecured = Math.max(0, Number(securedFundingUsd || 0) || 0);
+            const gapUsd = Math.max(0, numericPlanned - numericSecured);
+            const coveragePct =
+              numericPlanned > 0 ? Math.min(100, Math.round((numericSecured / numericPlanned) * 100)) : null;
+
+            return (
+              <div className="glass-subcard rounded-2xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--color-slate-navy)]">
+                    Budget &amp; Donor Allocation (Optional)
+                  </span>
+                  {numericPlanned > 0 && (
+                    <span
+                      className={`inline-flex items-center gap-1 text-xs font-semibold tabular-nums ${
+                        gapUsd > 0
+                          ? 'text-amber-800 dark:text-amber-300'
+                          : 'text-emerald-800 dark:text-emerald-300'
+                      }`}
+                    >
+                      {gapUsd > 0 ? (
+                        <>
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>Funding Gap: {formatCurrencyUsd(gapUsd)} ({coveragePct}% secured)</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>Fully Funded ({coveragePct}% secured)</span>
+                        </>
+                      )}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label htmlFor="project-donor" className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                      Donor / Grant Partner
+                    </label>
+                    <input
+                      id="project-donor"
+                      type="text"
+                      value={donorName}
+                      onChange={(e) => setDonorName(e.target.value)}
+                      placeholder="e.g., Bluewell Rotary Grant"
+                      maxLength={140}
+                      className="glass-input w-full px-3 py-2 text-xs rounded-xl focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="project-planned-budget" className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                      Planned Budget (USD)
+                    </label>
+                    <input
+                      id="project-planned-budget"
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={plannedBudgetUsd}
+                      onChange={(e) => setPlannedBudgetUsd(e.target.value)}
+                      className="glass-input w-full px-3 py-2 text-xs rounded-xl tabular-nums focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="project-secured-funding" className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                      Secured Funding (USD)
+                    </label>
+                    <input
+                      id="project-secured-funding"
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={securedFundingUsd}
+                      onChange={(e) => setSecuredFundingUsd(e.target.value)}
+                      className="glass-input w-full px-3 py-2 text-xs rounded-xl tabular-nums focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Coordinator Team Members & Community Focal People Section */}
           <div className="glass-subcard rounded-2xl p-4 space-y-3">

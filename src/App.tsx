@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowUpRight,
   Calendar,
   ChevronDown,
@@ -104,11 +105,13 @@ import type {
 import {
   computeAnnualSummaryStats,
   computeArchiveOverview,
+  computeBudgetAndDonorSummary,
   computeScopedProjectTargetBreakdown,
   appSheetImageReference,
   annualTargetId,
   buildAlbumDirectUrl,
   diffSyncedRecords,
+  formatCurrencyUsd,
   hasSyncedRecordChanged,
   filterAndSortAlbums,
   formatViewerSignInError,
@@ -119,6 +122,7 @@ import {
   isProvenOutcomeStatus,
   isUnresolvedAppSheetPhoto,
   mergePulledAlbumsWithExisting,
+  mergePulledProjectsWithExisting,
   normalizeCoverImageUrls,
   normalizeFollowUpStatus,
   parseAlbumIdFromSearch,
@@ -1452,6 +1456,11 @@ export default function App() {
     [projects, albums, photos, yearFilter, monthFilter, programFilter, page.annualTargets]
   );
 
+  const sidebarBudgetSummary = useMemo(
+    () => computeBudgetAndDonorSummary(projects, periodAlbumsForSidebar, programFilter),
+    [projects, periodAlbumsForSidebar, programFilter]
+  );
+
   const selectedMonthLabel = useMemo(
     () => MONTH_FILTER_OPTIONS.find((month) => month.value === monthFilter)?.label ?? null,
     [monthFilter]
@@ -2438,6 +2447,11 @@ export default function App() {
       setLastSyncedAt(syncTimestamp);
 
       if (result.hasData) {
+        const pulledProjects = mergePulledProjectsWithExisting(
+          projectsRef.current,
+          result.projects,
+          result.projectHeaderRow ?? []
+        );
         const pulledAlbums = mergePulledAlbumsWithExisting(
           albumsRef.current,
           result.albums,
@@ -2449,7 +2463,7 @@ export default function App() {
           photosRef.current,
           acceptedPhotos,
           projectsRef.current,
-          result.projects
+          pulledProjects
         );
 
         if (currentUser && isCurrentWorkspaceCloudSynced) {
@@ -2463,7 +2477,7 @@ export default function App() {
             await upsertPhotoDoc(currentUser.uid, ph);
           }
         }
-        if (diff.changedProjects.length > 0) setProjects(result.projects);
+        if (diff.changedProjects.length > 0) setProjects(pulledProjects);
         if (diff.changedAlbums.length > 0) setAlbums(pulledAlbums);
         if (diff.changedPhotos.length > 0) setPhotos(acceptedPhotos);
 
@@ -2490,7 +2504,7 @@ export default function App() {
         if (!options.silent) {
           setStatusBanner({
             type: 'success',
-            text: `Linked & loaded ${result.projects.length} project(s), ${pulledAlbums.length} event(s), ${acceptedPhotos.length} photo(s), and ${result.annualTargets.length} annual target(s) from Google Sheets.${sheetDuplicates.length > 0 ? ` ${sheetDuplicates.length} exact duplicate photo(s) were kept in the Sheet but not added to the website.` : ''}`,
+            text: `Linked & loaded ${pulledProjects.length} project(s), ${pulledAlbums.length} event(s), ${acceptedPhotos.length} photo(s), and ${result.annualTargets.length} annual target(s) from Google Sheets.${sheetDuplicates.length > 0 ? ` ${sheetDuplicates.length} exact duplicate photo(s) were kept in the Sheet but not added to the website.` : ''}`,
           });
         } else if (sheetDuplicates.length > 0) {
           setStatusBanner({
@@ -4037,6 +4051,32 @@ export default function App() {
                                       : `No annual target set for ${yearFilter}`}
                                 </p>
                               )}
+                              {((proj.plannedBudgetUsd ?? 0) > 0 || (proj.securedFundingUsd ?? 0) > 0) && (() => {
+                                const planned = Math.max(0, proj.plannedBudgetUsd ?? 0);
+                                const secured = Math.max(0, proj.securedFundingUsd ?? 0);
+                                const gap = Math.max(0, planned - secured);
+                                return (
+                                  <p
+                                    className={`text-[10px] leading-snug flex items-center gap-1 tabular-nums ${
+                                      isSelected
+                                        ? gap > 0
+                                          ? 'text-amber-200 font-semibold'
+                                          : 'text-emerald-200'
+                                        : gap > 0
+                                          ? 'text-amber-800 dark:text-amber-300 font-semibold'
+                                          : 'text-[var(--color-slate-navy-muted)]'
+                                    }`}
+                                  >
+                                    {gap > 0 && <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                                    <span className="truncate">
+                                      {gap > 0
+                                        ? `Gap: ${formatCurrencyUsd(gap)}`
+                                        : `Funded ${formatCurrencyUsd(secured)}`}
+                                      {proj.donorName?.trim() ? ` · ${proj.donorName.trim()}` : ''}
+                                    </span>
+                                  </p>
+                                );
+                              })()}
                             </div>
                           </button>
                           {!isViewOnly && (
@@ -4389,6 +4429,28 @@ export default function App() {
                       {sidebarTargetSummary.totalTargetedProjects}{' '}
                       {sidebarTargetSummary.totalTargetedProjects === 1 ? 'project' : 'projects'}
                     </p>
+                  </div>
+                )}
+                {(sidebarBudgetSummary.totalPlannedBudgetUsd > 0 ||
+                  sidebarBudgetSummary.totalSecuredFundingUsd > 0 ||
+                  sidebarBudgetSummary.totalSpentUsd > 0) && (
+                  <div className="mt-3.5 pt-3 border-t border-[var(--color-ivory-border)] space-y-1 tabular-nums text-xs">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-semibold text-[var(--color-slate-navy)]">Budget &amp; Spend</span>
+                      <span className="font-semibold text-[var(--color-slate-navy-ink)]">
+                        {formatCurrencyUsd(sidebarBudgetSummary.totalSpentUsd)} spent
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--color-slate-navy-muted)]">
+                      {formatCurrencyUsd(sidebarBudgetSummary.totalSecuredFundingUsd)} secured of{' '}
+                      {formatCurrencyUsd(sidebarBudgetSummary.totalPlannedBudgetUsd)} planned
+                    </p>
+                    {sidebarBudgetSummary.totalFundingGapUsd > 0 && (
+                      <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                        <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>Funding Gap: {formatCurrencyUsd(sidebarBudgetSummary.totalFundingGapUsd)}</span>
+                      </p>
+                    )}
                   </div>
                 )}
                   </div>

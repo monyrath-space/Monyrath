@@ -18,6 +18,8 @@ import {
 import type { ActivityAction, ActivityTargetType, AlbumPhoto, EventAlbum, NgoPage } from '../types';
 import {
   computeSingleAlbumReportSummary,
+  formatCurrencyUsd,
+  formatEventDemographicsLabel,
   formatEventReachLabel,
   formatReadableDate,
   isProvenOutcomeStatus,
@@ -380,6 +382,43 @@ export function AlbumReportView({
             </p>
           </div>
         </div>
+
+        {(formatEventDemographicsLabel(album) ||
+          (album.amountSpentUsd ?? 0) > 0 ||
+          album.donorSource?.trim()) && (
+          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3.5 print:grid-cols-2">
+            {formatEventDemographicsLabel(album) && (
+              <div className="glass-subcard rounded-xl px-4 py-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-slate-navy)]">
+                  Gender, Age &amp; Inclusion Disaggregation
+                </p>
+                <p className="mt-1 text-xs sm:text-[13px] font-medium text-[var(--color-slate-navy-ink)] tabular-nums">
+                  {formatEventDemographicsLabel(album)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)]">
+                  Children, Youth &amp; PwD counts may overlap with Female / Male totals.
+                </p>
+              </div>
+            )}
+            {((album.amountSpentUsd ?? 0) > 0 || album.donorSource?.trim()) && (
+              <div className="glass-subcard rounded-xl px-4 py-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-slate-navy)]">
+                  Event Expenditure &amp; Funding Source
+                </p>
+                <p className="mt-1 text-xs sm:text-[13px] font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                  {(album.amountSpentUsd ?? 0) > 0
+                    ? `Field Spend: ${formatCurrencyUsd(album.amountSpentUsd ?? 0)}`
+                    : 'Expenditure not recorded'}
+                </p>
+                {album.donorSource?.trim() && (
+                  <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)]">
+                    Grant / Donor: {album.donorSource.trim()}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Full Un-truncated Field Narrative & Outcome Observed */}
         <div className="mt-7 pb-7 border-b border-[var(--color-ivory-border)] space-y-6">

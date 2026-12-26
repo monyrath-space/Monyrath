@@ -1,6 +1,6 @@
 // Minimal safe service worker: caches only same-origin static shell files.
 // Never caches Firebase, Google Drive, Google Sheets, OAuth, or private archive API responses.
-const CACHE_NAME = 'ngo-field-update-shell-v1';
+const CACHE_NAME = 'ngo-field-update-shell-v2';
 
 const BLOCKED_HOST_PATTERNS = [
   'googleapis.com',
@@ -29,7 +29,21 @@ function shouldBypassCache(request) {
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['./', './manifest.webmanifest']).catch(() => undefined))
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        cache
+          .addAll([
+            './',
+            './manifest.webmanifest',
+            './icon.svg',
+            './apple-touch-icon.png',
+            './pwa-192x192.png',
+            './pwa-512x512.png',
+            './pwa-maskable-512x512.png',
+          ])
+          .catch(() => undefined)
+      )
   );
 });
 

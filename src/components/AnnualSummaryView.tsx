@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowUpRight,
+  CheckCircle2,
   Download,
   FileSpreadsheet,
   FileText,
@@ -21,9 +23,12 @@ import {
   computeAnnualNarrativeSummary,
   computeAnnualSummaryStats,
   computeArchiveOverview,
+  computeBudgetAndDonorSummary,
   computeScopedProjectTargetBreakdown,
   escapeHtml,
   filterAndSortAlbums,
+  formatCurrencyUsd,
+  formatEventDemographicsLabel,
   formatEventReachLabel,
   formatReadableDate,
   getAvailableYears,
@@ -146,6 +151,11 @@ export function AnnualSummaryView({
     [reportAlbums, projects, photos]
   );
 
+  const budgetSummary = useMemo(
+    () => computeBudgetAndDonorSummary(projects, reportAlbums, selectedProgram),
+    [projects, reportAlbums, selectedProgram]
+  );
+
   const coordinatorProfiles = useMemo(() => {
     const all = buildCoordinatorProfiles(projects, albums, photos, selectedYear);
     if (selectedProgram === 'all') return all;
@@ -236,17 +246,19 @@ export function AnnualSummaryView({
 </head>
 <body>
 <h1>${escapeHtml(page.name)} — ${escapeHtml(periodTitle)} Annual Field Narrative</h1>
-<p class="meta">${escapeHtml(page.headquarters)} · ${stats.totalEvents} Events · ${stats.outcomeSummary.provenResultsCount} Proven Community Results (${stats.outcomeSummary.provenResultsRatePct}%) · ${stats.totalPhotos} Photos · ${stats.totalBeneficiaries.toLocaleString()} Unique Reached${stats.totalReturningParticipants > 0 ? ` · ${stats.totalReturningParticipants.toLocaleString()} Returning` : ''}${overallTargetSummary.totalTargetBeneficiaries > 0 ? ` · Target: ${overallTargetSummary.targetedActualBeneficiaries.toLocaleString()}/${overallTargetSummary.totalTargetBeneficiaries.toLocaleString()} (${overallTargetSummary.overallProgressPct}%)` : ''}</p>
+<p class="meta">${escapeHtml(page.headquarters)} · ${stats.totalEvents} Events · ${stats.outcomeSummary.provenResultsCount} Proven Community Results (${stats.outcomeSummary.provenResultsRatePct}%) · ${stats.totalPhotos} Photos · ${stats.totalBeneficiaries.toLocaleString()} Unique Reached${stats.totalReturningParticipants > 0 ? ` · ${stats.totalReturningParticipants.toLocaleString()} Returning` : ''}${overallTargetSummary.totalTargetBeneficiaries > 0 ? ` · Target: ${overallTargetSummary.targetedActualBeneficiaries.toLocaleString()}/${overallTargetSummary.totalTargetBeneficiaries.toLocaleString()} (${overallTargetSummary.overallProgressPct}%)` : ''}${stats.demographics.eventsWithBreakdown > 0 ? ` · Disaggregation: ${stats.demographics.femaleCount.toLocaleString()} Female, ${stats.demographics.maleCount.toLocaleString()} Male, ${stats.demographics.childrenCount.toLocaleString()} Children, ${stats.demographics.youthCount.toLocaleString()} Youth, ${stats.demographics.pwdCount.toLocaleString()} PwD` : ''}${budgetSummary.totalPlannedBudgetUsd > 0 || budgetSummary.totalSpentUsd > 0 ? ` · Budget Planned: ${escapeHtml(formatCurrencyUsd(budgetSummary.totalPlannedBudgetUsd))}, Secured: ${escapeHtml(formatCurrencyUsd(budgetSummary.totalSecuredFundingUsd))}, Spent: ${escapeHtml(formatCurrencyUsd(budgetSummary.totalSpentUsd))}${budgetSummary.totalFundingGapUsd > 0 ? `, Funding Gap: ${escapeHtml(formatCurrencyUsd(budgetSummary.totalFundingGapUsd))}` : ''}` : ''}</p>
 <p class="lead">${escapeHtml(narrative.narrativeParagraph)}</p>
 <p>${escapeHtml(page.mission)}</p>
 <p class="meta">${escapeHtml(page.reportingNote?.trim() || archiveOverview.defaultReportingNote)}</p>
 ${reportAlbums
   .map((alb, idx) => {
     const reach = formatEventReachLabel(alb);
+    const demo = formatEventDemographicsLabel(alb);
+    const spent = (alb.amountSpentUsd ?? 0) > 0 ? `Spent ${formatCurrencyUsd(alb.amountSpentUsd ?? 0)}` : '';
     const statusLabel = normalizeFollowUpStatus(alb.followUpStatus);
     const outcomeNote = (alb.outcomeObserved ?? '').trim();
     return `<div class="chapter">
-  <p class="meta">EVENT ${String(idx + 1).padStart(2, '0')} · ${escapeHtml(alb.program)} · ${escapeHtml(formatReadableDate(alb.eventDate))} · ${escapeHtml(alb.place)}${reach ? ` · ${escapeHtml(reach)}` : ''} · ${escapeHtml(statusLabel)}</p>
+  <p class="meta">EVENT ${String(idx + 1).padStart(2, '0')} · ${escapeHtml(alb.program)} · ${escapeHtml(formatReadableDate(alb.eventDate))} · ${escapeHtml(alb.place)}${reach ? ` · ${escapeHtml(reach)}` : ''}${demo ? ` · ${escapeHtml(demo)}` : ''}${spent ? ` · ${escapeHtml(spent)}` : ''} · ${escapeHtml(statusLabel)}</p>
   <h2>${escapeHtml(alb.title)}</h2>
   <p>${escapeHtml(alb.description)}</p>
   ${outcomeNote ? `<p><strong>Outcome / Change Observed:</strong> ${escapeHtml(outcomeNote)}</p>` : ''}
@@ -767,6 +779,95 @@ ${reportAlbums
           );
         })()}
 
+        {/* 2C. Reach Disaggregation (Gender, Age & Inclusion) */}
+        {stats.demographics.eventsWithBreakdown > 0 && (() => {
+          const d = stats.demographics;
+          const genderSum = d.femaleCount + d.maleCount;
+          const femalePct = genderSum > 0 ? Math.round((d.femaleCount / genderSum) * 100) : 0;
+          const malePct = genderSum > 0 ? 100 - femalePct : 0;
+
+          return (
+            <div className="pt-6 border-t border-[var(--color-ivory-border)] space-y-4 print-avoid-break">
+              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
+                <div>
+                  <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
+                    Reach Disaggregation (Gender, Age &amp; Inclusion)
+                  </h3>
+                  <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5 tabular-nums">
+                    Reported across {d.eventsWithBreakdown} of {stats.totalEvents}{' '}
+                    {stats.totalEvents === 1 ? 'event' : 'events'} · Age and disability categories can overlap with gender
+                  </p>
+                </div>
+                {genderSum > 0 && (
+                  <span className="text-xs font-semibold text-[var(--color-slate-navy)] tabular-nums shrink-0">
+                    Gender ratio: {femalePct}% Female · {malePct}% Male
+                  </span>
+                )}
+              </div>
+
+              {genderSum > 0 && (
+                <div className="space-y-1.5">
+                  <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-[var(--color-forest-soft)]">
+                    <div
+                      className="h-full bg-[var(--color-muted-crimson)] transition-all duration-300"
+                      style={{ width: `${femalePct}%` }}
+                      title={`Female: ${d.femaleCount.toLocaleString()} (${femalePct}%)`}
+                    />
+                    <div
+                      className="h-full bg-[var(--color-slate-navy)] transition-all duration-300"
+                      style={{ width: `${malePct}%` }}
+                      title={`Male: ${d.maleCount.toLocaleString()} (${malePct}%)`}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 print:grid-cols-5">
+                <div className="glass-subcard rounded-xl px-4 py-3">
+                  <p className="text-[11px] font-semibold text-[var(--color-muted-crimson-dark)]">Female</p>
+                  <p className="mt-1 font-serif text-xl sm:text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                    {d.femaleCount.toLocaleString()}
+                  </p>
+                  {genderSum > 0 && (
+                    <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)] tabular-nums">
+                      {femalePct}% of gender split
+                    </p>
+                  )}
+                </div>
+                <div className="glass-subcard rounded-xl px-4 py-3">
+                  <p className="text-[11px] font-semibold text-[var(--color-slate-navy)]">Male</p>
+                  <p className="mt-1 font-serif text-xl sm:text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                    {d.maleCount.toLocaleString()}
+                  </p>
+                  {genderSum > 0 && (
+                    <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)] tabular-nums">
+                      {malePct}% of gender split
+                    </p>
+                  )}
+                </div>
+                <div className="glass-subcard rounded-xl px-4 py-3">
+                  <p className="text-[11px] font-semibold text-[var(--color-slate-navy)]">Children (&lt;15)</p>
+                  <p className="mt-1 font-serif text-xl sm:text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                    {d.childrenCount.toLocaleString()}
+                  </p>
+                </div>
+                <div className="glass-subcard rounded-xl px-4 py-3">
+                  <p className="text-[11px] font-semibold text-[var(--color-slate-navy)]">Youth (15–24)</p>
+                  <p className="mt-1 font-serif text-xl sm:text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                    {d.youthCount.toLocaleString()}
+                  </p>
+                </div>
+                <div className="glass-subcard rounded-xl px-4 py-3 col-span-2 sm:col-span-1">
+                  <p className="text-[11px] font-semibold text-[var(--color-slate-navy)]">Persons with Disabilities</p>
+                  <p className="mt-1 font-serif text-xl sm:text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                    {d.pwdCount.toLocaleString()}
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* 3. Program Impact & Activity Highlights (Target vs. Actual + Paired Photos) */}
         {projectProgress.length > 0 && (
           <div className="pt-6 border-t border-[var(--color-ivory-border)] space-y-4 print-avoid-break">
@@ -922,6 +1023,229 @@ ${reportAlbums
             </div>
           </div>
         )}
+
+        {/* 3A2. Budget Execution & Donor Funding Gaps */}
+        {(budgetSummary.totalPlannedBudgetUsd > 0 ||
+          budgetSummary.totalSecuredFundingUsd > 0 ||
+          budgetSummary.totalSpentUsd > 0 ||
+          budgetSummary.donorBreakdown.length > 0) && (() => {
+          const visibleBudgetProjects = budgetSummary.projectBreakdown.filter(
+            (row) =>
+              row.plannedBudgetUsd > 0 ||
+              row.securedFundingUsd > 0 ||
+              row.spentUsd > 0 ||
+              Boolean(row.donorName)
+          );
+
+          return (
+            <div className="pt-6 border-t border-[var(--color-ivory-border)] space-y-5 print-avoid-break">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h3 className="font-serif text-lg font-semibold text-[var(--color-slate-navy)]">
+                    Budget Execution &amp; Donor Funding Gaps
+                  </h3>
+                  <p className="text-xs text-[var(--color-slate-navy-muted)] mt-0.5">
+                    Compares planned project budgets, secured donor grants, and actual event expenditure in the field
+                  </p>
+                </div>
+                {budgetSummary.totalFundingGapUsd > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 tabular-nums shrink-0">
+                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Total Funding Gap: {formatCurrencyUsd(budgetSummary.totalFundingGapUsd)}</span>
+                  </span>
+                ) : budgetSummary.totalPlannedBudgetUsd > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 shrink-0">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>All Active Budgets Funded</span>
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 print:grid-cols-4">
+                <div className="glass-subcard rounded-xl px-4 py-3.5">
+                  <p className="text-xs font-medium text-[var(--color-slate-navy-muted)]">Planned Budget</p>
+                  <p className="mt-1 font-serif text-xl sm:text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                    {formatCurrencyUsd(budgetSummary.totalPlannedBudgetUsd)}
+                  </p>
+                </div>
+                <div className="glass-subcard rounded-xl px-4 py-3.5">
+                  <p className="text-xs font-medium text-[var(--color-slate-navy-muted)]">Secured Funding</p>
+                  <p className="mt-1 font-serif text-xl sm:text-2xl font-semibold text-[var(--color-slate-navy)] tabular-nums">
+                    {formatCurrencyUsd(budgetSummary.totalSecuredFundingUsd)}
+                  </p>
+                </div>
+                <div className="glass-subcard rounded-xl px-4 py-3.5">
+                  <p className="text-xs font-medium text-[var(--color-slate-navy-muted)]">Actual Field Spend</p>
+                  <p className="mt-1 font-serif text-xl sm:text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                    {formatCurrencyUsd(budgetSummary.totalSpentUsd)}
+                  </p>
+                  {budgetSummary.totalSecuredFundingUsd > 0 && (
+                    <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)] tabular-nums">
+                      {Math.round((budgetSummary.totalSpentUsd / budgetSummary.totalSecuredFundingUsd) * 100)}% of secured used
+                    </p>
+                  )}
+                </div>
+                <div
+                  className={`rounded-xl border px-4 py-3.5 ${
+                    budgetSummary.totalFundingGapUsd > 0
+                      ? 'border-amber-200/80 dark:border-amber-400/30 bg-amber-50/75 dark:bg-amber-950/40'
+                      : 'border-emerald-200/80 dark:border-emerald-400/30 bg-emerald-50/70 dark:bg-emerald-950/40'
+                  }`}
+                >
+                  <p
+                    className={`text-xs font-semibold ${
+                      budgetSummary.totalFundingGapUsd > 0
+                        ? 'text-amber-900 dark:text-amber-300'
+                        : 'text-emerald-900 dark:text-emerald-300'
+                    }`}
+                  >
+                    {budgetSummary.totalFundingGapUsd > 0 ? 'Unfunded Gap' : 'Unspent Secured'}
+                  </p>
+                  <p className="mt-1 font-serif text-xl sm:text-2xl font-semibold text-[var(--color-slate-navy-ink)] tabular-nums">
+                    {budgetSummary.totalFundingGapUsd > 0
+                      ? formatCurrencyUsd(budgetSummary.totalFundingGapUsd)
+                      : formatCurrencyUsd(Math.max(0, budgetSummary.totalSecuredFundingUsd - budgetSummary.totalSpentUsd))}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[var(--color-slate-navy-muted)]">
+                    {budgetSummary.totalFundingGapUsd > 0 ? 'needs donor commitment' : 'available for field delivery'}
+                  </p>
+                </div>
+              </div>
+
+              {visibleBudgetProjects.length > 0 && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                  {visibleBudgetProjects.map((row) => {
+                    const spendPct =
+                      row.plannedBudgetUsd > 0
+                        ? Math.min(100, Math.round((row.spentUsd / row.plannedBudgetUsd) * 100))
+                        : row.securedFundingUsd > 0
+                          ? Math.min(100, Math.round((row.spentUsd / row.securedFundingUsd) * 100))
+                          : 0;
+                    const isOverBudget = row.plannedBudgetUsd > 0 && row.remainingBudgetUsd < 0;
+                    const hasGap = row.fundingGapUsd > 0;
+
+                    return (
+                      <div key={`budget_${row.projectName}`} className="glass-subcard rounded-xl p-4 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h4 className="font-serif text-sm sm:text-base font-semibold text-[var(--color-slate-navy-ink)] truncate">
+                              {row.projectName}
+                            </h4>
+                            <p className="text-[11px] text-[var(--color-slate-navy-muted)] truncate">
+                              {row.donorName ? `Donor / Grant: ${row.donorName}` : 'No primary grant assigned'}
+                            </p>
+                          </div>
+                          {isOverBudget ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 dark:text-red-300 tabular-nums shrink-0">
+                              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Over Budget {formatCurrencyUsd(Math.abs(row.remainingBudgetUsd))}</span>
+                            </span>
+                          ) : hasGap ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 tabular-nums shrink-0">
+                              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Gap {formatCurrencyUsd(row.fundingGapUsd)}</span>
+                            </span>
+                          ) : row.plannedBudgetUsd > 0 ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 shrink-0">
+                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Funded</span>
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
+                          <div>
+                            <span className="block text-[10px] text-[var(--color-slate-navy-muted)]">Planned</span>
+                            <span className="font-semibold text-[var(--color-slate-navy-ink)]">
+                              {formatCurrencyUsd(row.plannedBudgetUsd)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-[var(--color-slate-navy-muted)]">Secured</span>
+                            <span className="font-semibold text-[var(--color-slate-navy)]">
+                              {formatCurrencyUsd(row.securedFundingUsd)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-[var(--color-slate-navy-muted)]">Spent</span>
+                            <span className="font-semibold text-[var(--color-slate-navy-ink)]">
+                              {formatCurrencyUsd(row.spentUsd)}
+                            </span>
+                          </div>
+                        </div>
+
+                        {(row.plannedBudgetUsd > 0 || row.securedFundingUsd > 0) && (
+                          <div className="h-1.5 w-full rounded-full overflow-hidden bg-[var(--color-forest-soft)]">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                isOverBudget
+                                  ? 'bg-red-600'
+                                  : hasGap
+                                    ? 'bg-amber-500'
+                                    : 'bg-emerald-600'
+                              }`}
+                              style={{ width: `${spendPct}%` }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {budgetSummary.donorBreakdown.length > 0 && (
+                <div className="overflow-x-auto rounded-xl border border-[var(--color-ivory-border)]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[var(--color-ivory-soft)] text-[var(--color-slate-navy)] font-semibold">
+                      <tr>
+                        <th className="py-2.5 px-3.5">Donor / Grant Allocation</th>
+                        <th className="py-2.5 px-3 text-right">Projects</th>
+                        <th className="py-2.5 px-3 text-right">Events</th>
+                        <th className="py-2.5 px-3 text-right">Secured</th>
+                        <th className="py-2.5 px-3 text-right">Spent</th>
+                        <th className="py-2.5 px-3.5 text-right">Remaining</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--color-ivory-border)]">
+                      {budgetSummary.donorBreakdown.map((donor) => {
+                        const remaining = donor.securedFundingUsd - donor.spentUsd;
+                        return (
+                          <tr key={donor.donorName}>
+                            <td className="py-2.5 px-3.5 font-semibold text-[var(--color-slate-navy-ink)]">
+                              {donor.donorName}
+                            </td>
+                            <td className="py-2.5 px-3 text-right tabular-nums text-[var(--color-slate-navy-muted)]">
+                              {donor.projectsCount}
+                            </td>
+                            <td className="py-2.5 px-3 text-right tabular-nums text-[var(--color-slate-navy-muted)]">
+                              {donor.eventsCount}
+                            </td>
+                            <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[var(--color-slate-navy)]">
+                              {formatCurrencyUsd(donor.securedFundingUsd)}
+                            </td>
+                            <td className="py-2.5 px-3 text-right tabular-nums text-[var(--color-slate-navy-ink)]">
+                              {formatCurrencyUsd(donor.spentUsd)}
+                            </td>
+                            <td
+                              className={`py-2.5 px-3.5 text-right tabular-nums font-semibold ${
+                                remaining < 0
+                                  ? 'text-red-700 dark:text-red-300'
+                                  : 'text-emerald-800 dark:text-emerald-300'
+                              }`}
+                            >
+                              {formatCurrencyUsd(remaining)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* 3B. Field Coordinators, Teams & Community Focal People Raised */}
         {coordinatorProfiles.some(
@@ -1173,6 +1497,20 @@ ${reportAlbums
                                   <span aria-hidden="true">·</span>
                                   <span className="font-medium text-[var(--color-slate-navy-ink)] tabular-nums">
                                     {formatEventReachLabel(album)}
+                                  </span>
+                                </>
+                              )}
+                              {formatEventDemographicsLabel(album) && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="tabular-nums">{formatEventDemographicsLabel(album)}</span>
+                                </>
+                              )}
+                              {(album.amountSpentUsd ?? 0) > 0 && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="tabular-nums">
+                                    Spent {formatCurrencyUsd(album.amountSpentUsd ?? 0)}
                                   </span>
                                 </>
                               )}

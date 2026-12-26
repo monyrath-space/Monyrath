@@ -32,6 +32,8 @@ import {
   extractSpreadsheetId,
   FOLLOW_UP_STATUS_GUIDE,
   FOLLOW_UP_STATUS_OPTIONS,
+  formatCurrencyUsd,
+  formatEventDemographicsLabel,
   formatEventReachLabel,
   formatReadableDate,
   isProvenOutcomeStatus,
@@ -239,6 +241,9 @@ export function SheetDataWorkspace({
       location: p.location,
       status: p.status,
       targetBeneficiaries: p.targetBeneficiaries,
+      plannedBudgetUsd: p.plannedBudgetUsd ?? 0,
+      securedFundingUsd: p.securedFundingUsd ?? 0,
+      donorName: p.donorName ?? '',
       description: p.description,
       focalRaisingApproach: p.focalRaisingApproach ?? '',
       teamMembers: p.teamMembers ?? [],
@@ -274,6 +279,13 @@ export function SheetDataWorkspace({
       program: a.program,
       beneficiariesCount: a.beneficiariesCount,
       returningParticipants: a.returningParticipants ?? 0,
+      femaleCount: a.femaleCount ?? 0,
+      maleCount: a.maleCount ?? 0,
+      childrenCount: a.childrenCount ?? 0,
+      youthCount: a.youthCount ?? 0,
+      pwdCount: a.pwdCount ?? 0,
+      amountSpentUsd: a.amountSpentUsd ?? 0,
+      donorSource: a.donorSource ?? '',
       followUpStatus: normalizeFollowUpStatus(a.followUpStatus),
       outcomeObserved: a.outcomeObserved ?? '',
       description: a.description,
@@ -884,6 +896,9 @@ export function SheetDataWorkspace({
                     <th className="py-3 px-3">Status</th>
                     <th className="py-3 px-3 text-right">Actual / Target</th>
                     <th className="py-3 px-3 text-right">Target People</th>
+                    <th className="py-3 px-3">Donor / Grant</th>
+                    <th className="py-3 px-3 text-right">Planned (USD)</th>
+                    <th className="py-3 px-3 text-right">Secured (USD)</th>
                     <th className="py-3 px-4">Description</th>
                     <th className="sticky right-0 bg-[var(--color-navy-solid)] border-l border-white/15 py-3 px-4 text-right">Actions</th>
                   </tr>
@@ -959,6 +974,51 @@ export function SheetDataWorkspace({
                                   setProjDraft({
                                     ...projDraft,
                                     targetBeneficiaries: Math.max(0, Number(e.target.value || 0)),
+                                  })
+                                }
+                                className="glass-input w-24 px-2.5 py-1.5 text-xs text-right tabular-nums rounded-lg focus:outline-none"
+                              />
+                            </td>
+                            <td className="p-2.5">
+                              <input
+                                type="text"
+                                aria-label="Edit donor name"
+                                value={projDraft.donorName ?? ''}
+                                onChange={(e) =>
+                                  setProjDraft({ ...projDraft, donorName: e.target.value })
+                                }
+                                maxLength={140}
+                                placeholder="Donor / Grant"
+                                className="glass-input w-full min-w-[130px] px-2.5 py-1.5 text-xs rounded-lg focus:outline-none"
+                              />
+                            </td>
+                            <td className="p-2.5">
+                              <input
+                                type="number"
+                                min={0}
+                                step="any"
+                                aria-label="Edit planned budget USD"
+                                value={projDraft.plannedBudgetUsd ?? 0}
+                                onChange={(e) =>
+                                  setProjDraft({
+                                    ...projDraft,
+                                    plannedBudgetUsd: Math.max(0, Number(e.target.value || 0)),
+                                  })
+                                }
+                                className="glass-input w-24 px-2.5 py-1.5 text-xs text-right tabular-nums rounded-lg focus:outline-none"
+                              />
+                            </td>
+                            <td className="p-2.5">
+                              <input
+                                type="number"
+                                min={0}
+                                step="any"
+                                aria-label="Edit secured funding USD"
+                                value={projDraft.securedFundingUsd ?? 0}
+                                onChange={(e) =>
+                                  setProjDraft({
+                                    ...projDraft,
+                                    securedFundingUsd: Math.max(0, Number(e.target.value || 0)),
                                   })
                                 }
                                 className="glass-input w-24 px-2.5 py-1.5 text-xs text-right tabular-nums rounded-lg focus:outline-none"
@@ -1054,6 +1114,19 @@ export function SheetDataWorkspace({
                             <td className="py-3 px-3 text-right tabular-nums text-[var(--color-slate-navy-ink)]">
                               {proj.targetBeneficiaries.toLocaleString()}
                             </td>
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-ink)]">
+                              {proj.donorName?.trim() || '—'}
+                            </td>
+                            <td className="py-3 px-3 text-right tabular-nums text-[var(--color-slate-navy-ink)]">
+                              {(proj.plannedBudgetUsd ?? 0) > 0
+                                ? formatCurrencyUsd(proj.plannedBudgetUsd ?? 0)
+                                : '—'}
+                            </td>
+                            <td className="py-3 px-3 text-right tabular-nums text-[var(--color-slate-navy)]">
+                              {(proj.securedFundingUsd ?? 0) > 0
+                                ? formatCurrencyUsd(proj.securedFundingUsd ?? 0)
+                                : '—'}
+                            </td>
                             <td className="py-3 px-4 text-[var(--color-slate-navy-muted)] max-w-xs truncate">
                               {proj.description || '—'}
                             </td>
@@ -1110,6 +1183,9 @@ export function SheetDataWorkspace({
                     <th className="py-3 px-3">Place</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">New / Unique</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">Returning</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Breakdown (F/M/C/Y/PwD)</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">Spent (USD)</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Donor Source</th>
                     <th className="py-3 px-3 text-right whitespace-nowrap">Photos</th>
                     <th className="py-3 px-3 whitespace-nowrap">Follow-Up Status</th>
                     <th className="py-3 px-3">Outcome Observed</th>
@@ -1203,6 +1279,91 @@ export function SheetDataWorkspace({
                                   })
                                 }
                                 className="glass-input w-20 px-2 py-1.5 text-xs text-right tabular-nums rounded-lg focus:outline-none"
+                              />
+                            </td>
+                            <td className="p-2.5">
+                              <div className="grid grid-cols-5 gap-1 min-w-[230px]">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  title="Female"
+                                  aria-label="Edit female count"
+                                  value={albumDraft.femaleCount ?? 0}
+                                  onChange={(e) =>
+                                    setAlbumDraft({ ...albumDraft, femaleCount: Math.max(0, Number(e.target.value || 0)) })
+                                  }
+                                  className="glass-input px-1.5 py-1 text-[11px] text-right tabular-nums rounded focus:outline-none"
+                                />
+                                <input
+                                  type="number"
+                                  min={0}
+                                  title="Male"
+                                  aria-label="Edit male count"
+                                  value={albumDraft.maleCount ?? 0}
+                                  onChange={(e) =>
+                                    setAlbumDraft({ ...albumDraft, maleCount: Math.max(0, Number(e.target.value || 0)) })
+                                  }
+                                  className="glass-input px-1.5 py-1 text-[11px] text-right tabular-nums rounded focus:outline-none"
+                                />
+                                <input
+                                  type="number"
+                                  min={0}
+                                  title="Children"
+                                  aria-label="Edit children count"
+                                  value={albumDraft.childrenCount ?? 0}
+                                  onChange={(e) =>
+                                    setAlbumDraft({ ...albumDraft, childrenCount: Math.max(0, Number(e.target.value || 0)) })
+                                  }
+                                  className="glass-input px-1.5 py-1 text-[11px] text-right tabular-nums rounded focus:outline-none"
+                                />
+                                <input
+                                  type="number"
+                                  min={0}
+                                  title="Youth"
+                                  aria-label="Edit youth count"
+                                  value={albumDraft.youthCount ?? 0}
+                                  onChange={(e) =>
+                                    setAlbumDraft({ ...albumDraft, youthCount: Math.max(0, Number(e.target.value || 0)) })
+                                  }
+                                  className="glass-input px-1.5 py-1 text-[11px] text-right tabular-nums rounded focus:outline-none"
+                                />
+                                <input
+                                  type="number"
+                                  min={0}
+                                  title="PwD"
+                                  aria-label="Edit PwD count"
+                                  value={albumDraft.pwdCount ?? 0}
+                                  onChange={(e) =>
+                                    setAlbumDraft({ ...albumDraft, pwdCount: Math.max(0, Number(e.target.value || 0)) })
+                                  }
+                                  className="glass-input px-1.5 py-1 text-[11px] text-right tabular-nums rounded focus:outline-none"
+                                />
+                              </div>
+                            </td>
+                            <td className="p-2.5">
+                              <input
+                                type="number"
+                                min={0}
+                                step="any"
+                                aria-label="Edit amount spent USD"
+                                value={albumDraft.amountSpentUsd ?? 0}
+                                onChange={(e) =>
+                                  setAlbumDraft({ ...albumDraft, amountSpentUsd: Math.max(0, Number(e.target.value || 0)) })
+                                }
+                                className="glass-input w-24 px-2 py-1.5 text-xs text-right tabular-nums rounded-lg focus:outline-none"
+                              />
+                            </td>
+                            <td className="p-2.5">
+                              <input
+                                type="text"
+                                aria-label="Edit donor source"
+                                value={albumDraft.donorSource ?? ''}
+                                onChange={(e) =>
+                                  setAlbumDraft({ ...albumDraft, donorSource: e.target.value })
+                                }
+                                maxLength={140}
+                                placeholder="Donor source"
+                                className="glass-input w-full min-w-[120px] px-2 py-1.5 text-xs rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-2.5 text-right tabular-nums text-xs text-[var(--color-slate-navy-muted)] whitespace-nowrap">
@@ -1311,6 +1472,17 @@ export function SheetDataWorkspace({
                             </td>
                             <td className="py-3 px-3 text-right tabular-nums text-[var(--color-slate-navy-muted)]">
                               {(alb.returningParticipants ?? 0).toLocaleString()}
+                            </td>
+                            <td className="py-3 px-3 text-xs tabular-nums text-[var(--color-slate-navy-muted)] whitespace-nowrap">
+                              {formatEventDemographicsLabel(alb) || '—'}
+                            </td>
+                            <td className="py-3 px-3 text-right tabular-nums text-[var(--color-slate-navy-ink)] whitespace-nowrap">
+                              {(alb.amountSpentUsd ?? 0) > 0
+                                ? formatCurrencyUsd(alb.amountSpentUsd ?? 0)
+                                : '—'}
+                            </td>
+                            <td className="py-3 px-3 text-[var(--color-slate-navy-muted)] whitespace-nowrap">
+                              {alb.donorSource?.trim() || '—'}
                             </td>
                             <td className="py-3 px-3 text-right tabular-nums text-[var(--color-slate-navy-ink)] font-medium">
                               {livePhotoCount}

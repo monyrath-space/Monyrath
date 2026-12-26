@@ -14,7 +14,7 @@ import {
 import { SEED_ALBUMS, SEED_PHOTOS } from '../data/seedData';
 
 test('inferFriendlyIcon selects warm friendly icons matching NGO program domains', () => {
-  assert.equal(inferFriendlyIcon('Clean Water', 'Kumi Borehole'), 'water');
+  assert.equal(inferFriendlyIcon('Clean Water', 'Bakong Borehole'), 'water');
   assert.equal(inferFriendlyIcon('Community Health', 'Lugania Pavilion'), 'health');
   assert.equal(inferFriendlyIcon('Agroforestry', 'Highland Plot'), 'sprout');
   assert.equal(inferFriendlyIcon('Rural Literacy', 'Kampong Cham Riverbank Primary School'), 'school');
@@ -50,9 +50,9 @@ test('hydrateFieldMapPins preserves dragged coordinates, custom icon URLs, and l
     showMetrics: false,
     pins: [
       {
-        id: 'pin_kumi',
-        place: 'Kumi District, Sector 4 Village Square',
-        label: 'Kumi Water Hub',
+        id: 'pin_bakong',
+        place: 'Bakong District, Village 4 Square',
+        label: 'Bakong Water Hub',
         subtitle: '95 households served',
         icon: 'solar',
         customIconUrl: sampleData,
@@ -82,16 +82,16 @@ test('hydrateFieldMapPins preserves dragged coordinates, custom icon URLs, and l
   const pins = hydrateFieldMapPins(parsed, SEED_ALBUMS, SEED_PHOTOS);
 
   assert.equal(pins.length, 5);
-  const kumi = pins.find((p) => p.place === 'Kumi District, Sector 4 Village Square');
-  assert.ok(kumi);
-  assert.equal(kumi.label, 'Kumi Water Hub');
-  assert.equal(kumi.icon, 'solar');
-  assert.equal(kumi.customIconUrl, sampleData);
-  assert.equal(kumi.x, 77.5);
-  assert.equal(kumi.y, 28.4);
-  assert.equal(kumi.eventsCount, 1);
-  assert.equal(kumi.photosCount, 2);
-  assert.equal(kumi.beneficiariesCount, 420);
+  const bakong = pins.find((p) => p.place === 'Bakong District, Village 4 Square');
+  assert.ok(bakong);
+  assert.equal(bakong.label, 'Bakong Water Hub');
+  assert.equal(bakong.icon, 'solar');
+  assert.equal(bakong.customIconUrl, sampleData);
+  assert.equal(bakong.x, 77.5);
+  assert.equal(bakong.y, 28.4);
+  assert.equal(bakong.eventsCount, 1);
+  assert.equal(bakong.photosCount, 2);
+  assert.equal(bakong.beneficiariesCount, 420);
 
   const customHub = pins.find((p) => p.id === 'pin_custom_hq');
   assert.ok(customHub);

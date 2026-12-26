@@ -84,6 +84,9 @@ export interface NgoProject {
   location: string;
   status: ProjectStatus;
   targetBeneficiaries: number;
+  plannedBudgetUsd?: number;
+  securedFundingUsd?: number;
+  donorName?: string;
   description: string;
   focalRaisingApproach?: string;
   teamMembers?: ProjectTeamMember[];
@@ -110,6 +113,13 @@ export interface EventAlbum {
   program: string;
   beneficiariesCount: number;
   returningParticipants?: number;
+  femaleCount?: number;
+  maleCount?: number;
+  childrenCount?: number;
+  youthCount?: number;
+  pwdCount?: number;
+  amountSpentUsd?: number;
+  donorSource?: string;
   followUpStatus?: FollowUpStatus;
   outcomeObserved?: string;
   driveFolderId: string;
@@ -186,6 +196,58 @@ export interface GeographicHierarchyBreakdown {
   provinces: string[];
 }
 
+export interface DemographicsTotals {
+  eventsWithBreakdown: number;
+  totalEvents: number;
+  femaleCount: number;
+  maleCount: number;
+  genderReportedTotal: number;
+  childrenCount: number;
+  youthCount: number;
+  pwdCount: number;
+  totalAttendance: number;
+}
+
+export interface ProjectBudgetBreakdownRow {
+  projectId: string;
+  projectName: string;
+  projectCode: string;
+  donorName: string;
+  plannedBudgetUsd: number;
+  securedFundingUsd: number;
+  fundingGapUsd: number;
+  spentUsd: number;
+  remainingBudgetUsd: number;
+  overspentUsd: number;
+  utilizationPct: number | null;
+  fundingCoveragePct: number | null;
+  status: 'Funded' | 'Funding Gap' | 'Over Budget' | 'Unbudgeted';
+}
+
+export interface DonorAllocationRow {
+  donorName: string;
+  projectsCount: number;
+  eventsCount: number;
+  securedFundingUsd: number;
+  spentUsd: number;
+  remainingUsd: number;
+}
+
+export interface BudgetDonorSummary {
+  totalPlannedBudgetUsd: number;
+  totalSecuredFundingUsd: number;
+  totalFundingGapUsd: number;
+  totalSpentUsd: number;
+  totalRemainingBudgetUsd: number;
+  totalOverspentUsd: number;
+  overallUtilizationPct: number | null;
+  overallFundingCoveragePct: number | null;
+  projectsWithGapCount: number;
+  projectsOverBudgetCount: number;
+  projectBreakdown: ProjectBudgetBreakdownRow[];
+  donorBreakdown: DonorAllocationRow[];
+}
+
 export interface AnnualSummaryStats {
   totalEvents: number;
   totalPhotos: number;
@@ -193,7 +255,9 @@ export interface AnnualSummaryStats {
   totalBeneficiaries: number;
   totalReturningParticipants: number;
   totalAttendance: number;
+  totalSpentUsd: number;
   places: string[];
+  demographics: DemographicsTotals;
   outcomeSummary: OutcomeBreakdownStats;
   programBreakdown: Array<{
     program: string;
@@ -212,6 +276,13 @@ export interface AlbumFormInput {
   program: string;
   beneficiariesCount: number;
   returningParticipants?: number;
+  femaleCount?: number;
+  maleCount?: number;
+  childrenCount?: number;
+  youthCount?: number;
+  pwdCount?: number;
+  amountSpentUsd?: number;
+  donorSource?: string;
   followUpStatus?: FollowUpStatus;
   outcomeObserved?: string;
 }
@@ -226,6 +297,9 @@ export interface ProjectFormInput {
   location: string;
   status: ProjectStatus;
   targetBeneficiaries: number;
+  plannedBudgetUsd?: number;
+  securedFundingUsd?: number;
+  donorName?: string;
   description: string;
   focalRaisingApproach?: string;
   teamMembers?: ProjectTeamMember[];

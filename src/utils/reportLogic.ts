@@ -6,7 +6,10 @@ import type {
   AlbumFormInput,
   AlbumPhoto,
   AnnualSummaryStats,
+  BudgetDonorSummary,
   CommunityFocalPerson,
+  DemographicsTotals,
+  DonorAllocationRow,
   EventAlbum,
   FocalPersonStatus,
   FollowUpStatus,
@@ -15,6 +18,7 @@ import type {
   NgoProject,
   OutcomeBreakdownStats,
   ParsedPlaceHierarchy,
+  ProjectBudgetBreakdownRow,
   ProjectFormInput,
   ProjectStatus,
   ProjectTeamMember,
@@ -117,6 +121,11 @@ export function getAlbumFormCompletenessHints(input: {
   place: string;
   beneficiariesCount: number;
   returningParticipants?: number;
+  femaleCount?: number;
+  maleCount?: number;
+  childrenCount?: number;
+  youthCount?: number;
+  pwdCount?: number;
   followUpStatus?: FollowUpStatus;
   outcomeObserved?: string;
 }): string[] {
@@ -128,6 +137,9 @@ export function getAlbumFormCompletenessHints(input: {
   const returningCount = Number.isFinite(input.returningParticipants ?? 0)
     ? input.returningParticipants ?? 0
     : 0;
+  const totalAttendance = Math.max(0, newCount) + Math.max(0, returningCount);
+  const femaleCount = Number.isFinite(input.femaleCount ?? 0) ? Math.max(0, input.femaleCount ?? 0) : 0;
+  const maleCount = Number.isFinite(input.maleCount ?? 0) ? Math.max(0, input.maleCount ?? 0) : 0;
 
   if (trimmedPlace.length > 0 && !trimmedPlace.includes(',')) {
     hints.push(
@@ -137,6 +149,11 @@ export function getAlbumFormCompletenessHints(input: {
   if (newCount <= 0 && returningCount <= 0) {
     hints.push(
       'Attendance check: Both New / Unique Reached and Returning Participants are 0. Confirm no headcount was missed.'
+    );
+  }
+  if (totalAttendance > 0 && femaleCount + maleCount > totalAttendance) {
+    hints.push(
+      `Disaggregation check: Female (${femaleCount.toLocaleString()}) + Male (${maleCount.toLocaleString()}) exceeds Total Attendance (${totalAttendance.toLocaleString()}).`
     );
   }
   if (status === 'Activity Completed' && outcome.length >= 5) {
@@ -526,6 +543,280 @@ export function filterAndSortAlbums(
     .sort((a, b) => b.eventDate.localeCompare(a.eventDate));
 }
 
+export function computeDemographicsTotals(albums: EventAlbum[]): DemographicsTotals {
+  let eventsWithBreakdown = 0;
+  let femaleCount = 0;
+  let maleCount = 0;
+  let childrenCount = 0;
+  let youthCount = 0;
+  let pwdCount = 0;
+  let totalAttendance = 0;
+
+  for (const album of albums) {
+    const f = Number.isFinite(album.femaleCount) ? Math.max(0, Math.round(album.femaleCount!)) : 0;
+    const m = Number.isFinite(album.maleCount) ? Math.max(0, Math.round(album.maleCount!)) : 0;
+    const c = Number.isFinite(album.childrenCount) ? Math.max(0, Math.round(album.childrenCount!)) : 0;
+    const y = Number.isFinite(album.youthCount) ? Math.max(0, Math.round(album.youthCount!)) : 0;
+    const p = Number.isFinite(album.pwdCount) ? Math.max(0, Math.round(album.pwdCount!)) : 0;
+    const ben = Number.isFinite(album.beneficiariesCount) ? Math.max(0, Math.round(album.beneficiariesCount)) : 0;
+    const ret = Number.isFinite(album.returningParticipants)
+      ? Math.max(0, Math.round(album.returningParticipants!))
+      : 0;
+
+    if (f > 0 || m > 0 || c > 0 || y > 0 || p > 0) {
+      eventsWithBreakdown += 1;
+    }
+    femaleCount += f;
+    maleCount += m;
+    childrenCount += c;
+    youthCount += y;
+    pwdCount += p;
+    totalAttendance += ben + ret;
+  }
+
+  return {
+    eventsWithBreakdown,
+    totalEvents: albums.length,
+    femaleCount,
+    maleCount,
+    genderReportedTotal: femaleCount + maleCount,
+    childrenCount,
+    youthCount,
+    pwdCount,
+    totalAttendance,
+  };
+}
+
+function sanitizeUsdAmount(raw: unknown): number {
+  const num = Number(raw ?? 0);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.round(num * 100) / 100;
+}
+
+export function formatCurrencyUsd(amount: number | undefined): string {
+  const clean = Number.isFinite(amount) ? Math.round((amount ?? 0) * 100) / 100 : 0;
+  const hasCents = Math.abs(clean % 1) > 0.001;
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0,
+  }).format(clean);
+}
+
+export function computeBudgetAndDonorSummary(
+  projects: NgoProject[],
+  albums: EventAlbum[],
+  year: string = 'all',
+  program: string = 'all',
+  month: string = 'all'
+): BudgetDonorSummary {
+  const filteredAlbums = filterAndSortAlbums(
+    albums,
+    { year, month, program, query: '' },
+    projects
+  );
+  const projectByKey = buildProjectLookup(projects);
+  const targetProgramKey =
+    program !== 'all'
+      ? resolveCanonicalProgramName(program, projects).toLowerCase()
+      : null;
+  const scopedProjects =
+    targetProgramKey === null
+      ? projects
+      : projects.filter((p) => p.name.trim().toLowerCase() === targetProgramKey);
+
+  const spentByProjectKey = new Map<string, { displayName: string; spentUsd: number }>();
+  for (const alb of filteredAlbums) {
+    const spent = sanitizeUsdAmount(alb.amountSpentUsd);
+    const rawProgram = alb.program.trim() || 'General Field Work';
+    const matched = projectByKey.get(rawProgram.toLowerCase()) ?? null;
+    const key = matched ? matched.name.trim().toLowerCase() : rawProgram.toLowerCase();
+    const prev = spentByProjectKey.get(key) ?? {
+      displayName: matched?.name.trim() || rawProgram,
+      spentUsd: 0,
+    };
+    prev.spentUsd = Math.round((prev.spentUsd + spent) * 100) / 100;
+    spentByProjectKey.set(key, prev);
+  }
+
+  const projectBreakdown: ProjectBudgetBreakdownRow[] = [];
+  const coveredProjectKeys = new Set<string>();
+
+  for (const proj of scopedProjects) {
+    const key = proj.name.trim().toLowerCase();
+    if (!key) continue;
+    coveredProjectKeys.add(key);
+    const plannedBudgetUsd = sanitizeUsdAmount(proj.plannedBudgetUsd);
+    const securedFundingUsd = sanitizeUsdAmount(proj.securedFundingUsd);
+    const fundingGapUsd = Math.round(Math.max(0, plannedBudgetUsd - securedFundingUsd) * 100) / 100;
+    const spentUsd = spentByProjectKey.get(key)?.spentUsd ?? 0;
+    const budgetBasis = plannedBudgetUsd > 0 ? plannedBudgetUsd : securedFundingUsd;
+    const remainingBudgetUsd =
+      budgetBasis > 0 ? Math.round(Math.max(0, budgetBasis - spentUsd) * 100) / 100 : 0;
+    const overspentUsd =
+      budgetBasis > 0 ? Math.round(Math.max(0, spentUsd - budgetBasis) * 100) / 100 : 0;
+    const utilizationPct = budgetBasis > 0 ? Math.round((spentUsd / budgetBasis) * 100) : null;
+    const fundingCoveragePct =
+      plannedBudgetUsd > 0 ? Math.round((securedFundingUsd / plannedBudgetUsd) * 100) : null;
+
+    let status: ProjectBudgetBreakdownRow['status'] = 'Unbudgeted';
+    if (overspentUsd > 0) status = 'Over Budget';
+    else if (fundingGapUsd > 0) status = 'Funding Gap';
+    else if (plannedBudgetUsd > 0 || securedFundingUsd > 0 || spentUsd > 0) status = 'Funded';
+
+    projectBreakdown.push({
+      projectId: proj.id,
+      projectName: proj.name.trim(),
+      projectCode: proj.code.trim(),
+      donorName: (proj.donorName ?? '').trim(),
+      plannedBudgetUsd,
+      securedFundingUsd,
+      fundingGapUsd,
+      spentUsd,
+      remainingBudgetUsd,
+      overspentUsd,
+      utilizationPct,
+      fundingCoveragePct,
+      status,
+    });
+  }
+
+  for (const [key, entry] of spentByProjectKey.entries()) {
+    if (coveredProjectKeys.has(key) || entry.spentUsd <= 0) continue;
+    projectBreakdown.push({
+      projectId: '',
+      projectName: entry.displayName,
+      projectCode: '',
+      donorName: '',
+      plannedBudgetUsd: 0,
+      securedFundingUsd: 0,
+      fundingGapUsd: 0,
+      spentUsd: entry.spentUsd,
+      remainingBudgetUsd: 0,
+      overspentUsd: 0,
+      utilizationPct: null,
+      fundingCoveragePct: null,
+      status: 'Funded',
+    });
+  }
+
+  projectBreakdown.sort(
+    (a, b) =>
+      b.fundingGapUsd - a.fundingGapUsd ||
+      b.plannedBudgetUsd - a.plannedBudgetUsd ||
+      b.spentUsd - a.spentUsd ||
+      a.projectName.localeCompare(b.projectName)
+  );
+
+  const donorBuckets = new Map<
+    string,
+    {
+      donorName: string;
+      projectsCount: number;
+      eventsCount: number;
+      securedFundingUsd: number;
+      spentUsd: number;
+    }
+  >();
+
+  for (const proj of scopedProjects) {
+    const donorLabel = (proj.donorName ?? '').trim();
+    const secured = sanitizeUsdAmount(proj.securedFundingUsd);
+    if (!donorLabel && secured <= 0) continue;
+    const key = (donorLabel || 'Unassigned / General Fund').toLowerCase();
+    const bucket = donorBuckets.get(key) ?? {
+      donorName: donorLabel || 'Unassigned / General Fund',
+      projectsCount: 0,
+      eventsCount: 0,
+      securedFundingUsd: 0,
+      spentUsd: 0,
+    };
+    bucket.projectsCount += 1;
+    bucket.securedFundingUsd = Math.round((bucket.securedFundingUsd + secured) * 100) / 100;
+    donorBuckets.set(key, bucket);
+  }
+
+  for (const alb of filteredAlbums) {
+    const spent = sanitizeUsdAmount(alb.amountSpentUsd);
+    const matchedProj = projectByKey.get((alb.program ?? '').trim().toLowerCase()) ?? null;
+    const donorLabel =
+      (alb.donorSource ?? '').trim() ||
+      (matchedProj?.donorName ?? '').trim() ||
+      '';
+    if (!donorLabel && spent <= 0) continue;
+    const displayDonor = donorLabel || 'Unassigned / General Fund';
+    const key = displayDonor.toLowerCase();
+    const bucket = donorBuckets.get(key) ?? {
+      donorName: displayDonor,
+      projectsCount: 0,
+      eventsCount: 0,
+      securedFundingUsd: 0,
+      spentUsd: 0,
+    };
+    bucket.eventsCount += 1;
+    bucket.spentUsd = Math.round((bucket.spentUsd + spent) * 100) / 100;
+    donorBuckets.set(key, bucket);
+  }
+
+  const donorBreakdown: DonorAllocationRow[] = Array.from(donorBuckets.values())
+    .map((entry) => ({
+      donorName: entry.donorName,
+      projectsCount: entry.projectsCount,
+      eventsCount: entry.eventsCount,
+      securedFundingUsd: entry.securedFundingUsd,
+      spentUsd: entry.spentUsd,
+      remainingUsd: Math.round((entry.securedFundingUsd - entry.spentUsd) * 100) / 100,
+    }))
+    .sort(
+      (a, b) =>
+        Math.max(b.securedFundingUsd, b.spentUsd) - Math.max(a.securedFundingUsd, a.spentUsd) ||
+        a.donorName.localeCompare(b.donorName)
+    );
+
+  const totalPlannedBudgetUsd = Math.round(
+    projectBreakdown.reduce((acc, row) => acc + row.plannedBudgetUsd, 0) * 100
+  ) / 100;
+  const totalSecuredFundingUsd = Math.round(
+    projectBreakdown.reduce((acc, row) => acc + row.securedFundingUsd, 0) * 100
+  ) / 100;
+  const totalFundingGapUsd = Math.round(
+    projectBreakdown.reduce((acc, row) => acc + row.fundingGapUsd, 0) * 100
+  ) / 100;
+  const totalSpentUsd = Math.round(
+    projectBreakdown.reduce((acc, row) => acc + row.spentUsd, 0) * 100
+  ) / 100;
+  const totalBudgetBasis =
+    totalPlannedBudgetUsd > 0 ? totalPlannedBudgetUsd : totalSecuredFundingUsd;
+  const totalRemainingBudgetUsd =
+    totalBudgetBasis > 0
+      ? Math.round(Math.max(0, totalBudgetBasis - totalSpentUsd) * 100) / 100
+      : 0;
+  const totalOverspentUsd =
+    totalBudgetBasis > 0
+      ? Math.round(Math.max(0, totalSpentUsd - totalBudgetBasis) * 100) / 100
+      : 0;
+
+  return {
+    totalPlannedBudgetUsd,
+    totalSecuredFundingUsd,
+    totalFundingGapUsd,
+    totalSpentUsd,
+    totalRemainingBudgetUsd,
+    totalOverspentUsd,
+    overallUtilizationPct:
+      totalBudgetBasis > 0 ? Math.round((totalSpentUsd / totalBudgetBasis) * 100) : null,
+    overallFundingCoveragePct:
+      totalPlannedBudgetUsd > 0
+        ? Math.round((totalSecuredFundingUsd / totalPlannedBudgetUsd) * 100)
+        : null,
+    projectsWithGapCount: projectBreakdown.filter((r) => r.fundingGapUsd > 0).length,
+    projectsOverBudgetCount: projectBreakdown.filter((r) => r.overspentUsd > 0).length,
+    projectBreakdown,
+    donorBreakdown,
+  };
+}
+
 export function computeAnnualSummaryStats(
   albums: EventAlbum[],
   photos: AlbumPhoto[],
@@ -561,6 +852,7 @@ export function computeAnnualSummaryStats(
 
   let totalBeneficiaries = 0;
   let totalReturningParticipants = 0;
+  let totalSpentUsd = 0;
   let activityOnlyCount = 0;
   let earlyChangeCount = 0;
   let verifiedOutcomeCount = 0;
@@ -583,6 +875,7 @@ export function computeAnnualSummaryStats(
       : 0;
     totalBeneficiaries += ben;
     totalReturningParticipants += ret;
+    totalSpentUsd = Math.round((totalSpentUsd + sanitizeUsdAmount(album.amountSpentUsd)) * 100) / 100;
 
     const status = normalizeFollowUpStatus(album.followUpStatus);
     if (status === 'Community Sustained') {
@@ -666,7 +959,9 @@ export function computeAnnualSummaryStats(
     totalBeneficiaries,
     totalReturningParticipants,
     totalAttendance: totalBeneficiaries + totalReturningParticipants,
+    totalSpentUsd,
     places: Array.from(placeSet).sort((a, b) => a.localeCompare(b)),
+    demographics: computeDemographicsTotals(filteredAlbums),
     outcomeSummary,
     programBreakdown,
   };
@@ -748,6 +1043,22 @@ export function validateAlbumInput(input: AlbumFormInput): string | null {
   ) {
     return 'Returning participants must be zero or a positive number.';
   }
+  const optionalNonNegCounts: Array<[number | undefined, string]> = [
+    [input.femaleCount, 'Female participants'],
+    [input.maleCount, 'Male participants'],
+    [input.childrenCount, 'Children'],
+    [input.youthCount, 'Youth'],
+    [input.pwdCount, 'Persons with disabilities (PwD)'],
+    [input.amountSpentUsd, 'Amount spent (USD)'],
+  ];
+  for (const [val, label] of optionalNonNegCounts) {
+    if (val !== undefined && (!Number.isFinite(val) || val < 0)) {
+      return `${label} must be zero or a positive number.`;
+    }
+  }
+  if ((input.donorSource ?? '').trim().length > 160) {
+    return 'Donor / grant source must be 160 characters or fewer.';
+  }
   if (
     input.followUpStatus !== undefined &&
     !VALID_FOLLOW_UP_STATUSES.has(input.followUpStatus)
@@ -787,6 +1098,21 @@ export function validateProjectInput(input: ProjectFormInput): string | null {
   }
   if (!Number.isFinite(input.targetBeneficiaries) || input.targetBeneficiaries < 0) {
     return 'Target people must be zero or a positive number.';
+  }
+  if (
+    input.plannedBudgetUsd !== undefined &&
+    (!Number.isFinite(input.plannedBudgetUsd) || input.plannedBudgetUsd < 0)
+  ) {
+    return 'Planned budget (USD) must be zero or a positive number.';
+  }
+  if (
+    input.securedFundingUsd !== undefined &&
+    (!Number.isFinite(input.securedFundingUsd) || input.securedFundingUsd < 0)
+  ) {
+    return 'Secured funding (USD) must be zero or a positive number.';
+  }
+  if ((input.donorName ?? '').trim().length > 240) {
+    return 'Donor / grant partner name must be 240 characters or fewer.';
   }
   if (input.description.trim().length > 1000) {
     return 'Project description must be 1,000 characters or fewer.';
@@ -1077,6 +1403,26 @@ export function formatEventReachLabel(
   return `${unique.toLocaleString()} new · ${returning.toLocaleString()} returning`;
 }
 
+export function formatEventDemographicsLabel(
+  album: Pick<EventAlbum, 'femaleCount' | 'maleCount' | 'childrenCount' | 'youthCount' | 'pwdCount'>
+): string {
+  const parts: string[] = [];
+  const female = Number.isFinite(album.femaleCount) ? Math.max(0, Math.round(album.femaleCount!)) : 0;
+  const male = Number.isFinite(album.maleCount) ? Math.max(0, Math.round(album.maleCount!)) : 0;
+  const children = Number.isFinite(album.childrenCount)
+    ? Math.max(0, Math.round(album.childrenCount!))
+    : 0;
+  const youth = Number.isFinite(album.youthCount) ? Math.max(0, Math.round(album.youthCount!)) : 0;
+  const pwd = Number.isFinite(album.pwdCount) ? Math.max(0, Math.round(album.pwdCount!)) : 0;
+
+  if (female > 0) parts.push(`${female.toLocaleString()} Female`);
+  if (male > 0) parts.push(`${male.toLocaleString()} Male`);
+  if (children > 0) parts.push(`${children.toLocaleString()} Children`);
+  if (youth > 0) parts.push(`${youth.toLocaleString()} Youth`);
+  if (pwd > 0) parts.push(`${pwd.toLocaleString()} PwD`);
+  return parts.join(' · ');
+}
+
 export function buildCsvReport(
   albums: EventAlbum[],
   photos: AlbumPhoto[],
@@ -1098,6 +1444,13 @@ export function buildCsvReport(
     'Outcome / Change Observed',
     'Description',
     'Google Drive Folder ID',
+    'Female',
+    'Male',
+    'Children',
+    'Youth',
+    'PwD',
+    'Amount Spent (USD)',
+    'Donor / Grant Source',
   ];
 
   const rows = [headers.map(escapeCsvCell).join(',')];
@@ -1122,6 +1475,13 @@ export function buildCsvReport(
         album.outcomeObserved?.trim() ?? '',
         album.description,
         album.driveFolderId || 'Local Archive',
+        Math.max(0, Math.round(album.femaleCount || 0)),
+        Math.max(0, Math.round(album.maleCount || 0)),
+        Math.max(0, Math.round(album.childrenCount || 0)),
+        Math.max(0, Math.round(album.youthCount || 0)),
+        Math.max(0, Math.round(album.pwdCount || 0)),
+        sanitizeUsdAmount(album.amountSpentUsd),
+        album.donorSource?.trim() ?? '',
       ]
         .map(escapeCsvCell)
         .join(',')
@@ -1661,6 +2021,10 @@ export const SHEET_HEADERS = {
     'teamMembersJson',
     'communityFocalPeopleJson',
     'coordinatorPhotoUrl',
+    // Appended to preserve existing Projects column positions [0..13].
+    'plannedBudgetUsd',
+    'securedFundingUsd',
+    'donorName',
   ],
   Events: [
     'id',
@@ -1682,6 +2046,14 @@ export const SHEET_HEADERS = {
     // Appended at the end so existing 12-column AppSheet views stay aligned.
     'followUpStatus',
     'outcomeObserved',
+    // Appended at the end for disaggregation and expenditure tracking [14..20].
+    'femaleCount',
+    'maleCount',
+    'childrenCount',
+    'youthCount',
+    'pwdCount',
+    'amountSpentUsd',
+    'donorSource',
   ],
   Photos: [
     'id',
@@ -1829,6 +2201,9 @@ export function projectsToRows(projects: NgoProject[]): string[][] {
               }))
             ),
         toSheetPhoto(p.coordinatorPhotoUrl),
+        String(sanitizeUsdAmount(p.plannedBudgetUsd)),
+        String(sanitizeUsdAmount(p.securedFundingUsd)),
+        (p.donorName ?? '').trim().slice(0, 240),
       ];
     }),
   ];
@@ -1882,6 +2257,13 @@ export function albumsToRows(
       a.submittedBy ?? '',
       normalizeFollowUpStatus(a.followUpStatus),
       (a.outcomeObserved ?? '').trim().slice(0, 1500),
+      String(Math.max(0, Math.round(a.femaleCount ?? 0))),
+      String(Math.max(0, Math.round(a.maleCount ?? 0))),
+      String(Math.max(0, Math.round(a.childrenCount ?? 0))),
+      String(Math.max(0, Math.round(a.youthCount ?? 0))),
+      String(Math.max(0, Math.round(a.pwdCount ?? 0))),
+      String(sanitizeUsdAmount(a.amountSpentUsd)),
+      (a.donorSource ?? '').trim().slice(0, 160),
     ]),
   ];
 }
@@ -2156,6 +2538,25 @@ export function rowsToProjects(rows: string[][], ownerId: string): NgoProject[] 
       12
     );
 
+    const rawPlannedBudget = readMappedCell(
+      r,
+      activeMap,
+      ['plannedbudgetusd', 'plannedbudget', 'budgetusd', 'budget', 'totalbudget'],
+      14
+    );
+    const rawSecuredFunding = readMappedCell(
+      r,
+      activeMap,
+      ['securedfundingusd', 'securedfunding', 'fundingusd', 'funding', 'grantamount'],
+      15
+    );
+    const rawDonorName = readMappedCell(
+      r,
+      activeMap,
+      ['donorname', 'donor', 'grantpartner', 'funder', 'donorpartner'],
+      16
+    );
+
     out.push({
       id,
       ownerId,
@@ -2189,6 +2590,9 @@ export function rowsToProjects(rows: string[][], ownerId: string): NgoProject[] 
       location: readMappedCell(r, activeMap, ['location', 'place', 'region'], 4).trim().slice(0, 180),
       status,
       targetBeneficiaries: Math.max(0, Number(rawTarget || 0) || 0),
+      plannedBudgetUsd: sanitizeUsdAmount(rawPlannedBudget),
+      securedFundingUsd: sanitizeUsdAmount(rawSecuredFunding),
+      donorName: rawDonorName.trim().slice(0, 240),
       description: readMappedCell(r, activeMap, ['description', 'notes', 'summary'], 7).trim().slice(0, 1000),
       focalRaisingApproach: readMappedCell(
         r,
@@ -2203,6 +2607,53 @@ export function rowsToProjects(rows: string[][], ownerId: string): NgoProject[] 
     });
   }
   return out;
+}
+
+export function mergePulledProjectsWithExisting(
+  existingProjects: NgoProject[],
+  pulledProjects: NgoProject[],
+  headerRow: string[] = []
+): NgoProject[] {
+  const existingById = new Map(existingProjects.map((p) => [p.id, p]));
+  const headerMap = buildHeaderIndexMap(headerRow);
+  const hasPlannedCol =
+    headerMap.has('plannedbudgetusd') ||
+    headerMap.has('plannedbudget') ||
+    headerMap.has('budgetusd') ||
+    headerMap.has('budget') ||
+    headerMap.has('totalbudget');
+  const hasSecuredCol =
+    headerMap.has('securedfundingusd') ||
+    headerMap.has('securedfunding') ||
+    headerMap.has('fundingusd') ||
+    headerMap.has('funding') ||
+    headerMap.has('grantamount');
+  const hasDonorCol =
+    headerMap.has('donorname') ||
+    headerMap.has('donor') ||
+    headerMap.has('grantpartner') ||
+    headerMap.has('funder') ||
+    headerMap.has('donorpartner');
+
+  return pulledProjects.map((pulled) => {
+    const prev = existingById.get(pulled.id);
+    if (!prev) return pulled;
+    return {
+      ...pulled,
+      plannedBudgetUsd:
+        hasPlannedCol || (pulled.plannedBudgetUsd ?? 0) > 0
+          ? sanitizeUsdAmount(pulled.plannedBudgetUsd)
+          : sanitizeUsdAmount(prev.plannedBudgetUsd),
+      securedFundingUsd:
+        hasSecuredCol || (pulled.securedFundingUsd ?? 0) > 0
+          ? sanitizeUsdAmount(pulled.securedFundingUsd)
+          : sanitizeUsdAmount(prev.securedFundingUsd),
+      donorName:
+        hasDonorCol || Boolean(pulled.donorName?.trim())
+          ? (pulled.donorName ?? '')
+          : (prev.donorName ?? ''),
+    };
+  });
 }
 
 const VALID_ANNUAL_TARGET_STATUSES = new Set<AnnualTargetStatus>(['Approved', 'Draft']);
@@ -2360,6 +2811,28 @@ export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
       ['outcomeobserved', 'outcome', 'changeobserved', 'communityoutcome', 'impact', 'result'],
       13
     );
+    const rawFemale = readMappedCell(r, activeMap, ['femalecount', 'female', 'women'], 14);
+    const rawMale = readMappedCell(r, activeMap, ['malecount', 'male', 'men'], 15);
+    const rawChildren = readMappedCell(r, activeMap, ['childrencount', 'children'], 16);
+    const rawYouth = readMappedCell(r, activeMap, ['youthcount', 'youth'], 17);
+    const rawPwd = readMappedCell(
+      r,
+      activeMap,
+      ['pwdcount', 'pwd', 'disabilities', 'personswithdisabilities'],
+      18
+    );
+    const rawAmountSpent = readMappedCell(
+      r,
+      activeMap,
+      ['amountspentusd', 'amountspent', 'spentusd', 'expenditure', 'costusd', 'cost'],
+      19
+    );
+    const rawDonorSource = readMappedCell(
+      r,
+      activeMap,
+      ['donorsource', 'donor', 'grant', 'fundingsource'],
+      20
+    );
 
     out.push({
       id,
@@ -2375,6 +2848,13 @@ export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
           .slice(0, 120) || 'Clean Water',
       beneficiariesCount: Math.max(0, Number(rawBeneficiaries || 0) || 0),
       returningParticipants: Math.max(0, Number(rawReturning || 0) || 0),
+      femaleCount: Math.max(0, Math.round(Number(rawFemale || 0) || 0)),
+      maleCount: Math.max(0, Math.round(Number(rawMale || 0) || 0)),
+      childrenCount: Math.max(0, Math.round(Number(rawChildren || 0) || 0)),
+      youthCount: Math.max(0, Math.round(Number(rawYouth || 0) || 0)),
+      pwdCount: Math.max(0, Math.round(Number(rawPwd || 0) || 0)),
+      amountSpentUsd: sanitizeUsdAmount(rawAmountSpent),
+      donorSource: rawDonorSource.trim().slice(0, 160),
       followUpStatus: normalizeFollowUpStatus(rawFollowUpStatus),
       outcomeObserved: rawOutcomeObserved.trim().slice(0, 1500),
       description:
@@ -2394,9 +2874,9 @@ export function rowsToAlbums(rows: string[][], ownerId: string): EventAlbum[] {
 }
 
 /**
- * When pulling from an older 12-column AppSheet Google Sheet that has not yet
- * received the appended followUpStatus / outcomeObserved columns, keep any
- * outcomes already saved in the website/Firestore instead of resetting them.
+ * When pulling from an older AppSheet Google Sheet that has not yet
+ * received the appended followUpStatus / outcomeObserved / disaggregation / spend columns,
+ * keep values already saved in the website/Firestore instead of resetting them.
  */
 export function mergePulledAlbumsWithExisting(
   existingAlbums: EventAlbum[],
@@ -2417,6 +2897,21 @@ export function mergePulledAlbumsWithExisting(
     headerMap.has('communityoutcome') ||
     headerMap.has('impact') ||
     headerMap.has('result');
+  const hasFemaleCol = headerMap.has('femalecount') || headerMap.has('female') || headerMap.has('women');
+  const hasMaleCol = headerMap.has('malecount') || headerMap.has('male') || headerMap.has('men');
+  const hasChildrenCol = headerMap.has('childrencount') || headerMap.has('children');
+  const hasYouthCol = headerMap.has('youthcount') || headerMap.has('youth');
+  const hasPwdCol = headerMap.has('pwdcount') || headerMap.has('pwd') || headerMap.has('disabilities');
+  const hasSpentCol =
+    headerMap.has('amountspentusd') ||
+    headerMap.has('amountspent') ||
+    headerMap.has('spentusd') ||
+    headerMap.has('expenditure');
+  const hasDonorCol =
+    headerMap.has('donorsource') ||
+    headerMap.has('donor') ||
+    headerMap.has('grant') ||
+    headerMap.has('fundingsource');
 
   return pulledAlbums.map((pulled) => {
     const prev = existingById.get(pulled.id);
@@ -2431,6 +2926,20 @@ export function mergePulledAlbumsWithExisting(
         hasOutcomeCol || Boolean(pulled.outcomeObserved?.trim())
           ? (pulled.outcomeObserved ?? '')
           : (prev.outcomeObserved ?? ''),
+      femaleCount: hasFemaleCol || (pulled.femaleCount ?? 0) > 0 ? (pulled.femaleCount ?? 0) : (prev.femaleCount ?? 0),
+      maleCount: hasMaleCol || (pulled.maleCount ?? 0) > 0 ? (pulled.maleCount ?? 0) : (prev.maleCount ?? 0),
+      childrenCount:
+        hasChildrenCol || (pulled.childrenCount ?? 0) > 0 ? (pulled.childrenCount ?? 0) : (prev.childrenCount ?? 0),
+      youthCount: hasYouthCol || (pulled.youthCount ?? 0) > 0 ? (pulled.youthCount ?? 0) : (prev.youthCount ?? 0),
+      pwdCount: hasPwdCol || (pulled.pwdCount ?? 0) > 0 ? (pulled.pwdCount ?? 0) : (prev.pwdCount ?? 0),
+      amountSpentUsd:
+        hasSpentCol || (pulled.amountSpentUsd ?? 0) > 0
+          ? sanitizeUsdAmount(pulled.amountSpentUsd)
+          : sanitizeUsdAmount(prev.amountSpentUsd),
+      donorSource:
+        hasDonorCol || Boolean(pulled.donorSource?.trim())
+          ? (pulled.donorSource ?? '')
+          : (prev.donorSource ?? ''),
     };
   });
 }

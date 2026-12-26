@@ -40,6 +40,13 @@ export function EventAlbumModal({
   const [newProjectName, setNewProjectName] = useState('');
   const [beneficiariesCount, setBeneficiariesCount] = useState('0');
   const [returningParticipants, setReturningParticipants] = useState('0');
+  const [femaleCount, setFemaleCount] = useState('0');
+  const [maleCount, setMaleCount] = useState('0');
+  const [childrenCount, setChildrenCount] = useState('0');
+  const [youthCount, setYouthCount] = useState('0');
+  const [pwdCount, setPwdCount] = useState('0');
+  const [amountSpentUsd, setAmountSpentUsd] = useState('0');
+  const [donorSource, setDonorSource] = useState('');
   const [followUpStatus, setFollowUpStatus] = useState<FollowUpStatus>('Activity Completed');
   const [outcomeObserved, setOutcomeObserved] = useState('');
   const [showAllStages, setShowAllStages] = useState(false);
@@ -56,6 +63,13 @@ export function EventAlbumModal({
       setProgram(editingAlbum.program);
       setBeneficiariesCount(String(editingAlbum.beneficiariesCount ?? 0));
       setReturningParticipants(String(editingAlbum.returningParticipants ?? 0));
+      setFemaleCount(String(editingAlbum.femaleCount ?? 0));
+      setMaleCount(String(editingAlbum.maleCount ?? 0));
+      setChildrenCount(String(editingAlbum.childrenCount ?? 0));
+      setYouthCount(String(editingAlbum.youthCount ?? 0));
+      setPwdCount(String(editingAlbum.pwdCount ?? 0));
+      setAmountSpentUsd(String(editingAlbum.amountSpentUsd ?? 0));
+      setDonorSource(editingAlbum.donorSource ?? '');
       setFollowUpStatus(normalizeFollowUpStatus(editingAlbum.followUpStatus));
       setOutcomeObserved(editingAlbum.outcomeObserved ?? '');
     } else {
@@ -66,6 +80,13 @@ export function EventAlbumModal({
       setProgram(defaultProj);
       setBeneficiariesCount('0');
       setReturningParticipants('0');
+      setFemaleCount('0');
+      setMaleCount('0');
+      setChildrenCount('0');
+      setYouthCount('0');
+      setPwdCount('0');
+      setAmountSpentUsd('0');
+      setDonorSource('');
       setFollowUpStatus('Activity Completed');
       setOutcomeObserved('');
     }
@@ -81,11 +102,15 @@ export function EventAlbumModal({
   const stageGuide = FOLLOW_UP_STATUS_GUIDE[followUpStatus];
   const numericNew = Math.max(0, Number(beneficiariesCount || 0) || 0);
   const numericReturning = Math.max(0, Number(returningParticipants || 0) || 0);
+  const numericFemale = Math.max(0, Number(femaleCount || 0) || 0);
+  const numericMale = Math.max(0, Number(maleCount || 0) || 0);
   const totalAttendance = numericNew + numericReturning;
   const completenessHints = getAlbumFormCompletenessHints({
     place,
     beneficiariesCount: numericNew,
     returningParticipants: numericReturning,
+    femaleCount: numericFemale,
+    maleCount: numericMale,
     followUpStatus,
     outcomeObserved,
   });
@@ -106,6 +131,13 @@ export function EventAlbumModal({
 
     const parsedBeneficiaries = Number(beneficiariesCount || 0);
     const parsedReturning = Number(returningParticipants || 0);
+    const parsedFemale = Number(femaleCount || 0);
+    const parsedMale = Number(maleCount || 0);
+    const parsedChildren = Number(childrenCount || 0);
+    const parsedYouth = Number(youthCount || 0);
+    const parsedPwd = Number(pwdCount || 0);
+    const parsedSpent = Number(amountSpentUsd || 0);
+
     const input: AlbumFormInput = {
       title: title.trim(),
       description: description.trim(),
@@ -114,6 +146,13 @@ export function EventAlbumModal({
       program: finalProject,
       beneficiariesCount: Number.isNaN(parsedBeneficiaries) ? -1 : parsedBeneficiaries,
       returningParticipants: Number.isNaN(parsedReturning) ? -1 : parsedReturning,
+      femaleCount: Number.isNaN(parsedFemale) ? -1 : parsedFemale,
+      maleCount: Number.isNaN(parsedMale) ? -1 : parsedMale,
+      childrenCount: Number.isNaN(parsedChildren) ? -1 : parsedChildren,
+      youthCount: Number.isNaN(parsedYouth) ? -1 : parsedYouth,
+      pwdCount: Number.isNaN(parsedPwd) ? -1 : parsedPwd,
+      amountSpentUsd: Number.isNaN(parsedSpent) ? -1 : parsedSpent,
+      donorSource: donorSource.trim(),
       followUpStatus,
       outcomeObserved: outcomeObserved.trim(),
     };
@@ -258,7 +297,7 @@ export function EventAlbumModal({
                 value={place}
                 onChange={(e) => setPlace(e.target.value)}
                 aria-describedby="event-place-hint"
-                placeholder="e.g., Community Hall, Village 4, Kumi District, Eastern Province, Uganda"
+                placeholder="e.g., Community Hall, Village 4, Bakong District, Siem Reap, Cambodia"
                 maxLength={180}
                 className="glass-input w-full px-3.5 py-2.5 text-sm rounded-xl focus:outline-none"
               />
@@ -320,6 +359,115 @@ export function EventAlbumModal({
                 <p id="event-returning-hint" className="mt-1 text-xs text-[var(--color-slate-navy-muted)]">
                   People joining again from earlier events (set New = 0 for a follow-up visit with no new attendees).
                 </p>
+              </div>
+            </div>
+
+            <div className="glass-subcard rounded-xl p-3.5 space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--color-slate-navy)]">
+                  Gender, Age &amp; Inclusion Breakdown (Optional)
+                </span>
+                <span className="text-[11px] text-[var(--color-slate-navy-muted)]">
+                  Children, Youth &amp; PwD can overlap with Female / Male
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <div>
+                  <label htmlFor="event-female" className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Female
+                  </label>
+                  <input
+                    id="event-female"
+                    type="number"
+                    min={0}
+                    value={femaleCount}
+                    onChange={(e) => setFemaleCount(e.target.value)}
+                    className="glass-input w-full px-2.5 py-2 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="event-male" className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Male
+                  </label>
+                  <input
+                    id="event-male"
+                    type="number"
+                    min={0}
+                    value={maleCount}
+                    onChange={(e) => setMaleCount(e.target.value)}
+                    className="glass-input w-full px-2.5 py-2 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="event-children" className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Children (&lt;15)
+                  </label>
+                  <input
+                    id="event-children"
+                    type="number"
+                    min={0}
+                    value={childrenCount}
+                    onChange={(e) => setChildrenCount(e.target.value)}
+                    className="glass-input w-full px-2.5 py-2 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="event-youth" className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Youth (15–24)
+                  </label>
+                  <input
+                    id="event-youth"
+                    type="number"
+                    min={0}
+                    value={youthCount}
+                    onChange={(e) => setYouthCount(e.target.value)}
+                    className="glass-input w-full px-2.5 py-2 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <label htmlFor="event-pwd" className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    PwD
+                  </label>
+                  <input
+                    id="event-pwd"
+                    type="number"
+                    min={0}
+                    value={pwdCount}
+                    onChange={(e) => setPwdCount(e.target.value)}
+                    className="glass-input w-full px-2.5 py-2 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor="event-spent" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
+                  Amount Spent (USD, Optional)
+                </label>
+                <input
+                  id="event-spent"
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={amountSpentUsd}
+                  onChange={(e) => setAmountSpentUsd(e.target.value)}
+                  className="glass-input w-full px-3.5 py-2 text-sm rounded-xl tabular-nums focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="event-donor" className="block text-xs font-semibold text-[var(--color-slate-navy)] mb-1">
+                  Donor / Grant Source (Optional)
+                </label>
+                <input
+                  id="event-donor"
+                  type="text"
+                  value={donorSource}
+                  onChange={(e) => setDonorSource(e.target.value)}
+                  placeholder="Defaults to project donor if blank"
+                  maxLength={140}
+                  className="glass-input w-full px-3.5 py-2 text-sm rounded-xl focus:outline-none"
+                />
               </div>
             </div>
           </section>

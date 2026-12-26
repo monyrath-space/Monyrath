@@ -5,6 +5,8 @@ import {
   extractDriveFileIdFromUrl,
   FOLLOW_UP_STATUS_GUIDE,
   FOLLOW_UP_STATUS_OPTIONS,
+  formatCurrencyUsd,
+  formatEventDemographicsLabel,
   formatEventReachLabel,
   formatReadableDate,
   getAlbumFormCompletenessHints,
@@ -54,6 +56,13 @@ export function AlbumFeedCard({
   const [returningParticipants, setReturningParticipants] = useState(
     String(album.returningParticipants ?? 0)
   );
+  const [femaleCount, setFemaleCount] = useState(String(album.femaleCount ?? 0));
+  const [maleCount, setMaleCount] = useState(String(album.maleCount ?? 0));
+  const [childrenCount, setChildrenCount] = useState(String(album.childrenCount ?? 0));
+  const [youthCount, setYouthCount] = useState(String(album.youthCount ?? 0));
+  const [pwdCount, setPwdCount] = useState(String(album.pwdCount ?? 0));
+  const [amountSpentUsd, setAmountSpentUsd] = useState(String(album.amountSpentUsd ?? 0));
+  const [donorSource, setDonorSource] = useState(album.donorSource ?? '');
   const [description, setDescription] = useState(album.description);
   const [followUpStatus, setFollowUpStatus] = useState<FollowUpStatus>(
     normalizeFollowUpStatus(album.followUpStatus)
@@ -95,6 +104,13 @@ export function AlbumFeedCard({
     setProgram(album.program);
     setBeneficiariesCount(String(album.beneficiariesCount ?? 0));
     setReturningParticipants(String(album.returningParticipants ?? 0));
+    setFemaleCount(String(album.femaleCount ?? 0));
+    setMaleCount(String(album.maleCount ?? 0));
+    setChildrenCount(String(album.childrenCount ?? 0));
+    setYouthCount(String(album.youthCount ?? 0));
+    setPwdCount(String(album.pwdCount ?? 0));
+    setAmountSpentUsd(String(album.amountSpentUsd ?? 0));
+    setDonorSource(album.donorSource ?? '');
     setDescription(album.description);
     setFollowUpStatus(normalizeFollowUpStatus(album.followUpStatus));
     setOutcomeObserved(album.outcomeObserved ?? '');
@@ -118,13 +134,20 @@ export function AlbumFeedCard({
   const stageGuide = FOLLOW_UP_STATUS_GUIDE[followUpStatus];
   const numericNew = Math.max(0, Number(beneficiariesCount || 0) || 0);
   const numericReturning = Math.max(0, Number(returningParticipants || 0) || 0);
+  const numericFemale = Math.max(0, Number(femaleCount || 0) || 0);
+  const numericMale = Math.max(0, Number(maleCount || 0) || 0);
   const completenessHints = getAlbumFormCompletenessHints({
     place,
     beneficiariesCount: numericNew,
     returningParticipants: numericReturning,
+    femaleCount: numericFemale,
+    maleCount: numericMale,
     followUpStatus,
     outcomeObserved,
   });
+
+  const demographicsSummary = formatEventDemographicsLabel(album);
+  const eventSpend = Math.max(0, Number(album.amountSpentUsd ?? 0) || 0);
 
   const handleSaveInline = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,6 +162,12 @@ export function AlbumFeedCard({
 
     const parsedBeneficiaries = Number(beneficiariesCount || 0);
     const parsedReturning = Number(returningParticipants || 0);
+    const parsedFemale = Number(femaleCount || 0);
+    const parsedMale = Number(maleCount || 0);
+    const parsedChildren = Number(childrenCount || 0);
+    const parsedYouth = Number(youthCount || 0);
+    const parsedPwd = Number(pwdCount || 0);
+    const parsedSpent = Number(amountSpentUsd || 0);
     const input: AlbumFormInput = {
       title: title.trim(),
       description: description.trim(),
@@ -147,6 +176,13 @@ export function AlbumFeedCard({
       program: finalProject,
       beneficiariesCount: Number.isNaN(parsedBeneficiaries) ? -1 : parsedBeneficiaries,
       returningParticipants: Number.isNaN(parsedReturning) ? -1 : parsedReturning,
+      femaleCount: Number.isNaN(parsedFemale) ? -1 : parsedFemale,
+      maleCount: Number.isNaN(parsedMale) ? -1 : parsedMale,
+      childrenCount: Number.isNaN(parsedChildren) ? -1 : parsedChildren,
+      youthCount: Number.isNaN(parsedYouth) ? -1 : parsedYouth,
+      pwdCount: Number.isNaN(parsedPwd) ? -1 : parsedPwd,
+      amountSpentUsd: Number.isNaN(parsedSpent) ? -1 : parsedSpent,
+      donorSource: donorSource.trim(),
       followUpStatus,
       outcomeObserved: outcomeObserved.trim(),
     };
@@ -261,6 +297,13 @@ export function AlbumFeedCard({
               <MapPin className="w-3 h-3 shrink-0 text-[var(--color-slate-navy)]/60" aria-hidden="true" />
               <span className="truncate">{album.place}</span>
             </div>
+            {(demographicsSummary || eventSpend > 0) && (
+              <p className="text-[10px] text-[var(--color-slate-navy-muted)] truncate tabular-nums">
+                {[demographicsSummary, eventSpend > 0 ? `Spent ${formatCurrencyUsd(eventSpend)}` : '']
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            )}
           </div>
 
           {album.outcomeObserved?.trim() && (
@@ -430,7 +473,7 @@ export function AlbumFeedCard({
                 type="text"
                 value={place}
                 onChange={(e) => setPlace(e.target.value)}
-                placeholder="e.g., Community Hall, Village 4, Kumi District, Eastern Province, Uganda"
+                placeholder="e.g., Community Hall, Village 4, Bakong District, Siem Reap, Cambodia"
                 maxLength={180}
                 className="glass-input w-full px-3 py-2 text-sm rounded-xl focus:outline-none"
               />
@@ -476,6 +519,105 @@ export function AlbumFeedCard({
                     className="glass-input w-full px-3 py-2 text-sm rounded-xl tabular-nums focus:outline-none"
                   />
                   <p className="mt-1 text-[11px] text-[var(--color-slate-navy-muted)]">Repeat attendees (no double count).</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <div>
+                  <label htmlFor={`inline-female-${album.id}`} className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Female
+                  </label>
+                  <input
+                    id={`inline-female-${album.id}`}
+                    type="number"
+                    min={0}
+                    value={femaleCount}
+                    onChange={(e) => setFemaleCount(e.target.value)}
+                    className="glass-input w-full px-2.5 py-1.5 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`inline-male-${album.id}`} className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Male
+                  </label>
+                  <input
+                    id={`inline-male-${album.id}`}
+                    type="number"
+                    min={0}
+                    value={maleCount}
+                    onChange={(e) => setMaleCount(e.target.value)}
+                    className="glass-input w-full px-2.5 py-1.5 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`inline-children-${album.id}`} className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Children
+                  </label>
+                  <input
+                    id={`inline-children-${album.id}`}
+                    type="number"
+                    min={0}
+                    value={childrenCount}
+                    onChange={(e) => setChildrenCount(e.target.value)}
+                    className="glass-input w-full px-2.5 py-1.5 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`inline-youth-${album.id}`} className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Youth
+                  </label>
+                  <input
+                    id={`inline-youth-${album.id}`}
+                    type="number"
+                    min={0}
+                    value={youthCount}
+                    onChange={(e) => setYouthCount(e.target.value)}
+                    className="glass-input w-full px-2.5 py-1.5 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <label htmlFor={`inline-pwd-${album.id}`} className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    PwD
+                  </label>
+                  <input
+                    id={`inline-pwd-${album.id}`}
+                    type="number"
+                    min={0}
+                    value={pwdCount}
+                    onChange={(e) => setPwdCount(e.target.value)}
+                    className="glass-input w-full px-2.5 py-1.5 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor={`inline-spent-${album.id}`} className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Amount Spent (USD)
+                  </label>
+                  <input
+                    id={`inline-spent-${album.id}`}
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={amountSpentUsd}
+                    onChange={(e) => setAmountSpentUsd(e.target.value)}
+                    className="glass-input w-full px-3 py-1.5 text-xs rounded-lg tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`inline-donor-${album.id}`} className="block text-[11px] font-semibold text-[var(--color-slate-navy)] mb-1">
+                    Donor / Grant Source
+                  </label>
+                  <input
+                    id={`inline-donor-${album.id}`}
+                    type="text"
+                    value={donorSource}
+                    onChange={(e) => setDonorSource(e.target.value)}
+                    placeholder="Defaults to project donor"
+                    maxLength={140}
+                    className="glass-input w-full px-3 py-1.5 text-xs rounded-lg focus:outline-none"
+                  />
                 </div>
               </div>
             </div>
@@ -637,6 +779,21 @@ export function AlbumFeedCard({
                 </span>
               )}
             </div>
+
+            {(demographicsSummary || eventSpend > 0 || album.donorSource?.trim()) && (
+              <p className="mt-1.5 text-[11px] text-[var(--color-slate-navy-muted)] tabular-nums">
+                {[
+                  demographicsSummary ? `Disaggregation: ${demographicsSummary}` : '',
+                  eventSpend > 0
+                    ? `Spent ${formatCurrencyUsd(eventSpend)}${album.donorSource?.trim() ? ` (${album.donorSource.trim()})` : ''}`
+                    : album.donorSource?.trim()
+                      ? `Donor: ${album.donorSource.trim()}`
+                      : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            )}
 
             <p className="mt-2.5 text-[13px] leading-relaxed text-[var(--color-slate-navy-muted)] line-clamp-3">
               {album.description}

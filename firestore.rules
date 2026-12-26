@@ -107,6 +107,9 @@ service cloud.firestore {
         isOptionalStringMax(data, 'location', 240) &&
         (!('status' in data) || data.status in ['Active', 'Completed', 'Planned']) &&
         isOptionalNonNegativeNumber(data, 'targetBeneficiaries') &&
+        isOptionalNonNegativeNumber(data, 'plannedBudgetUsd') &&
+        isOptionalNonNegativeNumber(data, 'securedFundingUsd') &&
+        isOptionalStringMax(data, 'donorName', 240) &&
         isOptionalStringMax(data, 'description', 2000) &&
         isOptionalStringMax(data, 'focalRaisingApproach', 2500) &&
         isOptionalListMax(data, 'teamMembers', 100) &&
@@ -123,6 +126,13 @@ service cloud.firestore {
         isOptionalStringMax(data, 'program', 160) &&
         isOptionalNonNegativeNumber(data, 'beneficiariesCount') &&
         isOptionalNonNegativeNumber(data, 'returningParticipants') &&
+        isOptionalNonNegativeNumber(data, 'femaleCount') &&
+        isOptionalNonNegativeNumber(data, 'maleCount') &&
+        isOptionalNonNegativeNumber(data, 'childrenCount') &&
+        isOptionalNonNegativeNumber(data, 'youthCount') &&
+        isOptionalNonNegativeNumber(data, 'pwdCount') &&
+        isOptionalNonNegativeNumber(data, 'amountSpentUsd') &&
+        isOptionalStringMax(data, 'donorSource', 160) &&
         isOptionalStringMax(data, 'followUpStatus', 80) &&
         isOptionalStringMax(data, 'outcomeObserved', 2500) &&
         isOptionalStringMax(data, 'driveFolderId', 200) &&

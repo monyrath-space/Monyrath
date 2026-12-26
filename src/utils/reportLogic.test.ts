@@ -1568,3 +1568,213 @@ test('security helpers escape HTML, block unsafe URLs, block SVG uploads, and ne
   assert.equal(escapeCsvCell('@cmd'), `'@cmd`);
   assert.equal(escapeCsvCell(-5), '-5');
 });
+
+test('demographics disaggregation, validation hints, budget/donor gap calculations, and Sheets round-tripping work accurately', async () => {
+  const {
+    SHEET_HEADERS,
+    albumsToRows,
+    buildCsvReport,
+    computeAnnualSummaryStats,
+    computeBudgetAndDonorSummary,
+    computeDemographicsTotals,
+    formatCurrencyUsd,
+    formatEventDemographicsLabel,
+    getAlbumFormCompletenessHints,
+    mergePulledAlbumsWithExisting,
+    mergePulledProjectsWithExisting,
+    projectsToRows,
+    rowsToAlbums,
+    rowsToProjects,
+    validateAlbumInput,
+    validateProjectInput,
+  } = await import('./reportLogic');
+
+  assert.equal(formatCurrencyUsd(12450), '$12,450');
+  assert.equal(formatCurrencyUsd(12.5), '$12.50');
+
+  // Validation guards negative values
+  assert.match(
+    validateAlbumInput({
+      title: 'Clinic Day',
+      description: 'Health screening.',
+      eventDate: '2026-08-01',
+      place: 'Village 1',
+      program: 'Community Health',
+      beneficiariesCount: 40,
+      femaleCount: -2,
+      amountSpentUsd: 500,
+    }) ?? '',
+    /female/i
+  );
+  assert.match(
+    validateProjectInput({
+      name: 'Clean Water',
+      code: 'CW',
+      lead: 'Dara',
+      location: 'Bakong',
+      status: 'Active',
+      targetBeneficiaries: 200,
+      plannedBudgetUsd: -10,
+      description: '',
+    }) ?? '',
+    /planned budget/i
+  );
+
+  // Gender exceedance hint without blocking overlapping age/inclusion metrics
+  const hints = getAlbumFormCompletenessHints({
+    place: 'Site A, Village 1, Bakong District',
+    beneficiariesCount: 100,
+    returningParticipants: 20,
+    femaleCount: 80,
+    maleCount: 55,
+  });
+  assert.ok(hints.some((h) => /Female \(80\) \+ Male \(55\) exceeds Total Attendance \(120\)/i.test(h)));
+
+  const projectsWithBudget: NgoProject[] = [
+    {
+      ...sampleProjects[0],
+      id: 'prj_cw',
+      name: 'Clean Water',
+      code: 'CW-26',
+      plannedBudgetUsd: 30000,
+      securedFundingUsd: 24000,
+      donorName: 'Bluewell Foundation',
+    },
+    {
+      ...sampleProjects[1],
+      id: 'prj_ch',
+      name: 'Community Health',
+      code: 'CH-26',
+      plannedBudgetUsd: 10000,
+      securedFundingUsd: 10000,
+      donorName: 'Health Fund',
+    },
+  ];
+
+  const albumsWithBreakdown: EventAlbum[] = [
+    {
+      ...sampleAlbums[0],
+      id: 'alb_b1',
+      eventDate: '2026-05-10',
+      program: 'Clean Water',
+      beneficiariesCount: 200,
+      returningParticipants: 40,
+      femaleCount: 130,
+      maleCount: 110,
+      childrenCount: 70,
+      youthCount: 50,
+      pwdCount: 12,
+      amountSpentUsd: 12500,
+      donorSource: 'Bluewell Foundation',
+    },
+    {
+      ...sampleAlbums[1],
+      id: 'alb_b2',
+      eventDate: '2026-08-18',
+      program: 'Community Health',
+      beneficiariesCount: 100,
+      returningParticipants: 0,
+      femaleCount: 62,
+      maleCount: 38,
+      childrenCount: 20,
+      youthCount: 15,
+      pwdCount: 8,
+      amountSpentUsd: 11200, // Over $10,000 budget
+      donorSource: 'Health Fund',
+    },
+  ];
+
+  const demoTotals = computeDemographicsTotals(albumsWithBreakdown);
+  assert.equal(demoTotals.eventsWithBreakdown, 2);
+  assert.equal(demoTotals.femaleCount, 192);
+  assert.equal(demoTotals.maleCount, 148);
+  assert.equal(demoTotals.childrenCount, 90);
+  assert.equal(demoTotals.youthCount, 65);
+  assert.equal(demoTotals.pwdCount, 20);
+  assert.match(
+    formatEventDemographicsLabel(albumsWithBreakdown[0]),
+    /130 Female · 110 Male · 70 Children · 50 Youth · 12 PwD/
+  );
+
+  const annualStats = computeAnnualSummaryStats(
+    albumsWithBreakdown,
+    [],
+    '2026',
+    'all',
+    projectsWithBudget
+  );
+  assert.equal(annualStats.totalSpentUsd, 23700);
+  assert.equal(annualStats.demographics.pwdCount, 20);
+
+  const budgetSummary = computeBudgetAndDonorSummary(
+    projectsWithBudget,
+    albumsWithBreakdown,
+    '2026',
+    'all'
+  );
+  assert.equal(budgetSummary.totalPlannedBudgetUsd, 40000);
+  assert.equal(budgetSummary.totalSecuredFundingUsd, 34000);
+  assert.equal(budgetSummary.totalFundingGapUsd, 6000);
+  assert.equal(budgetSummary.totalSpentUsd, 23700);
+  assert.equal(budgetSummary.projectsWithGapCount, 1);
+  assert.equal(budgetSummary.projectsOverBudgetCount, 1);
+
+  const cwBudgetRow = budgetSummary.projectBreakdown.find((r) => r.projectId === 'prj_cw');
+  assert.equal(cwBudgetRow?.status, 'Funding Gap');
+  assert.equal(cwBudgetRow?.fundingGapUsd, 6000);
+
+  const chBudgetRow = budgetSummary.projectBreakdown.find((r) => r.projectId === 'prj_ch');
+  assert.equal(chBudgetRow?.status, 'Over Budget');
+  assert.equal(chBudgetRow?.overspentUsd, 1200);
+  assert.equal(budgetSummary.donorBreakdown.length, 2);
+
+  // CSV includes appended disaggregation & spending columns
+  const csv = buildCsvReport(albumsWithBreakdown, [], 'Horizon', '2026');
+  assert.match(csv, /Female,Male,Children,Youth,PwD,Amount Spent \(USD\),Donor \/ Grant Source/);
+  assert.match(csv, /130,110,70,50,12,12500,Bluewell Foundation/);
+
+  // Google Sheets preserves positional indices [0..13] and appends [14..20]
+  assert.equal(SHEET_HEADERS.Projects[14], 'plannedBudgetUsd');
+  assert.equal(SHEET_HEADERS.Projects[15], 'securedFundingUsd');
+  assert.equal(SHEET_HEADERS.Projects[16], 'donorName');
+  assert.equal(SHEET_HEADERS.Events[14], 'femaleCount');
+  assert.equal(SHEET_HEADERS.Events[19], 'amountSpentUsd');
+  assert.equal(SHEET_HEADERS.Events[20], 'donorSource');
+
+  const rtProjects = rowsToProjects(projectsToRows(projectsWithBudget), 'u1');
+  assert.equal(rtProjects[0].plannedBudgetUsd, 30000);
+  assert.equal(rtProjects[0].securedFundingUsd, 24000);
+  assert.equal(rtProjects[0].donorName, 'Bluewell Foundation');
+
+  const rtAlbums = rowsToAlbums(albumsToRows(albumsWithBreakdown), 'u1');
+  assert.equal(rtAlbums[0].femaleCount, 130);
+  assert.equal(rtAlbums[0].pwdCount, 12);
+  assert.equal(rtAlbums[0].amountSpentUsd, 12500);
+  assert.equal(rtAlbums[0].donorSource, 'Bluewell Foundation');
+
+  // Legacy 14-col Sheets merge preserves website budget/donor/demographics
+  const legacyPulledProjects = rowsToProjects(
+    [SHEET_HEADERS.Projects.slice(0, 14), projectsToRows(projectsWithBudget)[1].slice(0, 14)],
+    'u1'
+  );
+  const mergedProjects = mergePulledProjectsWithExisting(
+    projectsWithBudget,
+    legacyPulledProjects,
+    [...SHEET_HEADERS.Projects.slice(0, 14)]
+  );
+  assert.equal(mergedProjects[0].plannedBudgetUsd, 30000);
+  assert.equal(mergedProjects[0].donorName, 'Bluewell Foundation');
+
+  const legacyPulledAlbums = rowsToAlbums(
+    [SHEET_HEADERS.Events.slice(0, 14), albumsToRows(albumsWithBreakdown)[1].slice(0, 14)],
+    'u1'
+  );
+  const mergedAlbums = mergePulledAlbumsWithExisting(
+    albumsWithBreakdown,
+    legacyPulledAlbums,
+    [...SHEET_HEADERS.Events.slice(0, 14)]
+  );
+  assert.equal(mergedAlbums[0].femaleCount, 130);
+  assert.equal(mergedAlbums[0].amountSpentUsd, 12500);
+});
+

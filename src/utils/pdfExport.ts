@@ -3,7 +3,10 @@ import { fetchDriveImageObjectUrl } from '../services/drive';
 import type { AlbumPhoto, AnnualSummaryStats, EventAlbum, NgoPage, NgoProject } from '../types';
 import { computeCoverCropRect, computePdfPhotoGridRowGeometry } from './pdfLayout';
 import {
+  computeBudgetAndDonorSummary,
   computeScopedProjectTargetBreakdown,
+  formatCurrencyUsd,
+  formatEventDemographicsLabel,
   formatEventReachLabel,
   formatReadableDate,
   normalizeFollowUpStatus,
@@ -442,6 +445,46 @@ export async function exportAnnualSummaryPdf(params: {
     y += outcomePrep.lines.length * 13 + 8;
   }
 
+  if (stats.demographics.eventsWithBreakdown > 0) {
+    const demoSpec: TextStyleSpec = {
+      fontSize: 9,
+      lineHeight: 13,
+      fontWeight: 'normal',
+      fontFamily: 'sans',
+      colorRgb: [51, 65, 85],
+    };
+    const d = stats.demographics;
+    const demoLine = `Reach Disaggregation (${d.eventsWithBreakdown}/${stats.totalEvents} events): Female ${d.femaleCount.toLocaleString()}  ·  Male ${d.maleCount.toLocaleString()}  ·  Children ${d.childrenCount.toLocaleString()}  ·  Youth ${d.youthCount.toLocaleString()}  ·  PwD ${d.pwdCount.toLocaleString()}`;
+    const demoPrep = preparePdfTextLines(pdf, demoLine, contentWidth, demoSpec);
+    ensureSpace(demoPrep.lines.length * 13 + 8);
+    drawPdfTextLines(pdf, demoPrep.lines, margin, y, contentWidth, demoSpec, demoPrep.usesKhmer);
+    y += demoPrep.lines.length * 13 + 8;
+  }
+
+  const budgetSummary = computeBudgetAndDonorSummary(projects, albums, programLabel);
+  if (
+    budgetSummary.totalPlannedBudgetUsd > 0 ||
+    budgetSummary.totalSecuredFundingUsd > 0 ||
+    budgetSummary.totalSpentUsd > 0
+  ) {
+    const budgetSpec: TextStyleSpec = {
+      fontSize: 9,
+      lineHeight: 13,
+      fontWeight: 'bold',
+      fontFamily: 'sans',
+      colorRgb: budgetSummary.totalFundingGapUsd > 0 ? [142, 61, 5] : [22, 101, 52],
+    };
+    const gapPart =
+      budgetSummary.totalFundingGapUsd > 0
+        ? `  ·  Funding Gap: ${formatCurrencyUsd(budgetSummary.totalFundingGapUsd)}`
+        : '';
+    const budgetLine = `Budget & Donor Summary: Planned ${formatCurrencyUsd(budgetSummary.totalPlannedBudgetUsd)}  ·  Secured ${formatCurrencyUsd(budgetSummary.totalSecuredFundingUsd)}  ·  Field Spend ${formatCurrencyUsd(budgetSummary.totalSpentUsd)}${gapPart}`;
+    const budgetPrep = preparePdfTextLines(pdf, budgetLine, contentWidth, budgetSpec);
+    ensureSpace(budgetPrep.lines.length * 13 + 8);
+    drawPdfTextLines(pdf, budgetPrep.lines, margin, y, contentWidth, budgetSpec, budgetPrep.usesKhmer);
+    y += budgetPrep.lines.length * 13 + 8;
+  }
+
   const { rows: targetedRows } = computeScopedProjectTargetBreakdown(
     projects,
     albums,
@@ -559,7 +602,21 @@ export async function exportAnnualSummaryPdf(params: {
     };
     const reachLabel = formatEventReachLabel(album) || '0 reached';
     const followUpLabel = normalizeFollowUpStatus(album.followUpStatus);
-    const albumMetaText = `${formatReadableDate(album.eventDate)}  ·  ${album.place}  ·  ${reachLabel}  ·  ${followUpLabel}`;
+    const demoLabel = formatEventDemographicsLabel(album);
+    const spendLabel =
+      (album.amountSpentUsd ?? 0) > 0
+        ? `Spent ${formatCurrencyUsd(album.amountSpentUsd ?? 0)}`
+        : '';
+    const albumMetaText = [
+      formatReadableDate(album.eventDate),
+      album.place,
+      reachLabel,
+      demoLabel,
+      spendLabel,
+      followUpLabel,
+    ]
+      .filter(Boolean)
+      .join('  ·  ');
     const albumMetaPrep = preparePdfTextLines(pdf, albumMetaText, contentWidth, albumMetaSpec);
     drawPdfTextLines(
       pdf,
@@ -797,6 +854,29 @@ export async function exportSingleAlbumPdf(params: {
     singleMetaPrep.usesKhmer
   );
   y += singleMetaPrep.lines.length * 14;
+
+  const singleDemoLabel = formatEventDemographicsLabel(album);
+  const singleSpendText =
+    (album.amountSpentUsd ?? 0) > 0
+      ? `Field Spend: ${formatCurrencyUsd(album.amountSpentUsd ?? 0)}${album.donorSource?.trim() ? ` (${album.donorSource.trim()})` : ''}`
+      : album.donorSource?.trim()
+        ? `Donor / Grant: ${album.donorSource.trim()}`
+        : '';
+  const extraDetailLine = [singleDemoLabel ? `Disaggregation: ${singleDemoLabel}` : '', singleSpendText]
+    .filter(Boolean)
+    .join('  ·  ');
+  if (extraDetailLine) {
+    const extraSpec: TextStyleSpec = {
+      fontSize: 9,
+      lineHeight: 13,
+      fontWeight: 'normal',
+      fontFamily: 'sans',
+      colorRgb: [51, 65, 85],
+    };
+    const extraPrep = preparePdfTextLines(pdf, extraDetailLine, contentWidth, extraSpec);
+    drawPdfTextLines(pdf, extraPrep.lines, margin, y, contentWidth, extraSpec, extraPrep.usesKhmer);
+    y += extraPrep.lines.length * 13 + 2;
+  }
 
   pdf.setDrawColor(22, 58, 89);
   pdf.setLineWidth(1.2);
